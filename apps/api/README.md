@@ -90,3 +90,23 @@ docker run --env-file apps/api/.env -p 4000:4000 shada-api
 The image holds only the API and `packages/shared`, runs as a non-root user, and starts with `node apps/api/dist/server.js`.
 
 `railway.json` at the repository root configures Railway: it builds with this Dockerfile, redeploys only when the API, the shared package or the lockfile change, and checks `/health` before switching traffic. Set the environment variables above on the service, then apply the database migrations with `pnpm db:push`.
+
+## Voice and text guide
+
+All guide routes require a kiosk token. `POST /realtime/session` checks the active visit, prepares localized instructions and tools, and returns a short-lived OpenAI client secret for WebRTC. It returns HTTP 503 when `VOICE_ENABLED=false`. `POST /tools/:name` accepts the server catalog tools. `POST /chat/text` uses the same instructions and catalog tools and returns a reply and pending screen actions.
+
+| Variable                     | Description                                                                 |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`             | Server-only key for the OpenAI project                                      |
+| `OPENAI_REALTIME_MODEL`      | Realtime speech model available to the project                              |
+| `OPENAI_TEXT_MODEL`          | Model with Responses API function calling                                   |
+| `OPENAI_TRANSCRIPTION_MODEL` | Realtime input-audio transcription model                                    |
+| `OPENAI_TTS_VOICE`           | Built-in voice supported by the Realtime model                              |
+| `VOICE_ENABLED`              | Set to `true` to allow voice. Defaults to `false`. Text still works.        |
+| `OPENAI_SESSION_MAX_SECONDS` | Maximum voice connection time on the kiosk, 1–300 seconds. Defaults to 300. |
+
+Set the dedicated OpenAI project's approved monthly spend limit in **Limits** and enable hard enforcement. Add a spend alert below the limit and allow only the models used by the kiosk. Enforcement can lag tracked spending. The kiosk closes WebRTC when its voice timer expires or the visit ends, while the project limit applies to upstream spend. [OpenAI project spend controls](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform)
+
+Usage logs contain the visit ID, channel, secret-mint count or token counts. Shada keeps audio and captions out of server logs and storage. Text requests use `store: false`. Check the project's OpenAI data controls before enabling public voice. [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data)
+
+Run `pnpm eval:smoke` from the root for 12 endpoint checks with mocked OpenAI and SAMPLE data. To run the four-case live subset, start a local API on the approved SAMPLE database and run `EVAL_API_URL=http://localhost:4001 pnpm eval:smoke --live`. The live command loads credentials from the API environment and checks the catalog before sending questions.
