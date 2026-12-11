@@ -112,6 +112,7 @@ cp apps/kiosk/.env.example apps/kiosk/.env.local
 | `KIOSK_TOKEN`               | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`) |
 | `PUBLIC_RECAP_BASE_URL`     | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                       |
 | `RECAP_TTL_DAYS`            | API   | Days a recap link keeps working (default 90)                                                     |
+| `TRUST_PROXY_HOPS`          | API   | Proxies in front of the API, for rate limiting by client IP (default 1)                          |
 | `NEXT_PUBLIC_API_URL`       | Kiosk | Where the API runs, e.g. `http://localhost:4000`                                                 |
 
 The API checks its variables when it starts and exits with a list of anything missing.
@@ -170,7 +171,7 @@ The kiosk talks to the API over HTTP. Every endpoint except `/health` and the vi
 | PATCH  | `/sessions/:id`          | Switches the visit language. Body: `{ "language": "ar" }`                                                                                                                                                                                                                                   |
 | POST   | `/sessions/:id/end`      | Ends the visit                                                                                                                                                                                                                                                                              |
 | POST   | `/sessions/:id/checkout` | Hands the basket to the makers. Body: `{ "items": [{ "productId": "…", "quantity": 2 }] }`. Prices come from the catalog. Places one order per maker, numbered `SH-001`, `SH-002`, … per maker per day, ends the visit, and returns the orders, the total and the recap URL for the QR code |
-| POST   | `/events`                | Records an anonymous event. Body: `{ "sessionId": "…", "type": "product_viewed", "productId": "…" }`. Types: `product_viewed`, `product_added`, `checkout`                                                                                                                                  |
+| POST   | `/events`                | Records an anonymous event. Body: `{ "sessionId": "…", "type": "product_viewed", "productId": "…" }`. Types: `product_viewed`, `product_added`. Checkout, recap and reorder events are recorded by the API                                                                                  |
 
 A visit with no activity for 5 minutes counts as ended: writes to an ended visit return `409` with the code `session_ended`, and the kiosk starts a new session.
 
@@ -184,6 +185,8 @@ The visitor scans a QR code to open their recap. These endpoints need no token a
 | GET    | `/r/:token/reorder/:makerId` | Counts the tap, then redirects to the maker's WhatsApp with a ready-made message. Only for makers who consented to share WhatsApp on the recap                                                                                                                         |
 
 The recap holds no session id and nothing about the visitor. Events store only the event type, time, product and maker: no IP address or user agent. Reorder messages are in `apps/api/src/reorder/messages.ts`.
+
+The full API reference, including the OpenAPI spec at `GET /openapi.json`, environment variables and deployment, is in [`apps/api/README.md`](apps/api/README.md).
 
 Errors look like `{ "error": { "code": "not_found", "message": "Product not found", "request_id": "…" } }`. The request id is also in the `x-request-id` response header and in the API's logs.
 

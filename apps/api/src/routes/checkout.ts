@@ -13,6 +13,7 @@ import {
   getMaker,
   getSession,
   listApprovedProducts,
+  recordEvent,
 } from "../db/repositories/index.js";
 import { HttpError, notFound, sessionEnded } from "../http/errors.js";
 
@@ -60,6 +61,14 @@ export function checkoutRouter(db: Db, recapBaseUrl: string): Router {
     );
     if (result.status === "not_found") throw notFound("Session not found");
     if (result.status === "ended") throw sessionEnded();
+
+    // The visit is now ended, so the API counts the checkout itself.
+    await recordEvent(db, {
+      session_id: session.id,
+      type: "checkout",
+      product_id: null,
+      maker_id: null,
+    }).catch((error: unknown) => req.log?.warn({ err: error }, "could not record event"));
 
     const orders: HandoffOrder[] = await Promise.all(
       priced.baskets.map(async (basket) => {

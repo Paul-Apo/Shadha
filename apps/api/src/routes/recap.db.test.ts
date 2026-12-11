@@ -293,15 +293,15 @@ describe("POST /events", () => {
     });
   });
 
-  it("records a checkout event without a product", async () => {
+  it("needs a product", async () => {
     const visit = await insertSession();
-    expect((await post({ sessionId: visit.id, type: "checkout" })).status).toBe(204);
+    expect((await post({ sessionId: visit.id, type: "product_added" })).status).toBe(400);
   });
 
   it("rejects event types the kiosk may not send", async () => {
     const visit = await insertSession();
-    for (const type of ["reorder_tap", "recap_opened", "visitor_phone"]) {
-      const res = await post({ sessionId: visit.id, type });
+    for (const type of ["checkout", "reorder_tap", "recap_opened", "visitor_phone"]) {
+      const res = await post({ sessionId: visit.id, type, productId: P4_MAKER_B });
       expect(res.status, type).toBe(400);
     }
   });
@@ -317,13 +317,18 @@ describe("POST /events", () => {
   it("returns 404 for an unknown session and 409 for an ended one", async () => {
     const missing = await post({
       sessionId: "00000000-0000-4000-8000-0000000000ff",
-      type: "checkout",
+      type: "product_viewed",
+      productId: P4_MAKER_B,
     });
     expect(missing.status).toBe(404);
 
     const visit = await insertSession();
     await request(app).post(`/sessions/${visit.id}/end`).set("x-kiosk-token", TOKEN);
-    const ended = await post({ sessionId: visit.id, type: "checkout" });
+    const ended = await post({
+      sessionId: visit.id,
+      type: "product_viewed",
+      productId: P4_MAKER_B,
+    });
     expect(ended.status).toBe(409);
     expect(ended.body.error.code).toBe("session_ended");
   });

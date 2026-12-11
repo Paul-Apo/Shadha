@@ -12,8 +12,8 @@ export function eventsRouter(db: Db): Router {
   router.post("/events", async (req, res) => {
     const body = recordEventRequestSchema.parse(req.body);
 
-    const product = body.productId ? await getApprovedProduct(db, body.productId, "en") : null;
-    if (body.productId && !product) {
+    const product = await getApprovedProduct(db, body.productId, "en");
+    if (!product) {
       throw new HttpError(400, "invalid_request", "productId: unknown product");
     }
 
@@ -25,8 +25,8 @@ export function eventsRouter(db: Db): Router {
     await recordEvent(db, {
       session_id: body.sessionId,
       type: body.type,
-      product_id: product?.id ?? null,
-      maker_id: product?.maker_id ?? null,
+      product_id: product.id,
+      maker_id: product.maker_id,
     });
     res.status(204).end();
   });

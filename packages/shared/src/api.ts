@@ -85,13 +85,13 @@ export const checkoutResponseSchema = z.object({
 });
 export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
 
-/** Events the kiosk may record. Recap and reorder events are recorded by the API itself. */
-export const KIOSK_EVENT_TYPES = ["product_viewed", "product_added", "checkout"] as const;
+/** Events the kiosk may record. Checkout, recap and reorder events are recorded by the API itself. */
+export const KIOSK_EVENT_TYPES = ["product_viewed", "product_added"] as const;
 
 export const recordEventRequestSchema = z.object({
   sessionId: id,
   type: z.enum(KIOSK_EVENT_TYPES),
-  productId: id.optional(),
+  productId: id,
 });
 export type RecordEventRequest = z.infer<typeof recordEventRequestSchema>;
 

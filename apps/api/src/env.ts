@@ -21,6 +21,7 @@ const envSchema = z.object({
     .url({ error: "must be a URL" })
     .transform((url) => url.replace(/\/+$/, "")),
   RECAP_TTL_DAYS: z.coerce.number().int().positive().default(90),
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 });
 
 export type Env = z.infer<typeof envSchema>;

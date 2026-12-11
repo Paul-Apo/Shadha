@@ -146,4 +146,105 @@ describe("request logging", () => {
     expect(output).not.toContain("secret-agent");
     expect(output).not.toMatch(/remoteAddress|127\.0\.0\.1|::1/);
   });
+
+  it("never logs recap tokens or query strings", async () => {
+    const lines: string[] = [];
+    const sink = new Writable({
+      write(chunk: Buffer, _encoding, done) {
+        lines.push(chunk.toString());
+        done();
+      },
+    });
+    const logged = createApp({
+      corsOrigins: [],
+      kioskToken: TOKEN,
+      recapBaseUrl: "http://localhost:3000/r",
+      db: failingDb,
+      logger: pino({ level: "info" }, sink),
+    });
+    const recapToken = "ab".repeat(16);
+
+    await request(logged).get(`/recap/${recapToken}?lang=ar`);
+    await request(logged).get("/products?q=my+private+search").set("x-kiosk-token", TOKEN);
+
+    const output = lines.join("");
+    expect(output).toContain("/recap/:token");
+    expect(output).not.toContain(recapToken);
+    expect(output).not.toContain("private");
+  });
+});
+
+describe("hardening", () => {
+  it("sets helmet's security headers", async () => {
+    const res = await request(app).get("/health");
+    expect(res.headers["strict-transport-security"]).toBeDefined();
+    expect(res.headers["content-security-policy"]).toBeDefined();
+    expect(res.headers["x-frame-options"]).toBe("SAMEORIGIN");
+  });
+
+  it("rejects JSON bodies over 50 kb with 413 and no stack trace", async () => {
+    const res = await request(app)
+      .post("/sessions")
+      .set("x-kiosk-token", TOKEN)
+      .set("content-type", "application/json")
+      .send(JSON.stringify({ kioskId: "x".repeat(60 * 1024), language: "en" }));
+    expect(res.status).toBe(413);
+    expect(res.body.error.code).toBe("invalid_request");
+    expect(JSON.stringify(res.body)).not.toMatch(/stack|at .*\.js/);
+  });
+
+  it("answers malformed JSON with 400 and no stack trace", async () => {
+    const res = await request(app)
+      .post("/sessions")
+      .set("x-kiosk-token", TOKEN)
+      .set("content-type", "application/json")
+      .send("{not json");
+    expect(res.status).toBe(400);
+    expect(JSON.stringify(res.body)).not.toMatch(/stack|SyntaxError|at .*\.js/);
+  });
+
+  it("allows only the kiosk's methods and headers in CORS preflights", async () => {
+    const res = await request(app)
+      .options("/sessions")
+      .set("Origin", "http://localhost:3000")
+      .set("Access-Control-Request-Method", "POST");
+    expect(res.headers["access-control-allow-methods"]).toBe("GET,POST,PATCH");
+    expect(res.headers["access-control-allow-headers"]).toBe(
+      "content-type,x-kiosk-token,x-request-id",
+    );
+  });
+
+  it("rate limits kiosk routes but never the health check", async () => {
+    const limited = createApp({
+      corsOrigins: [],
+      kioskToken: TOKEN,
+      recapBaseUrl: "http://localhost:3000/r",
+      db: failingDb,
+      kioskRateLimitPerMinute: 2,
+    });
+    for (let i = 0; i < 2; i++) await request(limited).get("/nope").set("x-kiosk-token", TOKEN);
+    expect((await request(limited).get("/nope").set("x-kiosk-token", TOKEN)).status).toBe(429);
+    expect((await request(limited).get("/health")).status).toBe(200);
+  });
+
+  it("uses the client IP from the trusted proxy for rate limiting", async () => {
+    const limited = createApp({
+      corsOrigins: [],
+      kioskToken: TOKEN,
+      recapBaseUrl: "http://localhost:3000/r",
+      db: failingDb,
+      publicRateLimitPerMinute: 1,
+    });
+    const token = "ab".repeat(16);
+    const from = (ip: string) => request(limited).get(`/recap/${token}`).set("X-Forwarded-For", ip);
+    expect((await from("198.51.100.1")).status).not.toBe(429);
+    expect((await from("198.51.100.1")).status).toBe(429);
+    expect((await from("198.51.100.2")).status).not.toBe(429);
+  });
+
+  it("serves the OpenAPI spec without a token", async () => {
+    const res = await request(app).get("/openapi.json");
+    expect(res.status).toBe(200);
+    expect(res.body.openapi).toBe("3.1.0");
+  });
 });

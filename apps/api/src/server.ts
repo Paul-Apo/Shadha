@@ -26,6 +26,7 @@ const app = createApp({
   db: createDb(env),
   recapBaseUrl: env.PUBLIC_RECAP_BASE_URL,
   recapTtlDays: env.RECAP_TTL_DAYS,
+  trustProxyHops: env.TRUST_PROXY_HOPS,
   logger,
 });
 
