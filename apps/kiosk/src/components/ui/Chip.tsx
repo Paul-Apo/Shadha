@@ -13,6 +13,7 @@ export function Chip({ selected = false, className, type = "button", ...props }:
       aria-pressed={selected}
       className={cx(
         "inline-flex min-h-touch items-center gap-2 rounded-full border-2 px-6 text-body",
+        "transition duration-100 active:scale-[0.96] active:brightness-90",
         "focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-desert-ochre",
         selected
           ? "border-sadu-red bg-sadu-red text-aged-paper"

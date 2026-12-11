@@ -1,6 +1,9 @@
 -- SAMPLE data for local development and tests. Every maker, product and
 -- contact here is fictional. Never add real maker data to this file.
 --
+-- Occasions use the SAMPLE values "gift" and "home" so the kiosk's suggestion
+-- chips have something to find.
+--
 -- Contacts use the placeholder number +971500000000 and the handle
 -- @sample_maker, with a mix of consent states so the filtering can be tested:
 --   Maker A: WhatsApp on screen + recap (consented); Instagram on recap only (consented)
@@ -34,7 +37,7 @@ values
 
 insert into public.products
   (id, maker_id, name_en, name_ar, category, description_en, description_ar,
-   how_to_use_en, how_to_use_ar, scent_notes, strength, price_aed, size_label,
+   how_to_use_en, how_to_use_ar, scent_notes, strength, occasions, price_aed, size_label,
    in_stock, story_en, story_ar, approved_at, is_sample)
 values
   -- Maker A
@@ -42,51 +45,51 @@ values
    'Sample Perfume Oil 1', 'دهن عطر تجريبي ١', 'perfume_oil',
    'SAMPLE — placeholder description of a perfume oil.', 'عينة — وصف تجريبي لدهن عطر.',
    'SAMPLE — placeholder usage instructions.', 'عينة — طريقة استخدام تجريبية.',
-   '{"sample note 1","sample note 2"}', 'medium', 120.00, '12 ml',
+   '{"sample note 1","sample note 2"}', 'medium', '{"gift"}', 120.00, '12 ml',
    true, '', '', '2026-12-11T09:00:00+00', true),
   ('00000000-0000-4000-b000-000000000002', '00000000-0000-4000-a000-00000000000a',
    'Sample Attar', 'عطر تجريبي', 'attar',
    'SAMPLE — placeholder description of an attar.', 'عينة — وصف تجريبي لعطر.',
    'SAMPLE — placeholder usage instructions.', 'عينة — طريقة استخدام تجريبية.',
-   '{"sample note 1"}', 'soft', 85.00, '6 ml',
+   '{"sample note 1"}', 'soft', '{"gift"}', 85.00, '6 ml',
    true, '', '', '2026-12-11T09:00:00+00', true),
   ('00000000-0000-4000-b000-000000000003', '00000000-0000-4000-a000-00000000000a',
    'Sample Bakhoor 1', 'بخور تجريبي ١', 'bakhoor',
    'SAMPLE — placeholder description of bakhoor.', 'عينة — وصف تجريبي لبخور.',
    'SAMPLE — placeholder usage instructions.', 'عينة — طريقة استخدام تجريبية.',
-   '{"sample note 1","sample note 3"}', 'strong', 60.00, '50 g',
+   '{"sample note 1","sample note 3"}', 'strong', '{"home"}', 60.00, '50 g',
    true, '', '', '2026-12-11T09:00:00+00', true),
   -- Maker B
   ('00000000-0000-4000-b000-000000000004', '00000000-0000-4000-a000-00000000000b',
    'Sample Dukhoon', 'دخون تجريبي', 'dukhoon',
    'SAMPLE — placeholder description of dukhoon.', 'عينة — وصف تجريبي لدخون.',
    'SAMPLE — placeholder usage instructions.', 'عينة — طريقة استخدام تجريبية.',
-   '{"sample note 2"}', 'strong', 95.00, '100 g',
+   '{"sample note 2"}', 'strong', '{"home"}', 95.00, '100 g',
    true, '', '', '2026-12-11T09:00:00+00', true),
   ('00000000-0000-4000-b000-000000000005', '00000000-0000-4000-a000-00000000000b',
    'Sample Mukhammariyya', 'مخمرية تجريبية', 'mukhammariyya',
    'SAMPLE — placeholder description of mukhammariyya.', 'عينة — وصف تجريبي لمخمرية.',
    'SAMPLE — placeholder usage instructions.', 'عينة — طريقة استخدام تجريبية.',
-   '{"sample note 1","sample note 2"}', 'medium', 150.00, '30 g',
+   '{"sample note 1","sample note 2"}', 'medium', '{"gift","home"}', 150.00, '30 g',
    true, '', '', '2026-12-11T09:00:00+00', true),
   ('00000000-0000-4000-b000-000000000006', '00000000-0000-4000-a000-00000000000b',
    'Sample Perfume Oil 2', 'دهن عطر تجريبي ٢', 'perfume_oil',
    'SAMPLE — placeholder description of a perfume oil.', 'عينة — وصف تجريبي لدهن عطر.',
    'SAMPLE — placeholder usage instructions.', 'عينة — طريقة استخدام تجريبية.',
-   '{"sample note 3"}', 'soft', 180.00, '12 ml',
+   '{"sample note 3"}', 'soft', '{}', 180.00, '12 ml',
    false, '', '', null, true),
   -- Maker C
   ('00000000-0000-4000-b000-000000000007', '00000000-0000-4000-a000-00000000000c',
    'Sample Bakhoor 2', 'بخور تجريبي ٢', 'bakhoor',
    'SAMPLE — placeholder description of bakhoor.', 'عينة — وصف تجريبي لبخور.',
    'SAMPLE — placeholder usage instructions.', 'عينة — طريقة استخدام تجريبية.',
-   '{"sample note 2","sample note 3"}', 'medium', 70.00, '50 g',
+   '{"sample note 2","sample note 3"}', 'medium', '{"home"}', 70.00, '50 g',
    true, '', '', '2026-12-11T09:00:00+00', true),
   ('00000000-0000-4000-b000-000000000008', '00000000-0000-4000-a000-00000000000c',
    'Sample Craft Item', 'قطعة حرفية تجريبية', 'craft',
    'SAMPLE — placeholder description of a craft item.', 'عينة — وصف تجريبي لقطعة حرفية.',
    'SAMPLE — placeholder care instructions.', 'عينة — طريقة عناية تجريبية.',
-   '{}', null, 45.00, 'One size',
+   '{}', null, '{"gift"}', 45.00, 'One size',
    true, '', '', '2026-12-11T09:00:00+00', true);
 
 insert into public.product_faq

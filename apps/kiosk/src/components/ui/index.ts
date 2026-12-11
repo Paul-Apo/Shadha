@@ -6,3 +6,5 @@ export { PaperGrain } from "./PaperGrain";
 export { Price, formatAed } from "./Price";
 export { Rule } from "./Rule";
 export { SaduBorder } from "./SaduBorder";
+export { SampleStamp } from "./SampleStamp";
+export { SkeletonClipping } from "./SkeletonClipping";

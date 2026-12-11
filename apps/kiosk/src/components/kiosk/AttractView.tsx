@@ -3,34 +3,47 @@
 import { Masthead, SaduBorder } from "@/components/ui";
 import { translate } from "@/i18n";
 import { useT } from "@/i18n/use-t";
+import { CamelStage } from "./CamelStage";
 import { useKiosk } from "./KioskProvider";
+import { LanguageToggle } from "./LanguageToggle";
 
-/** The idle screen. The whole screen is one button; the call to action is always bilingual. */
+/**
+ * The idle screen. Any tap starts a visit (except on the language toggle, which only
+ * picks the language the visit will start in). The call to action is always bilingual.
+ */
 export function AttractView() {
   const { visit } = useKiosk();
   const t = useT();
+  const start = () => void visit.start();
+
   return (
-    <button
-      type="button"
-      onClick={() => void visit.start()}
-      className="flex size-full flex-col items-center text-ink focus-visible:outline-none"
-    >
+    <div className="flex size-full flex-col" onClick={start}>
       <Masthead />
-      <div className="flex flex-1 flex-col items-center justify-center gap-10">
-        {/* The camel arrives here; for now, its dune. */}
-        <svg aria-hidden="true" viewBox="0 0 800 200" className="w-[800px]">
-          <path d="M0 200 C 200 60, 420 40, 800 170 L 800 200 Z" fill="var(--dune-sand)" />
-        </svg>
-        <p className="flex items-baseline gap-8 text-h1 font-bold text-sadu-red">
-          <span lang="en" className="font-headline">
-            {translate("en", "attract.tap")}
-          </span>
-          <span aria-hidden="true">/</span>
-          <span lang="ar">{translate("ar", "attract.tap")}</span>
-        </p>
-        <p className="text-lead text-faded-ink">{t("attract.hint")}</p>
+      <div className="flex min-h-0 flex-1">
+        <CamelStage size="wide" />
+        <div className="relative flex flex-1 flex-col items-center justify-center gap-12 px-12">
+          <div className="absolute end-12 top-8" onClick={(e) => e.stopPropagation()}>
+            <LanguageToggle />
+          </div>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              start();
+            }}
+            className="flex animate-pulse-ring flex-col items-center gap-4 rounded-full bg-sadu-red px-20 py-12 text-aged-paper transition active:scale-95"
+          >
+            <span lang="en" className="font-headline text-h1 leading-none font-bold">
+              {translate("en", "attract.tap")}
+            </span>
+            <span lang="ar" className="text-h1 leading-none font-bold">
+              {translate("ar", "attract.tap")}
+            </span>
+          </button>
+          <p className="text-lead text-faded-ink">{t("attract.hint")}</p>
+        </div>
       </div>
       <SaduBorder />
-    </button>
+    </div>
   );
 }

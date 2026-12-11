@@ -46,6 +46,50 @@
   --text-masthead--line-height: 1;
 
   --spacing-touch: 64px;
+
+  --animate-pulse-ring: pulse-ring 2.4s ease-out infinite;
+  --animate-rise: rise 280ms ease-out both;
+  --animate-fade: fade 200ms ease-out both;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+
+  @keyframes pulse-ring {
+    0% {
+      box-shadow: 0 0 0 0 rgb(142 42 34 / 0.45);
+    }
+    70% {
+      box-shadow: 0 0 0 36px rgb(142 42 34 / 0);
+    }
+    100% {
+      box-shadow: 0 0 0 0 rgb(142 42 34 / 0);
+    }
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 24px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes shimmer {
+    0%,
+    100% {
+      opacity: 0.55;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
 }
 
 @layer base {
@@ -82,5 +126,16 @@
   input {
     user-select: text;
     -webkit-user-select: text;
+  }
+}
+
+/* Movement is decoration only: switch it off for anyone who asks the OS to. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
   }
 }

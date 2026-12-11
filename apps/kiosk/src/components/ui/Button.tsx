@@ -20,7 +20,7 @@ export function Button({ variant = "primary", className, type = "button", ...pro
       type={type}
       className={cx(
         "inline-flex min-h-touch min-w-touch items-center justify-center gap-3 rounded-sm px-8 py-3 text-lead font-bold",
-        "transition-transform active:translate-y-0.5 disabled:opacity-50",
+        "transition duration-100 active:translate-y-0.5 active:scale-[0.97] active:brightness-90 disabled:pointer-events-none disabled:opacity-50",
         "focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-desert-ochre",
         variants[variant],
         className,

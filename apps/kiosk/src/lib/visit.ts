@@ -1,9 +1,16 @@
-import type { KioskApi } from "./api";
+import type { CheckoutResponse } from "@shada/shared";
+import type { ApiResult, KioskApi } from "./api";
 import type { Locale } from "./locale";
 import type { KioskStore } from "./store";
 
 type Store = Pick<KioskStore, "getState">;
-type SessionApi = Pick<KioskApi, "startSession" | "updateSession" | "endSession">;
+type SessionApi = Pick<
+  KioskApi,
+  "startSession" | "updateSession" | "endSession" | "checkout" | "recordEvent"
+>;
+
+const isSessionEnded = (r: ApiResult<unknown>) =>
+  !r.ok && r.error.kind === "http" && r.error.code === "session_ended";
 
 /**
  * Starts, updates and ends the visitor's session on the API.
@@ -25,13 +32,22 @@ export function createVisitController(store: Store, api: SessionApi) {
     store.getState().setSessionId(result.data.sessionId);
   }
 
+  async function ensureSession(): Promise<string | null> {
+    if (!store.getState().sessionId && store.getState().view.name !== "attract") {
+      await openSession();
+    }
+    return store.getState().sessionId;
+  }
+
+  let checkingOut = false;
+
   return {
     /** First tap after attract: show the stall and open a session. */
     async start(): Promise<void> {
       const state = store.getState();
       if (state.view.name !== "attract") return;
       generation += 1;
-      state.setView({ name: "browse" });
+      state.setView({ name: "conversation" });
       await openSession();
     },
 
@@ -44,11 +60,51 @@ export function createVisitController(store: Store, api: SessionApi) {
     },
 
     /** Opens a session if the first attempt failed (e.g. the API was briefly unreachable). */
-    async ensureSession(): Promise<string | null> {
-      if (!store.getState().sessionId && store.getState().view.name !== "attract") {
-        await openSession();
+    ensureSession,
+
+    /** Records an anonymous product_viewed / product_added count. Never blocks the screen. */
+    async track(type: "product_viewed" | "product_added", productId: string): Promise<void> {
+      const sessionId = await ensureSession();
+      if (sessionId) await api.recordEvent({ sessionId, type, productId });
+    },
+
+    /**
+     * Sends the basket (product ids and quantities only) and, on success, shows the
+     * handoff slip with the server's prices. The API ends the visit at checkout.
+     */
+    async checkout(): Promise<ApiResult<CheckoutResponse> | null> {
+      if (checkingOut) return null;
+      checkingOut = true;
+      try {
+        const mine = generation;
+        const items = store
+          .getState()
+          .basket.map((l) => ({ productId: l.productId, quantity: l.qty }));
+        if (items.length === 0) return null;
+
+        const send = async (): Promise<ApiResult<CheckoutResponse>> => {
+          const sessionId = await ensureSession();
+          if (!sessionId) return { ok: false, error: { kind: "offline" } };
+          return api.checkout(sessionId, { items });
+        };
+
+        let result = await send();
+        if (isSessionEnded(result) && mine === generation) {
+          // The visit timed out on the API (5 minutes without writes): open a new one and retry once.
+          store.getState().setSessionId(null);
+          result = await send();
+        }
+        if (result.ok && mine === generation) {
+          const s = store.getState();
+          s.setSessionId(null);
+          s.clearBasket();
+          s.setBasketOpen(false);
+          s.setView({ name: "handoff", checkout: result.data });
+        }
+        return result;
+      } finally {
+        checkingOut = false;
       }
-      return store.getState().sessionId;
     },
 
     async switchLanguage(language: Locale): Promise<void> {
@@ -60,7 +116,7 @@ export function createVisitController(store: Store, api: SessionApi) {
       const mine = generation;
       const result = await api.updateSession(state.sessionId, language);
       // The API ends a visit after 5 minutes without writes; start a fresh one.
-      if (!result.ok && result.error.kind === "http" && result.error.code === "session_ended") {
+      if (isSessionEnded(result)) {
         if (mine !== generation) return;
         store.getState().setSessionId(null);
         await openSession();

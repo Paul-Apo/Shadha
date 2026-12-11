@@ -11,6 +11,10 @@ export const dictionaries = { en, ar: ar satisfies Dictionary } as const satisfi
   Dictionary
 >;
 
+export function isMessageKey(key: string): key is MessageKey {
+  return Object.hasOwn(en, key);
+}
+
 export type TranslateVars = Record<string, string | number>;
 
 /** Looks up `key` and fills `{name}` placeholders. */

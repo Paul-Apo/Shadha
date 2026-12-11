@@ -26,7 +26,7 @@ describe("dictionaries", () => {
 
 describe("translate", () => {
   it("fills placeholders", () => {
-    expect(translate("en", "basket.count", { count: 3 })).toBe("Basket: 3");
+    expect(translate("en", "basket.button", { count: 3 })).toBe("Basket (3)");
     expect(translate("ar", "price.aed", { amount: "45" })).toBe("45 درهم");
   });
 });
