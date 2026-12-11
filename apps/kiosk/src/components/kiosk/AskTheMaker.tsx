@@ -2,10 +2,13 @@
 
 import { Button, Clipping } from "@/components/ui";
 import { useT } from "@/i18n/use-t";
+import { useCamelCue } from "./use-camel-director";
 
 /** The friendly fallback whenever something can't be loaded: the maker is right there. */
 export function AskTheMaker({ onRetry }: { onRetry?: () => void }) {
   const t = useT();
+  // The camel turns calm and kind while the visitor is sent to the maker.
+  useCamelCue("askMaker");
   return (
     <Clipping
       role="alert"

@@ -23,17 +23,40 @@ Build-time variables (inlined into the browser bundle, so changing them needs a 
 
 For local development, copy `.env.example` to `.env.local`.
 
+## The camel
+
+The camel stands on the dune stage at the inline start of every screen (on the right in Arabic, where its lean also turns to face the content). `useCamelDirector()` (in `src/components/kiosk/use-camel-director.ts`) is the one place that decides what it does:
+
+| Moment                   | Camel                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| Attract screen           | idle, with a playful moment about every 20 s (a peek, a tassel shake, a blink and smile) |
+| First tap                | greet, happy                                                                             |
+| Product opened           | curious                                                                                  |
+| Item added               | hop, excited                                                                             |
+| "Ask the maker" fallback | serious (calm and kind)                                                                  |
+| Order slip               | happy                                                                                    |
+| "Done"                   | bow, then back to attract                                                                |
+| Idle reset               | back to attract                                                                          |
+
+The table lives in `src/lib/camel-direction.ts`. Components report moments the store can't see with `useCamelCue`, and the AI can set an emotion directly with the director's `express`.
+
+## Lab pages
+
+`/lab/camel` drives the animated camel: a button per emotion, the greet/hop/bow triggers, listening and talking toggles, a `mouthOpen` slider, "fake speech" (a speech-like loudness pattern) and a microphone lip-sync test. Below it, the static artwork at kiosk and thumbnail sizes on light and dark backgrounds. Lab pages open only in development (`pnpm dev`) or on a paired screen; anywhere else they return 404.
+
 ## Tests
 
 - `pnpm test` (here or at the root) runs the unit and component tests with Vitest. Component tests use jsdom and Testing Library.
 - `pnpm e2e` runs the Playwright suite in `e2e/` against the real API and local Supabase with the SAMPLE seed:
   - it starts local Supabase if it is not running (Docker required);
   - it builds and starts the API on port 4100 (reading `apps/api/.env`) and the kiosk on port 3100 (into `.next-e2e`, with its own PIN and cookie secret and an 8-second idle reset);
-  - it covers pairing, a full touch purchase in English and in Arabic, the idle reset, `401` when unpaired, an axe accessibility check (WCAG 2.1 AA, serious and critical issues fail) and the attract screen's first-load weight.
+  - it covers pairing, a full touch purchase in English and in Arabic, the idle reset, `401` when unpaired, an axe accessibility check (WCAG 2.1 AA, serious and critical issues fail), the attract screen's first-load weight and the camel lab (every part present, `404` when unpaired; it saves `test-results/camel-lab.png`).
 
   It uses the installed Google Chrome. Without it, run `pnpm exec playwright install chromium` and set `PW_BUNDLED=1`. Run `pnpm db:reset` first if the local data has drifted from the seed.
 
 - `SCREENSHOTS=1 pnpm e2e e2e/screenshots.spec.ts` refreshes the screenshots in `docs/screenshots/`.
+- `e2e/camel.spec.ts` checks the camel's reactions and that 10 s of idle animation causes no long main-thread tasks (the result is written to `test-results/camel-idle-perf.json`).
+- `CAMEL_FRAMES=1 pnpm e2e e2e/camel-frames.spec.ts` records frames of every emotion, trigger and state from the camel lab, with contact sheets, in `test-results/camel-frames/`.
 
 ## Deploying to Vercel
 

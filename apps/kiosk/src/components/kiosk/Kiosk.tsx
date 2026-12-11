@@ -11,6 +11,7 @@ import { KioskFrame } from "./KioskFrame";
 import { useKioskStore } from "./KioskProvider";
 import { OfflineBanner } from "./OfflineBanner";
 import { ProductView } from "./ProductView";
+import { CamelDirectorContext, useCamelDirector } from "./use-camel-director";
 import { useIdleReset } from "./use-idle-reset";
 
 function Screen({ view }: { view: View }) {
@@ -32,13 +33,16 @@ function Screen({ view }: { view: View }) {
 export function Kiosk() {
   const view = useKioskStore((s) => s.view);
   useIdleReset();
+  const camel = useCamelDirector();
 
   return (
-    <KioskFrame>
-      <OfflineBanner />
-      <Screen view={view} />
-      <BasketDrawer />
-      <AddedToast />
-    </KioskFrame>
+    <CamelDirectorContext.Provider value={camel}>
+      <KioskFrame>
+        <OfflineBanner />
+        <Screen view={view} />
+        <BasketDrawer />
+        <AddedToast />
+      </KioskFrame>
+    </CamelDirectorContext.Provider>
   );
 }
