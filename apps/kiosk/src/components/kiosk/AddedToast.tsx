@@ -10,6 +10,7 @@ const TOAST_MS = 2200;
 export function AddedToast() {
   const { store } = useKiosk();
   const toast = useKioskStore((s) => s.toast);
+  const basketOpen = useKioskStore((s) => s.basketOpen);
   const t = useT();
 
   useEffect(() => {
@@ -18,7 +19,8 @@ export function AddedToast() {
     return () => clearTimeout(timer);
   }, [toast, store]);
 
-  if (!toast) return null;
+  // The open basket already shows what was added, and the toast would cover its checkout button.
+  if (!toast || basketOpen) return null;
   return (
     <div
       key={toast.key}
