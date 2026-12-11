@@ -4,7 +4,7 @@
   "attract.hint": "المس الشاشة للبدء",
   "language.toggle": "English",
   "language.toggleLabel": "التبديل إلى الإنجليزية",
-  "camel.placeholder": "سيقف الجمل المرشد هنا",
+  "camel.label": "الجمل المرشد",
   "conversation.greeting": "هلا والله! حيّاك. تبحث عن هدية، أو شيء للبيت؟",
   "conversation.prompt": "اختر سؤالاً للبدء",
   "suggestion.gift": "هدية لأمي",
