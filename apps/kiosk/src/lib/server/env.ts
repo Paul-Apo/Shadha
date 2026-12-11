@@ -5,6 +5,11 @@ import { z } from "zod";
 const serverEnvSchema = z.object({
   /** Base URL of the Express API, e.g. http://localhost:4000 */
   API_URL: z.url(),
+  /**
+   * The API's address as visitors' phones see it, for links on the public recap
+   * page (Order again). Defaults to API_URL, which only works when they match.
+   */
+  PUBLIC_API_URL: z.url().optional(),
   /** Shared secret the API expects in `x-kiosk-token`. */
   KIOSK_TOKEN: z.string().min(32, "must be at least 32 characters"),
   /** PIN the operator enters once on /pair. */
@@ -42,4 +47,9 @@ export function serverEnv(): ServerEnv {
 /** For tests only. */
 export function resetServerEnvCache(): void {
   cached = undefined;
+}
+
+/** Base URL for API links that visitors open on their own phones. */
+export function publicApiUrl(env: ServerEnv = serverEnv()): string {
+  return (env.PUBLIC_API_URL ?? env.API_URL).replace(/\/+$/, "");
 }

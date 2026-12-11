@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { KioskProvider } from "@/components/kiosk/KioskProvider";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, directionFor, isLocale } from "@/lib/locale";
-import { fontVariables } from "./fonts";
-import "./globals.css";
+import { fontVariables } from "../fonts";
+import "../globals.css";
 
 export const metadata: Metadata = {
   title: "Shada · شذى",
