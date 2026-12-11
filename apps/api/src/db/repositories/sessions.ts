@@ -1,0 +1,60 @@
+import { sessionSchema, type Language, type Session } from "@shada/shared";
+import type { Db } from "../client.js";
+import { assertNoError, parseRow } from "../parse.js";
+
+const TABLE = "sessions";
+const DAY_MS = 24 * 60 * 60 * 1000;
+const RECAP_TOKEN = /^[0-9a-f]{32}$/;
+
+export interface NewSession {
+  language: Language;
+  kiosk_id: string;
+}
+
+/** Starts a kiosk visit. The database generates the id and the recap token. */
+export async function createSession(db: Db, input: NewSession): Promise<Session> {
+  const { data, error } = await db
+    .from(TABLE)
+    .insert({ language: input.language, kiosk_id: input.kiosk_id })
+    .select("*")
+    .single();
+  assertNoError(TABLE, error);
+  return parseRow(TABLE, sessionSchema, data);
+}
+
+export async function getSession(db: Db, id: string): Promise<Session | null> {
+  const { data, error } = await db.from(TABLE).select("*").eq("id", id).maybeSingle();
+  assertNoError(TABLE, error);
+  return data === null ? null : parseRow(TABLE, sessionSchema, data);
+}
+
+/** Ends a visit. Returns false if the session doesn't exist or has already ended. */
+export async function endSession(db: Db, id: string): Promise<boolean> {
+  const { data, error } = await db
+    .from(TABLE)
+    .update({ ended_at: new Date().toISOString() })
+    .eq("id", id)
+    .is("ended_at", null)
+    .select("id");
+  assertNoError(TABLE, error);
+  return (data ?? []).length > 0;
+}
+
+/**
+ * The session behind a recap link, or null if the token is malformed, unknown,
+ * or older than the recap lifetime.
+ */
+export async function findRecapSession(
+  db: Db,
+  token: string,
+  ttlDays: number,
+  now: Date = new Date(),
+): Promise<Session | null> {
+  if (!RECAP_TOKEN.test(token)) return null;
+  const { data, error } = await db.from(TABLE).select("*").eq("recap_token", token).maybeSingle();
+  assertNoError(TABLE, error);
+  if (data === null) return null;
+  const session = parseRow(TABLE, sessionSchema, data);
+  const expiresAt = Date.parse(session.started_at) + ttlDays * DAY_MS;
+  return now.getTime() < expiresAt ? session : null;
+}

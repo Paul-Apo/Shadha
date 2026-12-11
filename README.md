@@ -100,16 +100,19 @@ cp apps/api/.env.example apps/api/.env
 cp apps/kiosk/.env.example apps/kiosk/.env.local
 ```
 
-| Variable                    | App   | What it is                                                            |
-| --------------------------- | ----- | --------------------------------------------------------------------- |
-| `PORT`                      | API   | Port for the API (default 4000)                                       |
-| `CORS_ORIGINS`              | API   | Comma-separated list of allowed origins, e.g. `http://localhost:3000` |
-| `SUPABASE_URL`              | API   | URL of your Supabase project                                          |
-| `SUPABASE_SERVICE_ROLE_KEY` | API   | Supabase service role key; keep it secret                             |
-| `OPENAI_API_KEY`            | API   | Your OpenAI key; keep it secret                                       |
-| `OPENAI_REALTIME_MODEL`     | API   | The OpenAI Realtime model to use                                      |
-| `OPENAI_TEXT_MODEL`         | API   | The text model used when live voice is unavailable                    |
-| `NEXT_PUBLIC_API_URL`       | Kiosk | Where the API runs, e.g. `http://localhost:4000`                      |
+| Variable                    | App   | What it is                                                                                       |
+| --------------------------- | ----- | ------------------------------------------------------------------------------------------------ |
+| `PORT`                      | API   | Port for the API (default 4000)                                                                  |
+| `CORS_ORIGINS`              | API   | Comma-separated list of allowed origins, e.g. `http://localhost:3000`                            |
+| `SUPABASE_URL`              | API   | URL of your Supabase project                                                                     |
+| `SUPABASE_SERVICE_ROLE_KEY` | API   | Supabase service role key; keep it secret                                                        |
+| `OPENAI_API_KEY`            | API   | Your OpenAI key; keep it secret                                                                  |
+| `OPENAI_REALTIME_MODEL`     | API   | The OpenAI Realtime model to use                                                                 |
+| `OPENAI_TEXT_MODEL`         | API   | The text model used when live voice is unavailable                                               |
+| `KIOSK_TOKEN`               | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`) |
+| `PUBLIC_RECAP_BASE_URL`     | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                       |
+| `RECAP_TTL_DAYS`            | API   | Days a recap link keeps working (default 90)                                                     |
+| `NEXT_PUBLIC_API_URL`       | Kiosk | Where the API runs, e.g. `http://localhost:4000`                                                 |
 
 The API checks its variables when it starts and exits with a list of anything missing.
 

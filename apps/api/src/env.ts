@@ -16,6 +16,11 @@ const envSchema = z.object({
   OPENAI_API_KEY: required,
   OPENAI_REALTIME_MODEL: required,
   OPENAI_TEXT_MODEL: required,
+  KIOSK_TOKEN: required.min(32, "must be at least 32 characters"),
+  PUBLIC_RECAP_BASE_URL: z
+    .url({ error: "must be a URL" })
+    .transform((url) => url.replace(/\/+$/, "")),
+  RECAP_TTL_DAYS: z.coerce.number().int().positive().default(90),
 });
 
 export type Env = z.infer<typeof envSchema>;

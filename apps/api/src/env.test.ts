@@ -8,6 +8,8 @@ const valid = {
   OPENAI_API_KEY: "test-openai-key",
   OPENAI_REALTIME_MODEL: "test-realtime-model",
   OPENAI_TEXT_MODEL: "test-text-model",
+  KIOSK_TOKEN: "k".repeat(32),
+  PUBLIC_RECAP_BASE_URL: "http://localhost:3000/r/",
 };
 
 describe("parseEnv", () => {
@@ -16,6 +18,16 @@ describe("parseEnv", () => {
     expect(env.PORT).toBe(4000);
     expect(env.NODE_ENV).toBe("development");
     expect(env.CORS_ORIGINS).toEqual(["http://localhost:3000", "https://kiosk.example"]);
+    expect(env.RECAP_TTL_DAYS).toBe(90);
+    expect(env.PUBLIC_RECAP_BASE_URL).toBe("http://localhost:3000/r");
+  });
+
+  it("rejects a short kiosk token", () => {
+    expect(() => parseEnv({ ...valid, KIOSK_TOKEN: "too-short" })).toThrow(/KIOSK_TOKEN/);
+  });
+
+  it("rejects a recap lifetime that isn't a positive whole number", () => {
+    expect(() => parseEnv({ ...valid, RECAP_TTL_DAYS: "0" })).toThrow(/RECAP_TTL_DAYS/);
   });
 
   it("fails when a variable is missing", () => {
