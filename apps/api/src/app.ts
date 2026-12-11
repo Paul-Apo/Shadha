@@ -10,6 +10,7 @@ import { requireKioskToken } from "./http/kiosk-auth.js";
 import { requestId } from "./http/request-id.js";
 import { catalogRouter } from "./routes/catalog.js";
 import { makersRouter } from "./routes/makers.js";
+import { sessionsRouter } from "./routes/sessions.js";
 import { version } from "./version.js";
 
 export interface AppOptions {
@@ -78,6 +79,7 @@ export function createApp({ corsOrigins, kioskToken, db, logger }: AppOptions): 
   kiosk.use(requireKioskToken(kioskToken));
   kiosk.use(catalogRouter(db));
   kiosk.use(makersRouter(db));
+  kiosk.use(sessionsRouter(db));
   app.use(kiosk);
 
   app.use(notFoundHandler);

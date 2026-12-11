@@ -159,13 +159,18 @@ Run these from the repository root:
 
 The kiosk talks to the API over HTTP. Every endpoint except `/health` needs the kiosk's shared token in the `x-kiosk-token` header. Endpoints that return text take `?lang=en` (default) or `?lang=ar`; empty Arabic text falls back to English.
 
-| Method | Path             | What it returns                                                                                  |
-| ------ | ---------------- | ------------------------------------------------------------------------------------------------ |
-| GET    | `/health`        | `{ "status": "ok", "version": "…" }`                                                             |
-| GET    | `/catalog/index` | A compact list of every approved product                                                         |
-| GET    | `/products`      | Product summaries. Filters: `q` (text), `category`, `strength`, `occasion`, `max_price` (AED)    |
-| GET    | `/products/:id`  | One approved product with its approved FAQ answers and a maker summary                           |
-| GET    | `/makers/:id`    | A maker's profile with only the contacts they've switched on and consented to show on the screen |
+| Method | Path                | What it returns                                                                                       |
+| ------ | ------------------- | ----------------------------------------------------------------------------------------------------- |
+| GET    | `/health`           | `{ "status": "ok", "version": "…" }`                                                                  |
+| GET    | `/catalog/index`    | A compact list of every approved product                                                              |
+| GET    | `/products`         | Product summaries. Filters: `q` (text), `category`, `strength`, `occasion`, `max_price` (AED)         |
+| GET    | `/products/:id`     | One approved product with its approved FAQ answers and a maker summary                                |
+| GET    | `/makers/:id`       | A maker's profile with only the contacts they've switched on and consented to show on the screen      |
+| POST   | `/sessions`         | Starts a visit. Body: `{ "kioskId": "stall-1", "language": "en" }`. Returns `{ sessionId, language }` |
+| PATCH  | `/sessions/:id`     | Switches the visit language. Body: `{ "language": "ar" }`                                             |
+| POST   | `/sessions/:id/end` | Ends the visit                                                                                        |
+
+A visit with no activity for 5 minutes counts as ended: writes to an ended visit return `409` with the code `session_ended`, and the kiosk starts a new session.
 
 Errors look like `{ "error": { "code": "not_found", "message": "Product not found", "request_id": "…" } }`. The request id is also in the `x-request-id` response header and in the API's logs.
 

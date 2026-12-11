@@ -28,16 +28,45 @@ export async function getSession(db: Db, id: string): Promise<Session | null> {
   return data === null ? null : parseRow(TABLE, sessionSchema, data);
 }
 
-/** Ends a visit. Returns false if the session doesn't exist or has already ended. */
-export async function endSession(db: Db, id: string): Promise<boolean> {
+export interface SessionChanges {
+  language?: Language;
+  /** Ends the visit. */
+  end?: boolean;
+}
+
+export type SessionWriteResult =
+  { status: "ok"; session: Session } | { status: "not_found" } | { status: "ended" };
+
+/**
+ * Applies changes to a visit that is still active: not ended, and written to
+ * within the inactivity limit. It's one conditional update, so two requests
+ * can't both slip past the check. The database stamps last_active_at (and
+ * ended_at) itself.
+ */
+export async function writeToActiveSession(
+  db: Db,
+  id: string,
+  changes: SessionChanges,
+  inactivityLimitMs: number,
+  now: Date = new Date(),
+): Promise<SessionWriteResult> {
+  const cutoff = new Date(now.getTime() - inactivityLimitMs).toISOString();
+  const patch: Record<string, string> = { last_active_at: now.toISOString() };
+  if (changes.language) patch.language = changes.language;
+  if (changes.end) patch.ended_at = now.toISOString();
+
   const { data, error } = await db
     .from(TABLE)
-    .update({ ended_at: new Date().toISOString() })
+    .update(patch)
     .eq("id", id)
     .is("ended_at", null)
-    .select("id");
+    .gt("last_active_at", cutoff)
+    .select("*");
   assertNoError(TABLE, error);
-  return (data ?? []).length > 0;
+
+  const [row] = data ?? [];
+  if (row !== undefined) return { status: "ok", session: parseRow(TABLE, sessionSchema, row) };
+  return (await getSession(db, id)) ? { status: "ended" } : { status: "not_found" };
 }
 
 /**

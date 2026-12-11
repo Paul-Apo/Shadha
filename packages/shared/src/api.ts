@@ -30,6 +30,20 @@ export type ProductSearchQuery = z.infer<typeof productSearchQuerySchema>;
 
 export const idParamsSchema = z.object({ id });
 
+export const createSessionRequestSchema = z.object({
+  kioskId: z
+    .string()
+    .trim()
+    .regex(/^[A-Za-z0-9_-]{1,64}$/, "letters, digits, - and _ only (max 64)"),
+  language: languageSchema,
+});
+export type CreateSessionRequest = z.infer<typeof createSessionRequestSchema>;
+
+export const updateSessionRequestSchema = z.object({
+  language: languageSchema,
+});
+export type UpdateSessionRequest = z.infer<typeof updateSessionRequestSchema>;
+
 // ---------------------------------------------------------------------------
 // Responses
 // ---------------------------------------------------------------------------
@@ -74,6 +88,12 @@ export const makerProfileSchema = publicMakerSchema.extend({
   contacts: z.array(publicContactSchema),
 });
 export type MakerProfile = z.infer<typeof makerProfileSchema>;
+
+export const sessionResponseSchema = z.object({
+  sessionId: id,
+  language: languageSchema,
+});
+export type SessionResponse = z.infer<typeof sessionResponseSchema>;
 
 export const apiErrorSchema = z.object({
   error: z.object({

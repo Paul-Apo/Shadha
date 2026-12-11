@@ -6,7 +6,6 @@ import { createDb } from "../client.js";
 import { DataError } from "../errors.js";
 import {
   createSession,
-  endSession,
   findRecapSession,
   getApprovedProduct,
   getMaker,
@@ -15,6 +14,7 @@ import {
   listApprovedProducts,
   listOrdersForSession,
   recordEvent,
+  writeToActiveSession,
 } from "./index.js";
 
 const env = z
@@ -178,11 +178,27 @@ describe("sessions, events and orders", () => {
     expect(await findRecapSession(db, "not-a-token", 90)).toBeNull();
   });
 
-  it("ends a session only once", async () => {
+  it("writes to an active session and refuses ended or inactive ones", async () => {
+    const LIMIT = 5 * 60 * 1000;
     const session = await createSession(db, { language: "en", kiosk_id: "test-kiosk" });
     sessionIds.push(session.id);
-    expect(await endSession(db, session.id)).toBe(true);
-    expect(await endSession(db, session.id)).toBe(false);
+
+    const switched = await writeToActiveSession(db, session.id, { language: "ar" }, LIMIT);
+    expect(switched.status === "ok" && switched.session.language).toBe("ar");
+
+    // Six minutes later the visit counts as inactive.
+    const later = new Date(Date.now() + 6 * 60 * 1000);
+    expect(
+      (await writeToActiveSession(db, session.id, { language: "en" }, LIMIT, later)).status,
+    ).toBe("ended");
+
+    const ended = await writeToActiveSession(db, session.id, { end: true }, LIMIT);
+    expect(ended.status === "ok" && ended.session.ended_at).not.toBeNull();
+    expect((await writeToActiveSession(db, session.id, { end: true }, LIMIT)).status).toBe("ended");
+
+    expect(
+      (await writeToActiveSession(db, "00000000-0000-4000-c000-000000000000", {}, LIMIT)).status,
+    ).toBe("not_found");
   });
 
   it("records anonymous events and rejects invalid ones", async () => {

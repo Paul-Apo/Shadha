@@ -10,6 +10,7 @@ export const sessionSchema = z.object({
   id,
   started_at: timestamp,
   ended_at: timestamp.nullable().default(null),
+  last_active_at: timestamp,
   language: languageSchema,
   recap_token: z.string().regex(/^[0-9a-f]{32}$/, "Expected 16 random bytes as hex"),
   kiosk_id: z.string().min(1),
