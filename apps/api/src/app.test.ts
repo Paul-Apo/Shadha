@@ -21,6 +21,7 @@ const failingDb = createClient("http://db.invalid", "unused", {
 const app = createApp({
   corsOrigins: ["http://localhost:3000"],
   kioskToken: TOKEN,
+  recapBaseUrl: "http://localhost:3000/r",
   db: failingDb,
 });
 
@@ -129,6 +130,7 @@ describe("request logging", () => {
     const logged = createApp({
       corsOrigins: [],
       kioskToken: TOKEN,
+      recapBaseUrl: "http://localhost:3000/r",
       db: failingDb,
       logger: pino({ level: "info" }, sink),
     });

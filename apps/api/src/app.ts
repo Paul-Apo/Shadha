@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from "./http/error-handler.js";
 import { requireKioskToken } from "./http/kiosk-auth.js";
 import { requestId } from "./http/request-id.js";
 import { catalogRouter } from "./routes/catalog.js";
+import { checkoutRouter } from "./routes/checkout.js";
 import { eventsRouter } from "./routes/events.js";
 import { makersRouter } from "./routes/makers.js";
 import { recapRouter } from "./routes/recap.js";
@@ -22,6 +23,8 @@ export interface AppOptions {
   kioskToken: string;
   /** Server-side database client (service role). */
   db: Db;
+  /** Base URL of the visitor's recap page; the recap token is appended. */
+  recapBaseUrl: string;
   /** Days a recap link keeps working. Defaults to 90. */
   recapTtlDays?: number;
   /** Requests per minute per IP on the public recap routes. Defaults to 30. */
@@ -34,6 +37,7 @@ export function createApp({
   corsOrigins,
   kioskToken,
   db,
+  recapBaseUrl,
   recapTtlDays = 90,
   publicRateLimitPerMinute = 30,
   logger,
@@ -104,6 +108,7 @@ export function createApp({
   kiosk.use(catalogRouter(db));
   kiosk.use(makersRouter(db));
   kiosk.use(sessionsRouter(db));
+  kiosk.use(checkoutRouter(db, recapBaseUrl));
   kiosk.use(eventsRouter(db));
   app.use(kiosk);
 

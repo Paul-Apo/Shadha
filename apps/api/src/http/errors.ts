@@ -12,3 +12,6 @@ export class HttpError extends Error {
 }
 
 export const notFound = (message = "Not found") => new HttpError(404, "not_found", message);
+
+export const sessionEnded = () =>
+  new HttpError(409, "session_ended", "This visit has ended. Start a new session.");

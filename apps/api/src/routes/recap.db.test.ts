@@ -15,6 +15,7 @@ const TOKEN = "k".repeat(40);
 const app = createApp({
   corsOrigins: [],
   kioskToken: TOKEN,
+  recapBaseUrl: "http://localhost:3000/r",
   db,
   publicRateLimitPerMinute: 1000,
 });
@@ -247,6 +248,7 @@ describe("rate limiting", () => {
     const limited = createApp({
       corsOrigins: [],
       kioskToken: TOKEN,
+      recapBaseUrl: "http://localhost:3000/r",
       db,
       publicRateLimitPerMinute: 2,
     });

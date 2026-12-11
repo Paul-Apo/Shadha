@@ -4,16 +4,16 @@ Shada stores its catalog, kiosk sessions and orders in Supabase (Postgres). The 
 
 ## Tables
 
-| Table            | What it holds                                                                                          |
-| ---------------- | ------------------------------------------------------------------------------------------------------ |
-| `makers`         | A maker's display name, bio and story (English and Arabic) and stall label                             |
-| `maker_contacts` | One row per contact channel (WhatsApp, Instagram, phone, website, pickup note)                         |
-| `products`       | Name, category, description, how to use, scent notes, strength, price in AED, etc.                     |
-| `product_faq`    | Approved answers to common questions about a product                                                   |
-| `sessions`       | One kiosk visit: start, last activity and end time, language, recap token. No personal data            |
-| `orders`         | The basket handed to the maker's counter: order number, items, total, status                           |
-| `events`         | Anonymous counts: product viewed or added, checkout, recap opened, reorder tapped. No IP or user agent |
-| `maker_users`    | Links a Supabase Auth user to the maker they manage                                                    |
+| Table            | What it holds                                                                                                                                                                        |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `makers`         | A maker's display name, bio and story (English and Arabic) and stall label                                                                                                           |
+| `maker_contacts` | One row per contact channel (WhatsApp, Instagram, phone, website, pickup note)                                                                                                       |
+| `products`       | Name, category, description, how to use, scent notes, strength, price in AED, etc.                                                                                                   |
+| `product_faq`    | Approved answers to common questions about a product                                                                                                                                 |
+| `sessions`       | One kiosk visit: start, last activity and end time, language, recap token. No personal data                                                                                          |
+| `orders`         | One per maker per checkout: order number (`SH-001`, per maker per day in UAE time), items, total, status. Placed by `checkout_session()`, which only the API's service role can call |
+| `events`         | Anonymous counts: product viewed or added, checkout, recap opened, reorder tapped. No IP or user agent                                                                               |
+| `maker_users`    | Links a Supabase Auth user to the maker they manage                                                                                                                                  |
 
 Enum values match the zod schemas in `packages/shared`.
 

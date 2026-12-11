@@ -11,7 +11,12 @@ const env = z
   .parse(process.env);
 const db = createDb(env);
 const TOKEN = "k".repeat(40);
-const app = createApp({ corsOrigins: [], kioskToken: TOKEN, db });
+const app = createApp({
+  corsOrigins: [],
+  kioskToken: TOKEN,
+  recapBaseUrl: "http://localhost:3000/r",
+  db,
+});
 
 const created: string[] = [];
 

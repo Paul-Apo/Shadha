@@ -44,6 +44,47 @@ export const updateSessionRequestSchema = z.object({
 });
 export type UpdateSessionRequest = z.infer<typeof updateSessionRequestSchema>;
 
+export const MAX_BASKET_LINES = 30;
+export const MAX_ITEM_QUANTITY = 20;
+
+/** The basket the kiosk sends at checkout. Prices come from the catalog, never from the kiosk. */
+export const checkoutRequestSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        productId: id,
+        quantity: z.number().int().min(1).max(MAX_ITEM_QUANTITY),
+      }),
+    )
+    .min(1, "the basket is empty")
+    .max(MAX_BASKET_LINES),
+});
+export type CheckoutRequest = z.infer<typeof checkoutRequestSchema>;
+
+export const handoffOrderSchema = z.object({
+  orderNo: z.string(),
+  maker: z.object({ id, displayName: z.string() }),
+  items: z.array(
+    z.object({
+      productId: id,
+      name: z.string(),
+      quantity: z.number().int().positive(),
+      priceAed: aed,
+      lineTotalAed: aed,
+    }),
+  ),
+  totalAed: aed,
+});
+export type HandoffOrder = z.infer<typeof handoffOrderSchema>;
+
+/** What the handoff slip shows: one order per maker, and the recap link for the QR code. */
+export const checkoutResponseSchema = z.object({
+  orders: z.array(handoffOrderSchema).min(1),
+  totalAed: aed,
+  recapUrl: z.url(),
+});
+export type CheckoutResponse = z.infer<typeof checkoutResponseSchema>;
+
 /** Events the kiosk may record. Recap and reorder events are recorded by the API itself. */
 export const KIOSK_EVENT_TYPES = ["product_viewed", "product_added", "checkout"] as const;
 

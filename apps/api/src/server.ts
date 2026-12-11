@@ -24,6 +24,7 @@ const app = createApp({
   corsOrigins: env.CORS_ORIGINS,
   kioskToken: env.KIOSK_TOKEN,
   db: createDb(env),
+  recapBaseUrl: env.PUBLIC_RECAP_BASE_URL,
   recapTtlDays: env.RECAP_TTL_DAYS,
   logger,
 });
