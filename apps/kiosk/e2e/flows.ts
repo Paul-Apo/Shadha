@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { SAMPLE, kiosk, type Lang } from "./kiosk";
+import { SAMPLE, kiosk, mockGuideOffline, type Lang } from "./kiosk";
 
 /** attract → conversation → recommendations → grid → filters → product ×2 → basket → slip → done. */
 export async function buyTwoItems(
@@ -8,6 +8,7 @@ export async function buyTwoItems(
   onScreen?: (name: string) => Promise<void>,
 ) {
   const k = kiosk(page, lang);
+  await mockGuideOffline(page);
   await page.goto("/");
   if (lang === "ar") {
     await page.getByRole("button", { name: /Switch to Arabic/ }).tap();

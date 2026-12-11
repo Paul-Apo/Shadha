@@ -1,0 +1,110 @@
+import { clientVoiceTools, serverVoiceTools, type Emotion, type VoiceCall } from "@shada/shared";
+import type { KioskContextValue } from "@/components/kiosk/KioskProvider";
+import { voiceApi } from "./api";
+
+const invalid = { error: "Invalid tool arguments. Please use the documented format." };
+const stale = { error: "This visit has ended." };
+const unknownProduct = {
+  error: "That product is not in the approved catalog. Please search for another product.",
+};
+const unknownMaker = {
+  error: "That maker could not be found. Please find a maker from the approved catalog.",
+};
+
+export async function dispatchVoiceTool(
+  kiosk: KioskContextValue,
+  sessionId: string,
+  call: VoiceCall,
+  signal: AbortSignal,
+  express: (emotion: Emotion) => void,
+  api = voiceApi,
+): Promise<unknown> {
+  const { store, visit } = kiosk;
+  const { name, arguments: args } = call;
+  const current = () => !signal.aborted && store.getState().sessionId === sessionId;
+  if (!current()) return stale;
+  const state = store.getState();
+  if (Object.hasOwn(serverVoiceTools, name)) {
+    const schema = serverVoiceTools[name as keyof typeof serverVoiceTools];
+    const parsed = schema.safeParse(args);
+    if (!parsed.success) return invalid;
+    try {
+      return await api.tool(
+        name,
+        { sessionId, language: state.language, arguments: parsed.data },
+        signal,
+      );
+    } catch {
+      return { error: "The approved catalog is temporarily unavailable." };
+    }
+  }
+
+  switch (name) {
+    case "add_to_basket": {
+      const parsed = clientVoiceTools.add_to_basket.safeParse(args);
+      if (!parsed.success) return invalid;
+      const { id, qty } = parsed.data;
+      const found = await kiosk.api.product(id, state.language);
+      if (!current()) return stale;
+      if (!found.ok) return unknownProduct;
+      if (!found.data.in_stock) return { error: "This product is out of stock." };
+      const quantity = () =>
+        store.getState().basket.find((line) => line.productId === id)?.qty ?? 0;
+      const before = quantity();
+      state.addToBasket(id, qty);
+      const added = quantity() - before;
+      if (added === 0) return { error: "The basket limit was reached." };
+      state.showToast(id);
+      void visit.track("product_added", id);
+      return { ok: true, added, quantity: quantity() };
+    }
+    case "remove_from_basket": {
+      const parsed = clientVoiceTools.remove_from_basket.safeParse(args);
+      if (!parsed.success) return invalid;
+      if (!state.basket.some((line) => line.productId === parsed.data.id)) {
+        return { error: "That product is not in this basket." };
+      }
+      state.removeFromBasket(parsed.data.id);
+      return { ok: true };
+    }
+    case "show": {
+      const parsed = clientVoiceTools.show.safeParse(args);
+      if (!parsed.success) return invalid;
+      const view = parsed.data;
+      if (view.view === "grid") {
+        state.setFilters({});
+        state.setView({ name: "grid" });
+      } else if (view.view === "basket") {
+        state.setBasketOpen(true);
+      } else if (view.view === "product") {
+        const found = await kiosk.api.product(view.id, state.language);
+        if (!current()) return stale;
+        if (!found.ok) return unknownProduct;
+        // ProductView already posts this event when a clipping opens.
+        state.setView({ name: "product", productId: view.id, from: { name: "conversation" } });
+      } else if (view.view === "maker") {
+        const found = await kiosk.api.maker(view.id, state.language);
+        if (!current()) return stale;
+        if (!found.ok) return unknownMaker;
+        state.setView({ name: "voice-maker", maker: found.data });
+        express("curious");
+      }
+      return { ok: true };
+    }
+    case "express": {
+      const parsed = clientVoiceTools.express.safeParse(args);
+      if (!parsed.success) return invalid;
+      express(parsed.data.emotion);
+      return { ok: true };
+    }
+    case "checkout": {
+      if (!clientVoiceTools.checkout.safeParse(args).success) return invalid;
+      const result = await visit.checkout();
+      return result?.ok
+        ? { ok: true }
+        : { error: "Checkout could not be completed. Please check the basket." };
+    }
+    default:
+      return { error: "Unknown tool." };
+  }
+}

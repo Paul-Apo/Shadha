@@ -84,5 +84,28 @@
   "pair.tooMany": "Too many attempts. Try again in {minutes} minutes.",
   "pair.failed": "Pairing failed. Check the connection and try again.",
   "pair.done": "This screen is paired.",
-  "pair.open": "Open the kiosk"
+  "pair.open": "Open the kiosk",
+  "voice": {
+    "talk": "Hold to talk",
+    "startQuiet": "Start quiet mode",
+    "quietOn": "Quiet mode is on",
+    "connecting": "Connecting…",
+    "souq": "Souq mode",
+    "quiet": "Quiet mode",
+    "heard": "Heard",
+    "saying": "Saying",
+    "type": "Type a question",
+    "send": "Send",
+    "thinking": "Thinking…",
+    "unavailable": "Voice is unavailable. You can type a question.",
+    "expired": "Voice time is up. You can keep typing.",
+    "textError": "The guide could not complete that request. Try again or ask the maker.",
+    "privacy": "OpenAI processes your voice to answer you. Shada does not record or store it.",
+    "keys": "Hold Space or the talk button to speak.",
+    "back": "Back to the conversation",
+    "contacts": "Contact the maker",
+    "keyboard": "Keyboard",
+    "space": "Space",
+    "delete": "Delete"
+  }
 }

@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 import { E2E_IDLE_MS } from "./constants";
-import { kiosk } from "./kiosk";
+import { kiosk, mockGuideOffline } from "./kiosk";
 
 test("an untouched kiosk ends the visit and returns to attract with an empty basket", async ({
   page,
 }) => {
   const k = kiosk(page, "en");
+  await mockGuideOffline(page);
   await page.goto("/");
   await k.attract().tap();
   await k.button(k.t("suggestion.gift")).tap();

@@ -9,6 +9,8 @@ import {
   type CatalogFilters,
   type SuggestionId,
 } from "@/lib/catalog-filters";
+import { useVoiceGuide } from "@/voice/VoiceGuide";
+import { VoiceCaptions, VoiceControls } from "@/voice/VoicePanel";
 import { AskTheMaker } from "./AskTheMaker";
 import { useKiosk } from "./KioskProvider";
 import { ProductClipping } from "./ProductClipping";
@@ -70,14 +72,14 @@ function Recommendations({ suggestion }: { suggestion: SuggestionId }) {
 
 /**
  * The camel on its stage and, beside it, the newspaper panel: the caption as a
- * headline and suggested questions. Until the camel can talk, the questions are
- * catalog filters.
+ * headline and suggested questions.
  */
 export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) {
   const { store } = useKiosk();
   const t = useT();
 
-  const ask = (id: SuggestionId) => {
+  const guide = useVoiceGuide();
+  const askOffline = (id: SuggestionId) => {
     const s = store.getState();
     if (id === "everything") {
       s.setFilters({});
@@ -90,18 +92,29 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
   return (
     <VisitLayout stage={suggestion ? "narrow" : "wide"}>
       <div className="flex flex-col gap-8">
-        {/* Live captions arrive here with the voice guide. */}
         <h2 aria-live="polite" className="text-h1 font-bold">
           {suggestion ? t(`suggestion.${suggestion}`) : t("conversation.greeting")}
         </h2>
         <Rule />
+        <VoiceCaptions />
+        <VoiceControls />
         <div className="flex flex-col gap-4">
           {!suggestion ? (
             <p className="text-lead text-faded-ink">{t("conversation.prompt")}</p>
           ) : null}
           <div className="flex flex-wrap gap-4">
             {SUGGESTION_IDS.map((id) => (
-              <Chip key={id} selected={id === suggestion} onClick={() => ask(id)}>
+              <Chip
+                key={id}
+                selected={id === suggestion}
+                onClick={() => {
+                  if (!guide) return askOffline(id);
+                  if (guide.phase !== "ready" || guide.status === "connecting") return;
+                  void guide.sendText(t(`suggestion.${id}`)).then((sent) => {
+                    if (!sent && store.getState().view.name === "conversation") askOffline(id);
+                  });
+                }}
+              >
                 {t(`suggestion.${id}`)}
               </Chip>
             ))}

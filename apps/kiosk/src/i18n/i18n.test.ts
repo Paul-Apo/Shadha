@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import ar from "./ar.json";
+import { dictionaries, translate, type MessageKey } from "./index";
 import review from "./ar.review.json";
-import en from "./en.json";
-import { translate } from "./index";
+
+const { en, ar } = dictionaries;
 
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
@@ -12,7 +12,7 @@ describe("dictionaries", () => {
   });
 
   it("use the same placeholders in both languages", () => {
-    for (const key of Object.keys(en) as Array<keyof typeof en>) {
+    for (const key of Object.keys(en) as MessageKey[]) {
       expect(placeholders(ar[key]), key).toEqual(placeholders(en[key]));
     }
   });

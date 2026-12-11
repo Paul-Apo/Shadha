@@ -2,17 +2,24 @@ import type { Locale } from "@/lib/locale";
 import ar from "./ar.json";
 import en from "./en.json";
 
-export type MessageKey = keyof typeof en;
+const { voice: enVoice, ...enMessages } = en;
+const { voice: arVoice, ...arMessages } = ar;
+type VoiceKey = keyof typeof enVoice;
+export type MessageKey = keyof typeof enMessages | `voice.${VoiceKey}`;
 export type Dictionary = Record<MessageKey, string>;
 
-// `satisfies` makes the build fail if ar.json misses a key that en.json has.
-export const dictionaries = { en, ar: ar satisfies Dictionary } as const satisfies Record<
-  Locale,
-  Dictionary
->;
+function withVoice(messages: typeof enMessages, voice: Record<VoiceKey, string>): Dictionary {
+  const keys = Object.keys(enVoice) as VoiceKey[];
+  const voiceMessages = Object.fromEntries(keys.map((key) => [`voice.${key}`, voice[key]]));
+  return { ...messages, ...voiceMessages } as Dictionary;
+}
+export const dictionaries = {
+  en: withVoice(enMessages, enVoice),
+  ar: withVoice(arMessages, arVoice),
+};
 
 export function isMessageKey(key: string): key is MessageKey {
-  return Object.hasOwn(en, key);
+  return Object.hasOwn(dictionaries.en, key);
 }
 
 export type TranslateVars = Record<string, string | number>;

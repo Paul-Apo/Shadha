@@ -1,6 +1,8 @@
 "use client";
 
 import type { View } from "@/lib/store";
+import { VoiceMakerView } from "@/voice/MakerView";
+import { VoiceGuide } from "@/voice/VoiceGuide";
 import { AddedToast } from "./AddedToast";
 import { AttractView } from "./AttractView";
 import { BasketDrawer } from "./BasketDrawer";
@@ -24,6 +26,8 @@ function Screen({ view }: { view: View }) {
       return <GridView />;
     case "product":
       return <ProductView key={view.productId} productId={view.productId} from={view.from} />;
+    case "voice-maker":
+      return <VoiceMakerView maker={view.maker} />;
     case "handoff":
       return <HandoffSlip checkout={view.checkout} />;
   }
@@ -37,12 +41,14 @@ export function Kiosk() {
 
   return (
     <CamelDirectorContext.Provider value={camel}>
-      <KioskFrame>
-        <OfflineBanner />
-        <Screen view={view} />
-        <BasketDrawer />
-        <AddedToast />
-      </KioskFrame>
+      <VoiceGuide express={camel.express}>
+        <KioskFrame>
+          <OfflineBanner />
+          <Screen view={view} />
+          <BasketDrawer />
+          <AddedToast />
+        </KioskFrame>
+      </VoiceGuide>
     </CamelDirectorContext.Provider>
   );
 }
