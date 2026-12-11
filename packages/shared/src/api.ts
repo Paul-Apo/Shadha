@@ -120,13 +120,19 @@ export const catalogIndexItemSchema = publicProductSchema.pick({
 });
 export type CatalogIndexItem = z.infer<typeof catalogIndexItemSchema>;
 
+/** One product in a list: enough for the kiosk's grid, filters and recommendation lines. */
 export const productSummarySchema = z.object({
   id,
   name: z.string(),
   short_description: z.string(),
+  category: productCategorySchema,
+  strength: strengthSchema.nullable(),
+  occasions: z.array(z.string()),
   price_aed: aed,
+  in_stock: z.boolean(),
   image_url: z.url().nullable(),
   maker_id: id,
+  is_sample: z.boolean(),
 });
 export type ProductSummary = z.infer<typeof productSummarySchema>;
 

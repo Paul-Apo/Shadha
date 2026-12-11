@@ -48,9 +48,14 @@ export function catalogRouter(db: Db): Router {
       id: p.id,
       name: p.name,
       short_description: shorten(p.description),
+      category: p.category,
+      strength: p.strength,
+      occasions: p.occasions,
       price_aed: p.price_aed,
+      in_stock: p.in_stock,
       image_url: p.image_url,
       maker_id: p.maker_id,
+      is_sample: p.is_sample,
     }));
     res.json(summaries);
   });

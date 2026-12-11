@@ -1,0 +1,76 @@
+"use client";
+
+import type { CheckoutResponse } from "@shada/shared";
+import { Button, Masthead, Price, Rule, SaduBorder } from "@/components/ui";
+import { useT } from "@/i18n/use-t";
+import { useKiosk } from "./KioskProvider";
+
+/**
+ * The order slip after checkout, styled as a newspaper notice. Everything on it
+ * (order numbers, names, prices, totals) is what the server returned.
+ */
+export function HandoffSlip({ checkout }: { checkout: CheckoutResponse }) {
+  const { visit } = useKiosk();
+  const t = useT();
+  const several = checkout.orders.length > 1;
+
+  return (
+    <div className="flex size-full flex-col">
+      <Masthead size="compact" />
+      <div className="flex min-h-0 flex-1 gap-12 px-16 py-10">
+        <section className="flex min-w-0 flex-1 animate-rise flex-col gap-8 overflow-y-auto border-4 border-double border-ink bg-aged-paper p-10">
+          <h2 className="text-center font-headline text-h1 font-bold tracking-wide uppercase">
+            {t("handoff.title")}
+          </h2>
+          <Rule />
+          <div className={several ? "grid grid-cols-2 gap-10" : "flex flex-col"}>
+            {/* Order numbers count per maker, so two makers can share one: key by maker. */}
+            {checkout.orders.map((order) => (
+              <article key={order.maker.id} className="flex flex-col gap-4">
+                <p className="text-h2 font-bold text-sadu-red tabular-nums">
+                  {t("handoff.order", { orderNo: order.orderNo })}
+                </p>
+                <p className="text-h3">{t("handoff.payAt", { maker: order.maker.displayName })}</p>
+                <ul className="flex flex-col gap-2">
+                  {order.items.map((item) => (
+                    <li
+                      key={item.productId}
+                      className="flex items-baseline justify-between gap-6 text-lead"
+                    >
+                      <span>{t("handoff.line", { qty: item.quantity, name: item.name })}</span>
+                      <Price amount={item.lineTotalAed} />
+                    </li>
+                  ))}
+                </ul>
+                <div className="flex items-baseline justify-between border-t-2 border-ink pt-3">
+                  <span className="text-lead font-bold">{t("handoff.total")}</span>
+                  <Price amount={order.totalAed} className="text-h3" />
+                </div>
+              </article>
+            ))}
+          </div>
+          {several ? (
+            <div className="mt-auto flex items-baseline justify-between border-t-[5px] border-double border-ink pt-4">
+              <span className="text-h3 font-bold">{t("handoff.grandTotal")}</span>
+              <Price amount={checkout.totalAed} className="text-h2" />
+            </div>
+          ) : null}
+        </section>
+
+        <aside className="flex w-[480px] shrink-0 flex-col items-center justify-center gap-10">
+          {/* The recap QR code (checkout.recapUrl) goes here. */}
+          <div
+            data-slot="recap-qr"
+            className="flex size-[360px] items-center justify-center border-4 border-dashed border-ink/40 p-8 text-center text-body text-faded-ink"
+          >
+            {t("handoff.qr")}
+          </div>
+          <Button className="min-h-24 w-full text-h3" onClick={() => visit.end()}>
+            {t("handoff.done")}
+          </Button>
+        </aside>
+      </div>
+      <SaduBorder />
+    </div>
+  );
+}

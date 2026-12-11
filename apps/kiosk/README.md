@@ -1,0 +1,48 @@
+# Kiosk
+
+The Next.js app that runs on the stall screen. The browser only talks to this app; its server routes (`/api/k/*`) forward a fixed list of calls to the API with the kiosk token added.
+
+## Environment
+
+Server variables are checked when the app starts; it exits with a list of anything missing or invalid. They are read at runtime, so they are not needed at build time.
+
+| Variable              | Required | Description                                                                                                 |
+| --------------------- | -------- | ----------------------------------------------------------------------------------------------------------- |
+| `API_URL`             | yes      | Base URL of the API, e.g. `https://api.example.com` (no trailing path)                                      |
+| `KIOSK_TOKEN`         | yes      | Same value as the API's `KIOSK_TOKEN`; at least 32 characters. Never exposed to the browser                 |
+| `KIOSK_PIN`           | yes      | 6–12 digit PIN entered once on `/pair` to pair a screen                                                     |
+| `KIOSK_COOKIE_SECRET` | yes      | Signs the pairing cookie; at least 32 characters (`openssl rand -hex 32`). Changing it unpairs every screen |
+| `KIOSK_ID`            | no       | Name of this screen in visit records (default `kiosk-1`)                                                    |
+
+Build-time variables (inlined into the browser bundle, so changing them needs a rebuild):
+
+| Variable                       | Default | Description                                        |
+| ------------------------------ | ------- | -------------------------------------------------- |
+| `NEXT_PUBLIC_IDLE_RESET_MS`    | `60000` | Milliseconds without a touch before a visit resets |
+| `NEXT_PUBLIC_DEFAULT_LANGUAGE` | `en`    | Language of the attract screen (`en` or `ar`)      |
+
+For local development, copy `.env.example` to `.env.local`.
+
+## Tests
+
+- `pnpm test` (here or at the root) runs the unit and component tests with Vitest. Component tests use jsdom and Testing Library.
+- `pnpm e2e` runs the Playwright suite in `e2e/` against the real API and local Supabase with the SAMPLE seed:
+  - it starts local Supabase if it is not running (Docker required);
+  - it builds and starts the API on port 4100 (reading `apps/api/.env`) and the kiosk on port 3100 (into `.next-e2e`, with its own PIN and cookie secret and an 8-second idle reset);
+  - it covers pairing, a full touch purchase in English and in Arabic, the idle reset, `401` when unpaired, an axe accessibility check (WCAG 2.1 AA, serious and critical issues fail) and the attract screen's first-load weight.
+
+  It uses the installed Google Chrome. Without it, run `pnpm exec playwright install chromium` and set `PW_BUNDLED=1`. Run `pnpm db:reset` first if the local data has drifted from the seed.
+
+- `SCREENSHOTS=1 pnpm e2e e2e/screenshots.spec.ts` refreshes the screenshots in `docs/screenshots/`.
+
+## Deploying to Vercel
+
+`vercel.json` holds the build settings for this monorepo. When creating the project:
+
+- **Root Directory:** `apps/kiosk` (keep "Include files outside the root directory" on, so the workspace packages are available).
+- **Framework:** Next.js. Install and build commands come from `vercel.json`: they install the whole pnpm workspace from the repository root with the lockfile and build the kiosk and its workspace dependencies with Turborepo.
+- **Node.js version:** 24.x.
+- **Environment variables:** the four required variables above, plus `ENABLE_EXPERIMENTAL_COREPACK=1` so Vercel uses the pnpm version pinned in the root `package.json`.
+- `API_URL` must point at the deployed API, and `KIOSK_TOKEN` must match the API's value.
+
+After deploying, open `/pair` on the stall screen and enter `KIOSK_PIN`.
