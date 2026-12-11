@@ -1,18 +1,18 @@
 /**
  * Every animatable group in the camel, with its pivot in viewBox units (x, y).
- * "left" and "right" are as the viewer sees the screen. The camel stands side-on, facing the
- * viewer's left, with its head turned three-quarters toward the viewer.
+ * "left" and "right" are as the viewer sees the screen. The camel stands turned about 45° toward
+ * the viewer, facing the viewer's left, its head turned a little further toward the viewer.
  * The same names are the group ids in assets/camel-layered.svg (used for the Rive rig).
  */
 export const PART_PIVOTS = {
-  shadow: [500, 868],
-  body: [500, 868],
-  "leg-hind-far": [616, 500],
-  "leg-front-far": [394, 572],
-  tail: [730, 420],
-  hump: [525, 362],
-  "leg-hind-near": [656, 500],
-  "leg-front-near": [352, 576],
+  shadow: [470, 846],
+  body: [470, 872],
+  "leg-hind-far": [566, 500],
+  "leg-front-far": [360, 592],
+  tail: [684, 360],
+  hump: [510, 340],
+  "leg-hind-near": [618, 500],
+  "leg-front-near": [292, 594],
   "neck-lower": [340, 500],
   "sadu-band": [284, 352],
   "neck-upper": [284, 352],
@@ -51,5 +51,5 @@ export const TASSEL_PARTS = [
   "tassel-3",
 ] as const satisfies readonly CamelPart[];
 
-/** The artwork's coordinate space: the whole camel, standing on the ground at y 868. */
+/** The artwork's coordinate space: the whole camel, its front feet on the ground at y 872. */
 export const CAMEL_VIEWBOX = { width: 800, height: 900 } as const;

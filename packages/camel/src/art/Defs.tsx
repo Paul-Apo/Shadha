@@ -19,6 +19,11 @@ export function Defs() {
         <stop offset="0.7" stopColor="#000000" stopOpacity="0" />
         <stop offset="1" stopColor="#000000" stopOpacity="0.35" />
       </linearGradient>
+      {/* Soft round light that gives the chest and haunch their volume. */}
+      <radialGradient id={id("glow")} cx="0.4" cy="0.4" r="0.6">
+        <stop offset="0" stopColor="#a87048" stopOpacity="0.55" />
+        <stop offset="1" stopColor="#a87048" stopOpacity="0" />
+      </radialGradient>
     </defs>
   );
 }

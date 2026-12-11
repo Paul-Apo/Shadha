@@ -131,6 +131,8 @@ describe("emotions and triggers", () => {
       ms: 2200,
       view: (t) => v({ mode: "trigger", trigger: "bow", triggerElapsed: t }),
     });
-    expect(Math.min(...frames.map((f) => f.pose.head.r))).toBeLessThan(-10);
+    const bend = (f: (typeof frames)[number]) =>
+      f.pose["neck-lower"].r + f.pose["neck-upper"].r + f.pose.head.r;
+    expect(Math.min(...frames.map(bend))).toBeLessThan(-18);
   });
 });

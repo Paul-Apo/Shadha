@@ -38,7 +38,7 @@ Every engine keeps this API. `NEXT_PUBLIC_CAMEL_ENGINE` picks one: `motion` (the
 
 ## Artwork
 
-`<CamelArt />` draws the whole standing camel as layered SVG (viewBox 800 × 900, feet on the ground at y 868), side-on and facing the viewer's left, with the head turned three-quarters toward the viewer so both eyes read. Every animatable part is its own `<g>`:
+`<CamelArt />` draws the whole standing camel as layered SVG (viewBox 800 × 900, feet on the ground at y 868), turned about 45° toward the viewer and facing the viewer's left, so the chest faces the visitor and both eyes read. Every animatable part is its own `<g>`:
 
 - `id` and `data-part` are the part's name, `data-pivot` is its joint in viewBox units, and the inline `transform-origin` matches it, so a CSS or Motion rotation turns the part around its joint.
 - Groups are nested like a rig: `body` › legs, `tail`, `hump` and `neck-lower` › `neck-upper` › `head` › face parts, `halter` and `tassels` › `tassel-1…3`. The ground `shadow` sits outside the body.

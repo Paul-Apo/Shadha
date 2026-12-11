@@ -99,9 +99,10 @@ function applyTrigger(out: Pose, trigger: Trigger, p: number, reduced: boolean):
       addPose(
         out,
         {
-          "neck-lower": { r: -4 * env },
-          "neck-upper": { r: -6 * env },
-          head: { r: -13 * env },
+          // Most of the bow is in the neck, so the head stays seated on it.
+          "neck-lower": { r: -3 * env },
+          "neck-upper": { r: -9 * env },
+          head: { r: -7 * env },
           // The eyes close softly for the bow.
           "eyelid-left": { y: 34 * env },
           "eyelid-right": { y: 37 * env },

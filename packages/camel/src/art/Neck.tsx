@@ -15,10 +15,10 @@ const NECK_LOWER_EDGES = [
 
 // The upper neck curves up and forward to carry the head; its top stays hidden inside the head.
 const NECK_UPPER =
-  "M206 236 L286 196 C290 250 310 290 342 316 L352 326 L240 412 C224 388 212 360 207 330 C202 300 200 266 206 236 Z";
+  "M206 236 C214 200 244 184 262 192 C276 198 282 222 288 250 C296 284 314 302 342 316 L352 326 L240 412 C224 388 212 360 207 330 C202 300 200 266 206 236 Z";
 const NECK_UPPER_EDGES = [
   "M204 290 C204 316 208 340 216 362 C222 380 230 396 240 412",
-  "M286 214 C292 256 310 290 342 316 L352 326",
+  "M282 222 C284 236 286 244 288 250 C296 284 314 302 342 316 L352 326",
 ];
 
 /** The woven sadu collar: red ground, dark borders, cream and ochre diamonds. */
@@ -101,7 +101,7 @@ export function Neck({ children }: { children: ReactNode }) {
             fill={C.coatWarm}
           />
           <path
-            d="M286 214 C292 256 310 290 342 316 L352 326 L322 340 C302 310 288 280 276 240 Z"
+            d="M282 222 C286 244 288 250 288 250 C296 284 314 302 342 316 L352 326 L322 340 C302 310 286 280 272 236 Z"
             fill={C.coatDeep}
             opacity={0.7}
           />
