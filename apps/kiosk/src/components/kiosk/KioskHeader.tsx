@@ -12,6 +12,7 @@ function BasketButton() {
   const t = useT();
   return (
     <Chip
+      toggle={false}
       selected={count > 0}
       className="tabular-nums"
       onClick={() => store.getState().setBasketOpen(true)}

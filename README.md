@@ -152,17 +152,18 @@ google-chrome --kiosk http://localhost:3000
 
 Run these from the repository root:
 
-| Command          | What it does                                |
-| ---------------- | ------------------------------------------- |
-| `pnpm dev`       | Runs the kiosk and the API with live reload |
-| `pnpm build`     | Builds every app and package                |
-| `pnpm test`      | Runs the tests                              |
-| `pnpm lint`      | Lints the code                              |
-| `pnpm typecheck` | Type-checks the code                        |
-| `pnpm format`    | Formats the code with Prettier              |
-| `pnpm hygiene`   | Checks for files that must not be committed |
-| `pnpm db:test`   | Tests the database access rules             |
-| `pnpm db:stop`   | Stops the local database                    |
+| Command          | What it does                                                            |
+| ---------------- | ----------------------------------------------------------------------- |
+| `pnpm dev`       | Runs the kiosk and the API with live reload                             |
+| `pnpm build`     | Builds every app and package                                            |
+| `pnpm test`      | Runs the tests                                                          |
+| `pnpm e2e`       | Runs the kiosk's browser tests (see [apps/kiosk](apps/kiosk/README.md)) |
+| `pnpm lint`      | Lints the code                                                          |
+| `pnpm typecheck` | Type-checks the code                                                    |
+| `pnpm format`    | Formats the code with Prettier                                          |
+| `pnpm hygiene`   | Checks for files that must not be committed                             |
+| `pnpm db:test`   | Tests the database access rules                                         |
+| `pnpm db:stop`   | Stops the local database                                                |
 
 ## API
 

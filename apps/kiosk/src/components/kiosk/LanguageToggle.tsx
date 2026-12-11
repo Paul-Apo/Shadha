@@ -11,12 +11,10 @@ export function LanguageToggle() {
   const t = useT();
   const other = language === "en" ? "ar" : "en";
   return (
-    <Chip
-      lang={other}
-      aria-label={t("language.toggleLabel")}
-      onClick={() => void visit.switchLanguage(other)}
-    >
-      {t("language.toggle")}
+    <Chip toggle={false} onClick={() => void visit.switchLanguage(other)}>
+      <span lang={other}>{t("language.toggle")}</span>
+      {/* Spoken after the visible label, so the button's name still starts with what's shown. */}
+      <span className="sr-only">{t("language.toggleLabel")}</span>
     </Chip>
   );
 }

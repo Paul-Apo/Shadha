@@ -8,7 +8,7 @@ import { LOCALE_COOKIE, directionFor, type Locale } from "@/lib/locale";
 import { createKioskStore, type KioskState, type KioskStore } from "@/lib/store";
 import { createVisitController, type VisitController } from "@/lib/visit";
 
-interface KioskContextValue {
+export interface KioskContextValue {
   store: KioskStore;
   api: KioskApi;
   visit: VisitController;
@@ -16,7 +16,7 @@ interface KioskContextValue {
 
 const KioskContext = createContext<KioskContextValue | null>(null);
 
-function createKiosk(language: Locale): KioskContextValue {
+export function createKiosk(language: Locale): KioskContextValue {
   const store = createKioskStore({ language });
   const api = createApi({
     hooks: {
@@ -30,13 +30,16 @@ function createKiosk(language: Locale): KioskContextValue {
 /** Holds the kiosk's state, API client and visit controller, and keeps <html lang dir> in step. */
 export function KioskProvider({
   initialLanguage,
+  kiosk: injected,
   children,
 }: {
   initialLanguage: Locale;
+  /** Tests pass their own store and a fake API. */
+  kiosk?: KioskContextValue;
   children: ReactNode;
 }) {
   const router = useRouter();
-  const [kiosk] = useState(() => createKiosk(initialLanguage));
+  const [kiosk] = useState(() => injected ?? createKiosk(initialLanguage));
   const language = useStore(kiosk.store, (s) => s.language);
   const unpaired = useStore(kiosk.store, (s) => s.unpaired);
 

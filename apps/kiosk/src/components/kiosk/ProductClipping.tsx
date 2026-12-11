@@ -38,9 +38,9 @@ export function ProductClipping({
     >
       <button
         type="button"
-        aria-label={t("product.open", { name: product.name })}
         className={cx(
           "gap-4 text-start transition active:scale-[0.98] active:opacity-80",
+          "focus-visible:outline-4 focus-visible:outline-offset-4 focus-visible:outline-desert-ochre",
           layout === "row" ? "grid grid-cols-[220px_minmax(0,1fr)] items-start" : "flex flex-col",
         )}
         onClick={() => store.getState().setView({ name: "product", productId: product.id, from })}

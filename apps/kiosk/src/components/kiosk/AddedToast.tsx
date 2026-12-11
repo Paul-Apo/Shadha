@@ -23,7 +23,7 @@ export function AddedToast() {
     <div
       key={toast.key}
       role="status"
-      className="absolute bottom-12 left-1/2 z-40 -translate-x-1/2 animate-rise rounded-full bg-palm-green px-10 py-4 text-lead font-bold text-aged-paper shadow-xl"
+      className="pointer-events-none absolute bottom-12 left-1/2 z-40 -translate-x-1/2 animate-rise rounded-full bg-palm-green px-10 py-4 text-lead font-bold text-aged-paper shadow-xl"
     >
       ✓ {t("basket.added")}
     </div>

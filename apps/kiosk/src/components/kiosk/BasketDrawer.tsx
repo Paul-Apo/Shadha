@@ -70,8 +70,14 @@ export function BasketDrawer() {
       <aside
         role="dialog"
         aria-modal="true"
+        tabIndex={-1}
+        // Move focus into the drawer when it opens, so keyboard and screen-reader users land in it.
+        ref={(el) => el?.focus({ preventScroll: true })}
+        onKeyDown={(e) => {
+          if (e.key === "Escape") close();
+        }}
         aria-label={t("basket.title")}
-        className="flex w-[760px] animate-rise flex-col gap-6 border-s-[5px] border-double border-ink bg-aged-paper p-10 shadow-2xl"
+        className="flex w-[760px] animate-rise flex-col gap-6 outline-none border-s-[5px] border-double border-ink bg-aged-paper p-10 shadow-2xl"
       >
         <div className="flex items-center justify-between">
           <h2 className="text-h2 font-bold">{t("basket.title")}</h2>

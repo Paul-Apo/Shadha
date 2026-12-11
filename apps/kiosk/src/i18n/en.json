@@ -50,7 +50,6 @@
   "product.faq": "Questions the maker has answered",
   "product.madeBy": "Made by {maker}",
   "product.outOfStock": "Not available today. Ask the maker at the counter.",
-  "product.open": "Open {name}",
   "basket.add": "Add to basket",
   "basket.added": "Added to basket",
   "basket.button": "Basket ({count})",

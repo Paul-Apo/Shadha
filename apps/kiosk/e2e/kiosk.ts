@@ -1,0 +1,50 @@
+import { expect, type Page } from "@playwright/test";
+import ar from "../src/i18n/ar.json" with { type: "json" };
+import en from "../src/i18n/en.json" with { type: "json" };
+
+export type Lang = "en" | "ar";
+const dict = { en, ar };
+
+/** SAMPLE seed products used by the flows. */
+export const SAMPLE = {
+  attar: {
+    en: "Sample Attar",
+    ar: "عطر تجريبي",
+    maker: { en: "Sample Maker A", ar: "صانع تجريبي أ" },
+  },
+  bakhoor2: {
+    en: "Sample Bakhoor 2",
+    ar: "بخور تجريبي ٢",
+    maker: { en: "Sample Maker C", ar: "صانع تجريبي ج" },
+  },
+} as const;
+
+/** Drives the kiosk by touch, with every label taken from the app's own dictionaries. */
+export function kiosk(page: Page, lang: Lang) {
+  const t = (key: keyof typeof en, vars: Record<string, string | number> = {}) =>
+    dict[lang][key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
+  const button = (name: string | RegExp) =>
+    page.getByRole("button", { name, exact: typeof name === "string" });
+
+  return {
+    t,
+    button,
+    attract: () => page.getByRole("button", { name: /Tap to talk/ }),
+    async expectAttract() {
+      await expect(page.getByRole("button", { name: /Tap to talk/ })).toBeVisible();
+    },
+    /** Opens a product from its clipping; the page's main heading is always the English name. */
+    async openProduct(product: { en: string; ar: string }) {
+      // The clipping's button is named by its content: stamp, product name and price.
+      await page
+        .getByRole("button")
+        .filter({ has: page.getByText(product[lang], { exact: true }) })
+        .tap();
+      await expect(page.getByRole("heading", { level: 2, name: product.en })).toBeVisible();
+    },
+    async addToBasket() {
+      await button(t("basket.add")).first().tap();
+      await expect(page.getByRole("status").filter({ hasText: t("basket.added") })).toBeVisible();
+    },
+  };
+}
