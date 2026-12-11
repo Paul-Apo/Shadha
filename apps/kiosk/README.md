@@ -23,13 +23,17 @@ Build-time variables (inlined into the browser bundle, so changing them needs a 
 
 For local development, copy `.env.example` to `.env.local`.
 
+## Lab pages
+
+`/lab/camel` shows the camel artwork at kiosk and thumbnail sizes on light and dark backgrounds. Lab pages open only in development (`pnpm dev`) or on a paired screen; anywhere else they return 404.
+
 ## Tests
 
 - `pnpm test` (here or at the root) runs the unit and component tests with Vitest. Component tests use jsdom and Testing Library.
 - `pnpm e2e` runs the Playwright suite in `e2e/` against the real API and local Supabase with the SAMPLE seed:
   - it starts local Supabase if it is not running (Docker required);
   - it builds and starts the API on port 4100 (reading `apps/api/.env`) and the kiosk on port 3100 (into `.next-e2e`, with its own PIN and cookie secret and an 8-second idle reset);
-  - it covers pairing, a full touch purchase in English and in Arabic, the idle reset, `401` when unpaired, an axe accessibility check (WCAG 2.1 AA, serious and critical issues fail) and the attract screen's first-load weight.
+  - it covers pairing, a full touch purchase in English and in Arabic, the idle reset, `401` when unpaired, an axe accessibility check (WCAG 2.1 AA, serious and critical issues fail), the attract screen's first-load weight and the camel lab (every part present, `404` when unpaired; it saves `test-results/camel-lab.png`).
 
   It uses the installed Google Chrome. Without it, run `pnpm exec playwright install chromium` and set `PW_BUNDLED=1`. Run `pnpm db:reset` first if the local data has drifted from the seed.
 

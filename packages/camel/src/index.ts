@@ -1,5 +1,8 @@
 import type { Emotion } from "@shada/shared";
 
+export { CamelArt, type CamelArtProps } from "./CamelArt.js";
+export { CAMEL_PARTS, CAMEL_VIEWBOX, PART_PIVOTS, TASSEL_PARTS, type CamelPart } from "./parts.js";
+
 /** Everything the kiosk tells the camel about the current moment. */
 export interface CamelProps {
   /** The camel's current emotion. */
