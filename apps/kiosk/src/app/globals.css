@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+:root {
+  --newsprint: #efe6d2;
+  --aged-paper: #f6f0e1;
+  --dune-sand: #d9c29a;
+  --desert-ochre: #c08a3e;
+  --sadu-red: #8e2a22;
+  --ink: #231f1a;
+  --faded-ink: #5c5247;
+  --palm-green: #4f6b3a;
+}
+
+@theme inline {
+  --color-newsprint: var(--newsprint);
+  --color-aged-paper: var(--aged-paper);
+  --color-dune-sand: var(--dune-sand);
+  --color-desert-ochre: var(--desert-ochre);
+  --color-sadu-red: var(--sadu-red);
+  --color-ink: var(--ink);
+  --color-faded-ink: var(--faded-ink);
+  --color-palm-green: var(--palm-green);
+
+  --font-headline: var(--font-playfair), Georgia, serif;
+  --font-body: var(--font-libre-caslon), Georgia, serif;
+  --font-arabic: var(--font-amiri), serif;
+  --font-masthead-ar: var(--font-reem-kufi), var(--font-amiri), serif;
+}
+
+html {
+  background-color: var(--newsprint);
+  color: var(--ink);
+}
+
+body {
+  font-family: var(--font-body);
+}
+
+/* Arabic text uses Amiri everywhere. */
+:lang(ar) {
+  font-family: var(--font-arabic);
+}

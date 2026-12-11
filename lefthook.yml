@@ -1,0 +1,18 @@
+# Git hooks. Install once with: pnpm exec lefthook install
+pre-commit:
+  piped: true
+  commands:
+    1_gitleaks:
+      run: |
+        if ! command -v gitleaks >/dev/null 2>&1; then
+          echo "gitleaks is not installed. Install it first: https://github.com/gitleaks/gitleaks#installing"
+          echo "  Debian/Ubuntu/Kali: sudo apt install gitleaks    macOS: brew install gitleaks"
+          exit 1
+        fi
+        gitleaks git --staged --redact --no-banner .
+    2_hygiene:
+      run: pnpm hygiene
+    3_prettier:
+      glob: "*.{ts,tsx,js,mjs,cjs,json,css,md,yml,yaml}"
+      run: pnpm exec prettier --write --ignore-unknown {staged_files}
+      stage_fixed: true

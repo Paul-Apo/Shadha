@@ -7,6 +7,7 @@ coverage/
 .turbo/
 .vercel/
 *.log
+*.tsbuildinfo
 
 # Environment files (keep .env.example)
 .env
@@ -31,3 +32,6 @@ supabase/.branches/
 # OS
 .DS_Store
 Thumbs.db
+
+# Next.js generated types
+next-env.d.ts
