@@ -21,6 +21,8 @@ export interface ProductFilters {
   inStockOnly?: boolean;
   /** Text to look for in the name and description, in either language. */
   q?: string;
+  /** Only these products. */
+  ids?: readonly string[];
 }
 
 type ApprovedProduct = Product & { approved_at: string };
@@ -75,6 +77,10 @@ export async function listApprovedProducts(
   if (filters.occasion) query = query.contains("occasions", [filters.occasion]);
   if (filters.maxPriceAed !== undefined) query = query.lte("price_aed", filters.maxPriceAed);
   if (filters.inStockOnly) query = query.eq("in_stock", true);
+  if (filters.ids) {
+    if (filters.ids.length === 0) return [];
+    query = query.in("id", [...filters.ids]);
+  }
 
   const { data, error } = await query;
   assertNoError(TABLE, error);

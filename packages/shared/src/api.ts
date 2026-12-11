@@ -44,6 +44,25 @@ export const updateSessionRequestSchema = z.object({
 });
 export type UpdateSessionRequest = z.infer<typeof updateSessionRequestSchema>;
 
+/** Events the kiosk may record. Recap and reorder events are recorded by the API itself. */
+export const KIOSK_EVENT_TYPES = ["product_viewed", "product_added", "checkout"] as const;
+
+export const recordEventRequestSchema = z.object({
+  sessionId: id,
+  type: z.enum(KIOSK_EVENT_TYPES),
+  productId: id.optional(),
+});
+export type RecordEventRequest = z.infer<typeof recordEventRequestSchema>;
+
+export const recapTokenSchema = z.string().regex(/^[0-9a-f]{32}$/);
+
+export const recapParamsSchema = z.object({ token: recapTokenSchema });
+
+export const reorderParamsSchema = z.object({ token: recapTokenSchema, makerId: id });
+
+/** The recap uses the visit's language unless ?lang is given. */
+export const recapQuerySchema = z.object({ lang: languageSchema.optional() });
+
 // ---------------------------------------------------------------------------
 // Responses
 // ---------------------------------------------------------------------------
@@ -94,6 +113,48 @@ export const sessionResponseSchema = z.object({
   language: languageSchema,
 });
 export type SessionResponse = z.infer<typeof sessionResponseSchema>;
+
+export const recapProductSchema = z.object({
+  id,
+  makerId: id,
+  name: z.string(),
+  names: z.object({ en: z.string(), ar: z.string() }),
+  category: productCategorySchema,
+  priceAed: aed,
+  imageUrl: z.url().nullable(),
+  story: z.string(),
+  viewed: z.boolean(),
+  orderedQuantity: z.number().int().nonnegative(),
+});
+export type RecapProduct = z.infer<typeof recapProductSchema>;
+
+export const reorderLinkSchema = z.object({
+  channel: z.literal("whatsapp"),
+  /** Path on the API that counts the tap and redirects to WhatsApp. */
+  path: z.string().startsWith("/r/"),
+});
+export type ReorderLink = z.infer<typeof reorderLinkSchema>;
+
+export const recapMakerSchema = z.object({
+  id,
+  displayName: z.string(),
+  story: z.string(),
+  isSample: z.boolean(),
+  contacts: z.array(publicContactSchema),
+  reorderLinks: z.array(reorderLinkSchema),
+});
+export type RecapMaker = z.infer<typeof recapMakerSchema>;
+
+/** The visitor's recap. Holds nothing that identifies the visit or the visitor. */
+export const recapResponseSchema = z
+  .object({
+    visitDate: z.iso.date(),
+    language: languageSchema,
+    products: z.array(recapProductSchema),
+    makers: z.array(recapMakerSchema),
+  })
+  .strict();
+export type RecapResponse = z.infer<typeof recapResponseSchema>;
 
 export const apiErrorSchema = z.object({
   error: z.object({

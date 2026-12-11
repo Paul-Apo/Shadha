@@ -12,6 +12,7 @@ import {
   getPublicContacts,
   listApprovedFaq,
   listApprovedProducts,
+  listEventProductIds,
   listOrdersForSession,
   recordEvent,
   writeToActiveSession,
@@ -165,7 +166,7 @@ describe("sessions, events and orders", () => {
     expect(session.language).toBe("ar");
 
     const found = await findRecapSession(db, session.recap_token, 90);
-    expect(found?.id).toBe(session.id);
+    expect(found.status === "ok" && found.session.id).toBe(session.id);
   });
 
   it("doesn't find an expired, unknown or malformed recap token", async () => {
@@ -173,9 +174,9 @@ describe("sessions, events and orders", () => {
     sessionIds.push(session.id);
     const in91Days = new Date(Date.parse(session.started_at) + 91 * 24 * 60 * 60 * 1000);
 
-    expect(await findRecapSession(db, session.recap_token, 90, in91Days)).toBeNull();
-    expect(await findRecapSession(db, "0".repeat(32), 90)).toBeNull();
-    expect(await findRecapSession(db, "not-a-token", 90)).toBeNull();
+    expect((await findRecapSession(db, session.recap_token, 90, in91Days)).status).toBe("expired");
+    expect((await findRecapSession(db, "0".repeat(32), 90)).status).toBe("not_found");
+    expect((await findRecapSession(db, "not-a-token", 90)).status).toBe("not_found");
   });
 
   it("writes to an active session and refuses ended or inactive ones", async () => {
@@ -208,19 +209,32 @@ describe("sessions, events and orders", () => {
       session_id: session.id,
       type: "product_viewed",
       product_id: PRODUCT_1,
+      maker_id: null,
+    });
+    await recordEvent(db, {
+      session_id: session.id,
+      type: "reorder_tap",
+      product_id: null,
+      maker_id: MAKER_A,
     });
 
     const { data } = await db
       .from("events")
-      .select("type, product_id")
-      .eq("session_id", session.id);
-    expect(data).toEqual([{ type: "product_viewed", product_id: PRODUCT_1 }]);
+      .select("type, product_id, maker_id")
+      .eq("session_id", session.id)
+      .order("at");
+    expect(data).toEqual([
+      { type: "product_viewed", product_id: PRODUCT_1, maker_id: null },
+      { type: "reorder_tap", product_id: null, maker_id: MAKER_A },
+    ]);
+    expect(await listEventProductIds(db, session.id, ["product_viewed"])).toEqual([PRODUCT_1]);
 
     await expect(
       recordEvent(db, {
         session_id: session.id,
         type: "visitor_phone" as "product_viewed",
         product_id: null,
+        maker_id: null,
       }),
     ).rejects.toBeInstanceOf(DataError);
   });

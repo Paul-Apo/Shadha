@@ -157,20 +157,32 @@ Run these from the repository root:
 
 ## API
 
-The kiosk talks to the API over HTTP. Every endpoint except `/health` needs the kiosk's shared token in the `x-kiosk-token` header. Endpoints that return text take `?lang=en` (default) or `?lang=ar`; empty Arabic text falls back to English.
+The kiosk talks to the API over HTTP. Every endpoint except `/health` and the visitor's recap links needs the kiosk's shared token in the `x-kiosk-token` header. Endpoints that return text take `?lang=en` (default) or `?lang=ar`; empty Arabic text falls back to English.
 
-| Method | Path                | What it returns                                                                                       |
-| ------ | ------------------- | ----------------------------------------------------------------------------------------------------- |
-| GET    | `/health`           | `{ "status": "ok", "version": "…" }`                                                                  |
-| GET    | `/catalog/index`    | A compact list of every approved product                                                              |
-| GET    | `/products`         | Product summaries. Filters: `q` (text), `category`, `strength`, `occasion`, `max_price` (AED)         |
-| GET    | `/products/:id`     | One approved product with its approved FAQ answers and a maker summary                                |
-| GET    | `/makers/:id`       | A maker's profile with only the contacts they've switched on and consented to show on the screen      |
-| POST   | `/sessions`         | Starts a visit. Body: `{ "kioskId": "stall-1", "language": "en" }`. Returns `{ sessionId, language }` |
-| PATCH  | `/sessions/:id`     | Switches the visit language. Body: `{ "language": "ar" }`                                             |
-| POST   | `/sessions/:id/end` | Ends the visit                                                                                        |
+| Method | Path                | What it returns                                                                                                                                            |
+| ------ | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/health`           | `{ "status": "ok", "version": "…" }`                                                                                                                       |
+| GET    | `/catalog/index`    | A compact list of every approved product                                                                                                                   |
+| GET    | `/products`         | Product summaries. Filters: `q` (text), `category`, `strength`, `occasion`, `max_price` (AED)                                                              |
+| GET    | `/products/:id`     | One approved product with its approved FAQ answers and a maker summary                                                                                     |
+| GET    | `/makers/:id`       | A maker's profile with only the contacts they've switched on and consented to show on the screen                                                           |
+| POST   | `/sessions`         | Starts a visit. Body: `{ "kioskId": "stall-1", "language": "en" }`. Returns `{ sessionId, language }`                                                      |
+| PATCH  | `/sessions/:id`     | Switches the visit language. Body: `{ "language": "ar" }`                                                                                                  |
+| POST   | `/sessions/:id/end` | Ends the visit                                                                                                                                             |
+| POST   | `/events`           | Records an anonymous event. Body: `{ "sessionId": "…", "type": "product_viewed", "productId": "…" }`. Types: `product_viewed`, `product_added`, `checkout` |
 
 A visit with no activity for 5 minutes counts as ended: writes to an ended visit return `409` with the code `session_ended`, and the kiosk starts a new session.
+
+### Recap links (public)
+
+The visitor scans a QR code to open their recap. These endpoints need no token and are limited to 30 requests a minute per IP.
+
+| Method | Path                         | What it does                                                                                                                                                                                                                                                           |
+| ------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/recap/:token`              | The visit's recap: date, language, the products viewed or ordered with their stories, and each maker's story, recap contacts and reorder links. `?lang=en\|ar` overrides the visit's language. `404` for an unknown token, `410` once it's older than `RECAP_TTL_DAYS` |
+| GET    | `/r/:token/reorder/:makerId` | Counts the tap, then redirects to the maker's WhatsApp with a ready-made message. Only for makers who consented to share WhatsApp on the recap                                                                                                                         |
+
+The recap holds no session id and nothing about the visitor. Events store only the event type, time, product and maker: no IP address or user agent. Reorder messages are in `apps/api/src/reorder/messages.ts`.
 
 Errors look like `{ "error": { "code": "not_found", "message": "Product not found", "request_id": "…" } }`. The request id is also in the `x-request-id` response header and in the API's logs.
 

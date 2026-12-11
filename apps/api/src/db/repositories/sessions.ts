@@ -69,21 +69,24 @@ export async function writeToActiveSession(
   return (await getSession(db, id)) ? { status: "ended" } : { status: "not_found" };
 }
 
+export type RecapLookup =
+  { status: "ok"; session: Session } | { status: "not_found" } | { status: "expired" };
+
 /**
- * The session behind a recap link, or null if the token is malformed, unknown,
- * or older than the recap lifetime.
+ * The session behind a recap link. "not_found" for a malformed or unknown
+ * token, "expired" once the visit is older than the recap lifetime.
  */
 export async function findRecapSession(
   db: Db,
   token: string,
   ttlDays: number,
   now: Date = new Date(),
-): Promise<Session | null> {
-  if (!RECAP_TOKEN.test(token)) return null;
+): Promise<RecapLookup> {
+  if (!RECAP_TOKEN.test(token)) return { status: "not_found" };
   const { data, error } = await db.from(TABLE).select("*").eq("recap_token", token).maybeSingle();
   assertNoError(TABLE, error);
-  if (data === null) return null;
+  if (data === null) return { status: "not_found" };
   const session = parseRow(TABLE, sessionSchema, data);
   const expiresAt = Date.parse(session.started_at) + ttlDays * DAY_MS;
-  return now.getTime() < expiresAt ? session : null;
+  return now.getTime() < expiresAt ? { status: "ok", session } : { status: "expired" };
 }

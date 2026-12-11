@@ -9,7 +9,9 @@ import { errorHandler, notFoundHandler } from "./http/error-handler.js";
 import { requireKioskToken } from "./http/kiosk-auth.js";
 import { requestId } from "./http/request-id.js";
 import { catalogRouter } from "./routes/catalog.js";
+import { eventsRouter } from "./routes/events.js";
 import { makersRouter } from "./routes/makers.js";
+import { recapRouter } from "./routes/recap.js";
 import { sessionsRouter } from "./routes/sessions.js";
 import { version } from "./version.js";
 
@@ -20,11 +22,22 @@ export interface AppOptions {
   kioskToken: string;
   /** Server-side database client (service role). */
   db: Db;
+  /** Days a recap link keeps working. Defaults to 90. */
+  recapTtlDays?: number;
+  /** Requests per minute per IP on the public recap routes. Defaults to 30. */
+  publicRateLimitPerMinute?: number;
   /** Request logger. Leave out in tests. */
   logger?: Logger;
 }
 
-export function createApp({ corsOrigins, kioskToken, db, logger }: AppOptions): express.Express {
+export function createApp({
+  corsOrigins,
+  kioskToken,
+  db,
+  recapTtlDays = 90,
+  publicRateLimitPerMinute = 30,
+  logger,
+}: AppOptions): express.Express {
   const app = express();
 
   // Hosting platforms sit behind one proxy; this makes rate limiting see the real client IP.
@@ -73,6 +86,17 @@ export function createApp({ corsOrigins, kioskToken, db, logger }: AppOptions): 
     res.json({ status: "ok", version });
   });
 
+  // Public, from the visitor's phone. Rate limited harder than the rest. The
+  // limiter keeps IPs in memory only for the one-minute window; they're never stored.
+  const publicLimiter = rateLimit({
+    windowMs: 60_000,
+    limit: publicRateLimitPerMinute,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+  });
+  app.use(["/recap", "/r"], publicLimiter);
+  app.use(recapRouter(db, recapTtlDays));
+
   // Kiosk only. Everything below this point needs the kiosk token, including
   // unknown paths, so add public routes above it.
   const kiosk = express.Router();
@@ -80,6 +104,7 @@ export function createApp({ corsOrigins, kioskToken, db, logger }: AppOptions): 
   kiosk.use(catalogRouter(db));
   kiosk.use(makersRouter(db));
   kiosk.use(sessionsRouter(db));
+  kiosk.use(eventsRouter(db));
   app.use(kiosk);
 
   app.use(notFoundHandler);

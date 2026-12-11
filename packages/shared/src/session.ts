@@ -41,7 +41,13 @@ export const orderSchema = z.object({
 });
 export type Order = z.infer<typeof orderSchema>;
 
-export const EVENT_TYPES = ["product_viewed", "product_added", "reorder_tapped"] as const;
+export const EVENT_TYPES = [
+  "product_viewed",
+  "product_added",
+  "checkout",
+  "recap_opened",
+  "reorder_tap",
+] as const;
 export const eventTypeSchema = z.enum(EVENT_TYPES);
 export type EventType = z.infer<typeof eventTypeSchema>;
 
@@ -51,6 +57,7 @@ export const eventSchema = z.object({
   session_id: id,
   type: eventTypeSchema,
   product_id: id.nullable().default(null),
+  maker_id: id.nullable().default(null),
   at: timestamp,
 });
 export type Event = z.infer<typeof eventSchema>;
