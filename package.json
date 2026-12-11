@@ -13,14 +13,16 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "format": "prettier --write apps packages README.md \"*.{json,yaml,yml,mjs}\"",
-    "format:check": "prettier --check apps packages README.md \"*.{json,yaml,yml,mjs}\""
+    "format": "prettier --write apps packages .github README.md SECURITY.md \"*.{json,yaml,yml,mjs}\"",
+    "format:check": "prettier --check apps packages .github README.md SECURITY.md \"*.{json,yaml,yml,mjs}\"",
+    "hygiene": "bash scripts/check-hygiene.sh"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@types/node": "24.19.4",
     "eslint": "^9.39.5",
     "globals": "^17.15.0",
+    "lefthook": "^2.3.2",
     "prettier": "^3.10.2",
     "turbo": "^2.11.14",
     "typescript": "~6.0.3",

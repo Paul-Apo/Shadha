@@ -83,6 +83,12 @@ cd Shadha
 pnpm install
 ```
 
+Then install the git pre-commit hook once. Before each commit it scans for secrets with [gitleaks](https://github.com/gitleaks/gitleaks#installing) (install it first), runs the repository checks and formats staged files:
+
+```bash
+pnpm exec lefthook install
+```
+
 ### Configure
 
 Create your environment files from the examples:
@@ -132,6 +138,7 @@ Run these from the repository root:
 | `pnpm lint`      | Lints the code                              |
 | `pnpm typecheck` | Type-checks the code                        |
 | `pnpm format`    | Formats the code with Prettier              |
+| `pnpm hygiene`   | Checks for files that must not be committed |
 
 ## Using Shada
 
