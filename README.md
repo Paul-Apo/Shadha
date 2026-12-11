@@ -66,6 +66,7 @@ apps/
 packages/
   shared/     zod schemas and types shared by the apps
   camel/      the camel avatar
+supabase/     database migrations, access policies and sample data
 ```
 
 ## Getting started
@@ -74,6 +75,7 @@ packages/
 
 - Node.js 24 (see `.nvmrc`)
 - pnpm 12 (run `corepack enable` once; the version is pinned in `package.json`)
+- Docker, for the local Supabase database
 
 ### Install
 
@@ -111,6 +113,14 @@ cp apps/kiosk/.env.example apps/kiosk/.env.local
 
 The API checks its variables when it starts and exits with a list of anything missing.
 
+### Start the database
+
+```bash
+pnpm db:start
+```
+
+This starts Supabase locally in Docker, creates the tables and loads the SAMPLE data. It prints the local URLs and keys: put the **Project URL** in `SUPABASE_URL` and the **Secret** key in `SUPABASE_SERVICE_ROLE_KEY`. Run `pnpm db:reset` at any time to start again from a clean database. See [supabase/README.md](supabase/README.md) for the schema and access rules.
+
 ### Run
 
 ```bash
@@ -139,6 +149,8 @@ Run these from the repository root:
 | `pnpm typecheck` | Type-checks the code                        |
 | `pnpm format`    | Formats the code with Prettier              |
 | `pnpm hygiene`   | Checks for files that must not be committed |
+| `pnpm db:test`   | Tests the database access rules             |
+| `pnpm db:stop`   | Stops the local database                    |
 
 ## Using Shada
 

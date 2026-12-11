@@ -13,9 +13,14 @@
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
-    "format": "prettier --write apps packages .github README.md SECURITY.md \"*.{json,yaml,yml,mjs}\"",
-    "format:check": "prettier --check apps packages .github README.md SECURITY.md \"*.{json,yaml,yml,mjs}\"",
-    "hygiene": "bash scripts/check-hygiene.sh"
+    "format": "prettier --write apps packages supabase .github README.md SECURITY.md \"*.{json,yaml,yml,mjs}\"",
+    "format:check": "prettier --check apps packages supabase .github README.md SECURITY.md \"*.{json,yaml,yml,mjs}\"",
+    "hygiene": "bash scripts/check-hygiene.sh",
+    "db:start": "supabase start",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "db:test": "bash scripts/db-test.sh",
+    "db:push": "supabase db push"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.5",
@@ -24,6 +29,7 @@
     "globals": "^17.15.0",
     "lefthook": "^2.3.2",
     "prettier": "^3.10.2",
+    "supabase": "3.5.0",
     "turbo": "^2.11.14",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0"
