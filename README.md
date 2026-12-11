@@ -100,22 +100,30 @@ cp apps/api/.env.example apps/api/.env
 cp apps/kiosk/.env.example apps/kiosk/.env.local
 ```
 
-| Variable                    | App   | What it is                                                                                       |
-| --------------------------- | ----- | ------------------------------------------------------------------------------------------------ |
-| `PORT`                      | API   | Port for the API (default 4000)                                                                  |
-| `CORS_ORIGINS`              | API   | Comma-separated list of allowed origins, e.g. `http://localhost:3000`                            |
-| `SUPABASE_URL`              | API   | URL of your Supabase project                                                                     |
-| `SUPABASE_SERVICE_ROLE_KEY` | API   | Supabase service role key; keep it secret                                                        |
-| `OPENAI_API_KEY`            | API   | Your OpenAI key; keep it secret                                                                  |
-| `OPENAI_REALTIME_MODEL`     | API   | The OpenAI Realtime model to use                                                                 |
-| `OPENAI_TEXT_MODEL`         | API   | The text model used when live voice is unavailable                                               |
-| `KIOSK_TOKEN`               | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`) |
-| `PUBLIC_RECAP_BASE_URL`     | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                       |
-| `RECAP_TTL_DAYS`            | API   | Days a recap link keeps working (default 90)                                                     |
-| `TRUST_PROXY_HOPS`          | API   | Proxies in front of the API, for rate limiting by client IP (default 1)                          |
-| `NEXT_PUBLIC_API_URL`       | Kiosk | Where the API runs, e.g. `http://localhost:4000`                                                 |
+| Variable                       | App   | What it is                                                                                       |
+| ------------------------------ | ----- | ------------------------------------------------------------------------------------------------ |
+| `PORT`                         | API   | Port for the API (default 4000)                                                                  |
+| `CORS_ORIGINS`                 | API   | Comma-separated list of allowed origins, e.g. `http://localhost:3000`                            |
+| `SUPABASE_URL`                 | API   | URL of your Supabase project                                                                     |
+| `SUPABASE_SERVICE_ROLE_KEY`    | API   | Supabase service role key; keep it secret                                                        |
+| `OPENAI_API_KEY`               | API   | Your OpenAI key; keep it secret                                                                  |
+| `OPENAI_REALTIME_MODEL`        | API   | The OpenAI Realtime model to use                                                                 |
+| `OPENAI_TEXT_MODEL`            | API   | The text model used when live voice is unavailable                                               |
+| `KIOSK_TOKEN`                  | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`) |
+| `PUBLIC_RECAP_BASE_URL`        | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                       |
+| `RECAP_TTL_DAYS`               | API   | Days a recap link keeps working (default 90)                                                     |
+| `TRUST_PROXY_HOPS`             | API   | Proxies in front of the API, for rate limiting by client IP (default 1)                          |
+| `API_URL`                      | Kiosk | Where the API runs, e.g. `http://localhost:4000`. Server only                                    |
+| `KIOSK_TOKEN`                  | Kiosk | The same value as the API's `KIOSK_TOKEN`. Server only                                           |
+| `KIOSK_PIN`                    | Kiosk | 6–12 digit PIN the operator enters once on `/pair`                                               |
+| `KIOSK_COOKIE_SECRET`          | Kiosk | Signs the pairing cookie; at least 32 characters                                                 |
+| `KIOSK_ID`                     | Kiosk | Name of this screen in visit records (default `kiosk-1`)                                         |
+| `NEXT_PUBLIC_IDLE_RESET_MS`    | Kiosk | Milliseconds without a touch before the kiosk resets (default 60000)                             |
+| `NEXT_PUBLIC_DEFAULT_LANGUAGE` | Kiosk | Language a new visit starts in: `en` (default) or `ar`                                           |
 
-The API checks its variables when it starts and exits with a list of anything missing.
+The API and the kiosk server check their variables when they start and exit with a list of anything missing.
+
+The browser never talks to the API directly and never sees the kiosk token. It calls the kiosk's own `/api/k/*` routes, which accept only a fixed list of API calls, add the token on the server and forward them. Those routes answer `401` until the screen is paired: open `/pair` on the kiosk once and enter `KIOSK_PIN`; the screen then keeps a signed, httpOnly cookie for 30 days. Five wrong PINs in 10 minutes lock pairing for the rest of that window.
 
 ### Start the database
 

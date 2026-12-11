@@ -1,0 +1,25 @@
+import type { ButtonHTMLAttributes } from "react";
+import { cx } from "./cx";
+
+export interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  selected?: boolean;
+}
+
+/** A pill for filters and suggested questions; still a full 64 px touch target. */
+export function Chip({ selected = false, className, type = "button", ...props }: ChipProps) {
+  return (
+    <button
+      type={type}
+      aria-pressed={selected}
+      className={cx(
+        "inline-flex min-h-touch items-center gap-2 rounded-full border-2 px-6 text-body",
+        "focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-desert-ochre",
+        selected
+          ? "border-sadu-red bg-sadu-red text-aged-paper"
+          : "border-faded-ink bg-aged-paper text-ink",
+        className,
+      )}
+      {...props}
+    />
+  );
+}

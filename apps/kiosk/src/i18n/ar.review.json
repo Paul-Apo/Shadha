@@ -1,0 +1,31 @@
+{
+  "_note": "Draft Arabic translations. Every key under needsNativeReview must be checked by a native Arabic speaker before the festival; move a key to reviewed once it has been checked.",
+  "needsNativeReview": [
+    "masthead.title",
+    "attract.tap",
+    "attract.hint",
+    "language.toggle",
+    "language.toggleLabel",
+    "browse.title",
+    "browse.loading",
+    "browse.empty",
+    "basket.count",
+    "basket.add",
+    "price.aed",
+    "visit.startOver",
+    "error.askMaker.title",
+    "error.askMaker.body",
+    "error.retry",
+    "offline.banner",
+    "pair.title",
+    "pair.instructions",
+    "pair.pin",
+    "pair.submit",
+    "pair.wrongPin",
+    "pair.tooMany",
+    "pair.failed",
+    "pair.done",
+    "pair.open"
+  ],
+  "reviewed": []
+}
