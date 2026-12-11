@@ -1,0 +1,92 @@
+# Shada API
+
+Express 5 + TypeScript API for the Shada kiosk. It serves the approved catalog, runs kiosk visits and checkout, and serves the visitor's recap page data and WhatsApp reorder links. It talks to Supabase (Postgres) with the service role; the kiosk and visitors' phones never reach the database directly.
+
+The full, machine-readable description is at `GET /openapi.json` (OpenAPI 3.1, generated from the shared zod schemas in `packages/shared`).
+
+## Authentication
+
+- **Kiosk endpoints** need the shared kiosk token in the `x-kiosk-token` header. A missing or wrong token gets `401`, including on unknown paths.
+- **Public endpoints** (`/health`, `/openapi.json`, recap links) need no token. Recap links are protected by their unguessable 128-bit token and expire after `RECAP_TTL_DAYS`.
+
+## Endpoints
+
+| Method | Path                         | Auth   | Description                                                                                |
+| ------ | ---------------------------- | ------ | ------------------------------------------------------------------------------------------ |
+| GET    | `/health`                    | public | `{ status, version }`; used by the host's health check                                     |
+| GET    | `/openapi.json`              | public | OpenAPI 3.1 spec                                                                           |
+| GET    | `/catalog/index`             | kiosk  | Compact list of every approved product                                                     |
+| GET    | `/products`                  | kiosk  | Search approved products: `q`, `category`, `strength`, `occasion`, `max_price`             |
+| GET    | `/products/:id`              | kiosk  | One approved product with approved FAQ answers and a maker summary                         |
+| GET    | `/makers/:id`                | kiosk  | Maker profile with contacts consented for the screen                                       |
+| POST   | `/sessions`                  | kiosk  | Start a visit: `{ kioskId, language }` → `{ sessionId, language }`                         |
+| PATCH  | `/sessions/:id`              | kiosk  | Switch language: `{ language }`                                                            |
+| POST   | `/sessions/:id/end`          | kiosk  | End the visit                                                                              |
+| POST   | `/sessions/:id/checkout`     | kiosk  | `{ items: [{ productId, quantity }] }` → one order per maker (`SH-001`…) and the recap URL |
+| POST   | `/events`                    | kiosk  | Anonymous event: `{ sessionId, type, productId }`; `product_viewed` or `product_added`     |
+| GET    | `/recap/:token`              | public | The visitor's recap; `?lang=en\|ar`. `404` unknown, `410` expired                          |
+| GET    | `/r/:token/reorder/:makerId` | public | Counts the tap and redirects (`302`) to the maker's consented WhatsApp                     |
+
+Text endpoints take `?lang=en` (default) or `?lang=ar`. Prices are in AED and always come from the catalog.
+
+A visit with no writes for 5 minutes counts as ended. Writes to an ended visit, including a second checkout, get `409` with the code `session_ended`.
+
+Errors are always `{ "error": { "code", "message", "request_id" } }`, never a stack trace. The request id is also in the `x-request-id` header and the logs.
+
+## Security
+
+- `helmet` headers; CORS limited to `CORS_ORIGINS`, the kiosk's methods and headers.
+- JSON bodies up to 50 kb.
+- Rate limits per IP: 120 requests/min on kiosk routes, 30/min on public routes. `/health` isn't limited.
+- `TRUST_PROXY_HOPS` tells Express how many proxies sit in front, so limits apply to the real client IP and `X-Forwarded-For` can't be spoofed.
+- Logs hold the method, path, status and request id only: no IP addresses, user agents, headers, query strings or recap tokens.
+- Events store the type, time, product and maker only.
+- The kiosk token is compared in constant time.
+
+## Environment variables
+
+Copy `.env.example` to `.env`. The API checks every variable at startup and exits listing anything missing.
+
+| Variable                    | Required | Description                                                          |
+| --------------------------- | -------- | -------------------------------------------------------------------- |
+| `PORT`                      | no       | Port to listen on (default 4000; hosts usually set it)               |
+| `CORS_ORIGINS`              | yes      | Comma-separated browser origins allowed to call the API              |
+| `SUPABASE_URL`              | yes      | Supabase project URL                                                 |
+| `SUPABASE_SERVICE_ROLE_KEY` | yes      | Service role (secret) key. Server only                               |
+| `OPENAI_API_KEY`            | yes      | OpenAI key for the voice and text guide                              |
+| `OPENAI_REALTIME_MODEL`     | yes      | Realtime model name                                                  |
+| `OPENAI_TEXT_MODEL`         | yes      | Text model name                                                      |
+| `KIOSK_TOKEN`               | yes      | Shared kiosk secret, at least 32 characters (`openssl rand -hex 32`) |
+| `PUBLIC_RECAP_BASE_URL`     | yes      | Recap page base URL; the QR code points to `<base>/<token>`          |
+| `RECAP_TTL_DAYS`            | no       | Days a recap link works (default 90)                                 |
+| `TRUST_PROXY_HOPS`          | no       | Proxies in front of the API (default 1)                              |
+| `LOG_LEVEL`                 | no       | pino log level (default `info`)                                      |
+
+## Running and testing
+
+From the repository root:
+
+```sh
+pnpm install
+pnpm db:start && pnpm db:reset   # local Supabase with SAMPLE data
+pnpm --filter @shada/api dev     # http://localhost:4000
+```
+
+| Command                          | What it runs                                                                           |
+| -------------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm --filter @shada/api test`  | Unit tests: no database needed                                                         |
+| `pnpm db:test`                   | Database tests against local Supabase, including a full visit from greeting to reorder |
+| `pnpm --filter @shada/api build` | Compiles to `dist/`                                                                    |
+
+## Deployment
+
+The API ships as a Docker image built from the repository root:
+
+```sh
+docker build -f apps/api/Dockerfile -t shada-api .
+docker run --env-file apps/api/.env -p 4000:4000 shada-api
+```
+
+The image holds only the API and `packages/shared`, runs as a non-root user, and starts with `node apps/api/dist/server.js`.
+
+`railway.json` at the repository root configures Railway: it builds with this Dockerfile, redeploys only when the API, the shared package or the lockfile change, and checks `/health` before switching traffic. Set the environment variables above on the service, then apply the database migrations with `pnpm db:push`.

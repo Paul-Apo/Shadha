@@ -57,6 +57,7 @@ describe("sessionSchema", () => {
     const session = {
       id: crypto.randomUUID(),
       started_at: NOW,
+      last_active_at: NOW,
       language: "en",
       kiosk_id: "stall-1",
     };

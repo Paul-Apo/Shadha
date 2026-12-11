@@ -27,4 +27,6 @@ if [[ -z "$SUPABASE_URL" || -z "$SUPABASE_ANON_KEY" || -z "$SUPABASE_SERVICE_ROL
   exit 1
 fi
 
+# Build the packages the API depends on, so the tests run against current code.
+pnpm exec turbo run build --filter=@shada/api^... --output-logs=errors-only
 pnpm --filter @shada/api test:db

@@ -1,0 +1,15 @@
+# Only what the API image needs is copied in; keep everything else out of the build context.
+**/node_modules
+**/dist
+**/.next
+**/.turbo
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+*.md
+!apps/api/README.md
+supabase
+scripts

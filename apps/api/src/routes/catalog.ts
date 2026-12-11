@@ -1,0 +1,86 @@
+import {
+  idParamsSchema,
+  langQuerySchema,
+  productSearchQuerySchema,
+  shorten,
+  type CatalogIndexItem,
+  type ProductDetail,
+  type ProductSummary,
+} from "@shada/shared";
+import { Router } from "express";
+import type { Db } from "../db/client.js";
+import {
+  getApprovedProduct,
+  getMaker,
+  listApprovedFaq,
+  listApprovedProducts,
+} from "../db/repositories/index.js";
+import { notFound } from "../http/errors.js";
+
+export function catalogRouter(db: Db): Router {
+  const router = Router();
+
+  router.get("/catalog/index", async (req, res) => {
+    const { lang } = langQuerySchema.parse(req.query);
+    const products = await listApprovedProducts(db, lang);
+    const index: CatalogIndexItem[] = products.map((p) => ({
+      id: p.id,
+      name: p.name,
+      category: p.category,
+      strength: p.strength,
+      occasions: p.occasions,
+      price_aed: p.price_aed,
+      maker_id: p.maker_id,
+    }));
+    res.json(index);
+  });
+
+  router.get("/products", async (req, res) => {
+    const query = productSearchQuerySchema.parse(req.query);
+    const products = await listApprovedProducts(db, query.lang, {
+      ...(query.q !== undefined && { q: query.q }),
+      ...(query.category !== undefined && { category: query.category }),
+      ...(query.strength !== undefined && { strength: query.strength }),
+      ...(query.occasion !== undefined && { occasion: query.occasion }),
+      ...(query.max_price !== undefined && { maxPriceAed: query.max_price }),
+    });
+    const summaries: ProductSummary[] = products.map((p) => ({
+      id: p.id,
+      name: p.name,
+      short_description: shorten(p.description),
+      price_aed: p.price_aed,
+      image_url: p.image_url,
+      maker_id: p.maker_id,
+    }));
+    res.json(summaries);
+  });
+
+  router.get("/products/:id", async (req, res) => {
+    const params = idParamsSchema.safeParse(req.params);
+    if (!params.success) throw notFound("Product not found");
+    const { lang } = langQuerySchema.parse(req.query);
+
+    const product = await getApprovedProduct(db, params.data.id, lang);
+    if (!product) throw notFound("Product not found");
+
+    const [faq, maker] = await Promise.all([
+      listApprovedFaq(db, product.id, lang),
+      getMaker(db, product.maker_id, lang),
+    ]);
+    if (!maker) throw notFound("Product not found");
+
+    const detail: ProductDetail = {
+      ...product,
+      faq,
+      maker: {
+        id: maker.id,
+        display_name: maker.display_name,
+        stall_label: maker.stall_label,
+        is_sample: maker.is_sample,
+      },
+    };
+    res.json(detail);
+  });
+
+  return router;
+}
