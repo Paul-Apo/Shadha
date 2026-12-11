@@ -55,7 +55,12 @@ export default defineConfig({
       command: "pnpm --filter @shada/shared build && pnpm build && node dist/server.js",
       cwd: apiDir,
       url: `http://localhost:${API_PORT}/health`,
-      env: { PORT: String(API_PORT), LOG_LEVEL: "warn" },
+      env: {
+        PORT: String(API_PORT),
+        LOG_LEVEL: "warn",
+        // QR codes and recap links point at this test kiosk.
+        PUBLIC_RECAP_BASE_URL: `http://localhost:${KIOSK_PORT}/r`,
+      },
       reuseExistingServer: false,
       timeout: 120_000,
     },

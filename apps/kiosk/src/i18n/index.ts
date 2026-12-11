@@ -2,7 +2,8 @@ import type { Locale } from "@/lib/locale";
 import ar from "./ar.json";
 import en from "./en.json";
 
-export type MessageKey = keyof typeof en;
+/** Kiosk keys; the public recap page keeps its own strings under `recap` (see ./recap.ts). */
+export type MessageKey = Exclude<keyof typeof en, "recap">;
 export type Dictionary = Record<MessageKey, string>;
 
 // `satisfies` makes the build fail if ar.json misses a key that en.json has.
@@ -12,7 +13,7 @@ export const dictionaries = { en, ar: ar satisfies Dictionary } as const satisfi
 >;
 
 export function isMessageKey(key: string): key is MessageKey {
-  return Object.hasOwn(en, key);
+  return key !== "recap" && Object.hasOwn(en, key);
 }
 
 export type TranslateVars = Record<string, string | number>;
