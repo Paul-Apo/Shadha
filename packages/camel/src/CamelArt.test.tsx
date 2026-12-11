@@ -37,8 +37,8 @@ const REQUIRED = [
 const groupIds = (svg: string) => [...svg.matchAll(/<g id="([^"]+)" data-part="([^"]+)"/g)];
 
 describe("CamelArt", () => {
-  it("lists every required part", () => {
-    expect([...CAMEL_PARTS].sort()).toEqual([...REQUIRED].sort());
+  it("has every required part (plus the pupils, which move inside the eyes)", () => {
+    expect([...CAMEL_PARTS].sort()).toEqual([...REQUIRED, "pupil-left", "pupil-right"].sort());
   });
 
   it("renders each part once as a named group with its pivot", () => {

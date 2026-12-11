@@ -6,13 +6,14 @@ import { Sheen } from "./Defs.js";
 
 // In three-quarter view the body recedes: the back falls from the hump into a rounded haunch.
 const TORSO =
-  "M92 800 C88 736 110 684 150 652 C190 624 260 612 330 616 C400 620 470 612 530 618 C566 624 586 626 592 650 C597 700 596 760 594 800 Z";
+  // Runs below the frame so a hop never shows its lower edge.
+  "M92 900 L92 800 C88 736 110 684 150 652 C190 624 260 612 330 616 C400 620 470 612 530 618 C566 624 586 626 592 650 C597 700 596 760 594 800 L594 900 Z";
 
 // The hump sits over the torso; its lower edge melts into the back, so only its top is outlined.
 const HUMP =
   "M320 700 C346 624 384 506 442 488 C494 474 534 514 556 562 C570 592 586 616 592 650 L592 700 Z";
 const HUMP_TOP =
-  "M344 652 C366 594 394 506 442 488 C494 474 534 514 556 562 C570 592 586 616 592 650 C597 700 596 760 594 800";
+  "M344 652 C366 594 394 506 442 488 C494 474 534 514 556 562 C570 592 586 616 592 650 C597 700 596 760 594 800 L594 900";
 
 function Hump() {
   return (
@@ -56,16 +57,20 @@ export function Body({ children }: { children: ReactNode }) {
         outline="M92 800 C88 736 110 684 150 652 C190 624 260 612 330 616"
       >
         <path
-          d="M92 800 C92 744 114 692 158 660 C196 634 246 622 300 618 C230 646 180 700 164 800 Z"
+          d="M92 900 L92 800 C92 744 114 692 158 660 C196 634 246 622 300 618 C230 646 180 700 164 800 L164 900 Z"
           fill={C.coatMid}
         />
         {/* The haunch: a lit curve, then shade underneath. */}
         <path
-          d="M500 690 C540 680 572 690 586 716 C592 744 594 772 594 800 L564 800 C564 760 548 718 500 690 Z"
+          d="M500 690 C540 680 572 690 586 716 C592 744 594 772 594 800 L594 900 L564 900 L564 800 C564 760 548 718 500 690 Z"
           fill={C.coatMid}
           opacity={0.9}
         />
-        <path d="M600 760 C566 770 530 784 510 800 L600 800 Z" fill={C.coatDeep} opacity={0.8} />
+        <path
+          d="M600 760 C566 770 530 784 510 800 L510 900 L600 900 Z"
+          fill={C.coatDeep}
+          opacity={0.8}
+        />
         <Sheen />
       </Shape>
       <Hump />

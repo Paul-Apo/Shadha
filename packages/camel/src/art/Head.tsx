@@ -8,7 +8,8 @@ const HEAD =
   "M262 118 C298 108 330 128 336 160 C340 186 332 212 318 232 C304 250 286 258 268 262 C236 268 200 278 172 288 C152 295 134 300 120 298 C102 296 92 282 94 266 C96 250 108 238 124 230 C150 214 172 180 186 152 C198 128 232 114 262 118 Z";
 
 const JAW =
-  "M320 226 C326 258 306 284 278 296 C246 310 206 318 176 320 C166 316 162 300 166 288 C200 278 236 266 268 256 C290 248 306 238 320 226 Z";
+  // The chin runs forward under the lower lip, so the lip stays attached when the jaw drops.
+  "M320 226 C326 258 306 284 278 296 C246 310 206 318 176 322 C160 330 140 332 132 324 C124 316 128 302 138 298 C150 294 158 292 166 288 C200 278 236 266 268 256 C290 248 306 238 320 226 Z";
 
 function Ear({ side }: { side: "left" | "right" }) {
   const far = side === "left";
@@ -75,19 +76,27 @@ function Eye({ side }: { side: "left" | "right" }) {
       <path d={g.socket} fill={C.coatDeep} opacity={0.6} />
       <Part name={`eye-${side}`}>
         <Shape id={`eye-${side}`} d={g.almond} fill={C.eyeWhite} strokeWidth={2}>
-          <circle cx={cx} cy={cy} r={r} fill={C.iris} />
-          <circle
-            cx={cx}
-            cy={cy}
-            r={r}
-            fill="none"
-            stroke={C.irisRing}
-            strokeWidth={r * 0.3}
-            opacity={0.85}
-          />
-          <circle cx={cx} cy={cy} r={r * 0.55} fill={C.pupil} />
-          <circle cx={cx - r * 0.35} cy={cy - r * 0.4} r={r * 0.3} fill={C.glint} />
-          <circle cx={cx + r * 0.38} cy={cy + r * 0.32} r={r * 0.13} fill={C.glint} opacity={0.8} />
+          <Part name={`pupil-${side}`}>
+            <circle cx={cx} cy={cy} r={r} fill={C.iris} />
+            <circle
+              cx={cx}
+              cy={cy}
+              r={r}
+              fill="none"
+              stroke={C.irisRing}
+              strokeWidth={r * 0.3}
+              opacity={0.85}
+            />
+            <circle cx={cx} cy={cy} r={r * 0.55} fill={C.pupil} />
+            <circle cx={cx - r * 0.35} cy={cy - r * 0.4} r={r * 0.3} fill={C.glint} />
+            <circle
+              cx={cx + r * 0.38}
+              cy={cy + r * 0.32}
+              r={r * 0.13}
+              fill={C.glint}
+              opacity={0.8}
+            />
+          </Part>
           {/* The lid's shadow across the top of the eye. */}
           <path d={g.lid} fill={C.pupil} opacity={0.25} transform={`translate(0 ${r * 0.35})`} />
         </Shape>
@@ -110,7 +119,7 @@ function Mouth() {
     <>
       {/* Seen only when the jaw drops. */}
       <path
-        d="M118 294 C160 298 230 282 280 260 L284 288 C232 318 172 336 128 330 Z"
+        d="M108 284 C150 284 226 266 292 232 L296 282 C248 304 204 314 168 318 C150 320 130 318 112 310 Z"
         fill={C.mouth}
       />
       <Part name="jaw">

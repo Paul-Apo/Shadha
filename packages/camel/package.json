@@ -19,7 +19,8 @@
     "export:svg": "tsc -p tsconfig.build.json && node scripts/export-svg.mjs"
   },
   "dependencies": {
-    "@shada/shared": "workspace:*"
+    "@shada/shared": "workspace:*",
+    "motion": "^15.0.2"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

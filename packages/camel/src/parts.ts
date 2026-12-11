@@ -14,6 +14,8 @@ export const PART_PIVOTS = {
   "ear-right": [328, 138],
   "eye-left": [207, 152],
   "eye-right": [238, 172],
+  "pupil-left": [208, 152],
+  "pupil-right": [239, 172],
   "eyelid-left": [207, 146],
   "eyelid-right": [238, 160],
   "brow-left": [207, 140],

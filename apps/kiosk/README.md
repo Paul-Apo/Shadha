@@ -25,7 +25,7 @@ For local development, copy `.env.example` to `.env.local`.
 
 ## Lab pages
 
-`/lab/camel` shows the camel artwork at kiosk and thumbnail sizes on light and dark backgrounds. Lab pages open only in development (`pnpm dev`) or on a paired screen; anywhere else they return 404.
+`/lab/camel` drives the animated camel: a button per emotion, the greet/hop/bow triggers, listening and talking toggles, a `mouthOpen` slider, "fake speech" (a speech-like loudness pattern) and a microphone lip-sync test. Below it, the static artwork at kiosk and thumbnail sizes on light and dark backgrounds. Lab pages open only in development (`pnpm dev`) or on a paired screen; anywhere else they return 404.
 
 ## Tests
 
@@ -38,6 +38,7 @@ For local development, copy `.env.example` to `.env.local`.
   It uses the installed Google Chrome. Without it, run `pnpm exec playwright install chromium` and set `PW_BUNDLED=1`. Run `pnpm db:reset` first if the local data has drifted from the seed.
 
 - `SCREENSHOTS=1 pnpm e2e e2e/screenshots.spec.ts` refreshes the screenshots in `docs/screenshots/`.
+- `CAMEL_FRAMES=1 pnpm e2e e2e/camel-frames.spec.ts` records frames of every emotion, trigger and state from the camel lab, with contact sheets, in `test-results/camel-frames/`.
 
 ## Deploying to Vercel
 

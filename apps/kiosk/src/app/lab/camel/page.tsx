@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { PaperGrain, SaduBorder } from "@/components/ui";
 import { canOpenLab } from "@/lib/server/lab-access";
+import { CamelLab } from "./CamelLab";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Camel lab", robots: { index: false, follow: false } };
@@ -33,6 +34,8 @@ export default async function CamelLabPage() {
   return (
     <main className="min-h-screen bg-aged-paper p-8 text-ink" data-testid="camel-lab">
       <h1 className="mb-6 font-headline text-h3">Camel lab</h1>
+      <CamelLab />
+      <h2 className="mb-6 mt-12 font-headline text-h3">Artwork</h2>
       <div className="grid grid-cols-[2fr_1fr_1fr] gap-6">
         <Panel
           label="Kiosk size, newsprint"

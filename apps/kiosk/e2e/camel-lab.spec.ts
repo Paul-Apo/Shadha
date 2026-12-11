@@ -8,7 +8,13 @@ test("the camel lab shows the artwork with every named part on a paired screen",
   await expect(page.getByTestId("camel-lab")).toBeVisible();
   for (const part of CAMEL_PARTS) {
     await expect(page.locator(`#lg-${part}[data-part="${part}"]`), part).toHaveCount(1);
+    // The live, animated camel uses the plain ids.
+    await expect(page.getByTestId("live-camel").locator(`#${part}`), part).toHaveCount(1);
   }
+  // The engine animates: the head moves on its own within a few seconds.
+  const head = page.getByTestId("live-camel").locator("#head");
+  const first = await head.getAttribute("transform");
+  await expect.poll(() => head.getAttribute("transform")).not.toBe(first);
   await page.screenshot({ path: "test-results/camel-lab.png", fullPage: true });
 });
 

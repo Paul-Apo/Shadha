@@ -5,7 +5,11 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "env": ["NEXT_PUBLIC_IDLE_RESET_MS", "NEXT_PUBLIC_DEFAULT_LANGUAGE"],
+      "env": [
+        "NEXT_PUBLIC_CAMEL_ENGINE",
+        "NEXT_PUBLIC_DEFAULT_LANGUAGE",
+        "NEXT_PUBLIC_IDLE_RESET_MS"
+      ],
       "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
     },
     "dev": {

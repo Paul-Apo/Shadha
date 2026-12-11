@@ -7,17 +7,19 @@ import { Sheen } from "./Defs.js";
 
 // Thick at the chest, sweeping up in a swan curve; the upper bone carries the head forward.
 const NECK_LOWER =
-  "M120 800 C108 700 110 596 138 524 C150 494 158 470 164 446 L254 440 C258 500 284 568 332 614 C352 634 374 646 398 652 L400 800 Z";
+  // Runs below the frame so a hop never shows its lower edge.
+  "M120 900 L120 800 C108 700 110 596 138 524 C150 494 158 470 164 446 L254 440 C258 500 284 568 332 614 C352 634 374 646 398 652 L400 900 Z";
 const NECK_LOWER_EDGES = [
   "M120 800 C108 700 110 596 138 524 C150 494 158 470 164 446",
   "M254 440 C258 500 284 568 332 614 C352 634 374 646 398 652",
 ];
 
 const NECK_UPPER =
-  "M164 452 C160 400 186 344 224 306 C238 292 252 280 266 272 L326 214 C338 270 300 360 254 452 Z";
+  // The rounded top stays hidden inside the head even when the head bows.
+  "M164 452 C160 400 186 344 224 306 C238 292 252 280 266 272 C286 262 304 250 316 234 C334 284 300 360 254 452 Z";
 const NECK_UPPER_EDGES = [
   "M164 452 C160 400 186 344 224 306 C238 292 252 280 266 272",
-  "M326 214 C338 270 300 360 254 452",
+  "M316 234 C334 284 300 360 254 452",
 ];
 
 /** The woven sadu collar: red ground, dark borders, cream and ochre diamonds. */
@@ -89,7 +91,7 @@ export function Neck({ children }: { children: ReactNode }) {
       >
         {/* Light runs down the front of the throat; shade sits at the back where it meets the body. */}
         <path
-          d="M120 800 C108 700 110 596 138 524 C150 494 158 470 164 446 L192 446 C176 520 150 620 158 800 Z"
+          d="M120 900 L120 800 C108 700 110 596 138 524 C150 494 158 470 164 446 L192 446 C176 520 150 620 158 800 L158 900 Z"
           fill={C.coatWarm}
         />
         <path
@@ -99,7 +101,7 @@ export function Neck({ children }: { children: ReactNode }) {
         />
         {/* Shoulder: the foreleg muscle under the neck. */}
         <path
-          d="M250 640 C300 660 340 712 344 800 L300 800 C300 736 282 690 240 660 Z"
+          d="M250 640 C300 660 340 712 344 800 L344 900 L300 900 L300 800 C300 736 282 690 240 660 Z"
           fill={C.coatMid}
           opacity={0.9}
         />
@@ -139,7 +141,7 @@ export function Neck({ children }: { children: ReactNode }) {
             opacity={0.45}
           />
           <path
-            d="M300 236 L326 214 C338 270 300 360 254 452 L232 452 C270 380 296 300 300 236 Z"
+            d="M298 250 L316 234 C334 284 300 360 254 452 L232 452 C270 380 294 310 298 250 Z"
             fill={C.coatDeep}
           />
           <Sheen />
