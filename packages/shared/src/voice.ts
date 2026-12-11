@@ -1,0 +1,70 @@
+import { z } from "zod";
+import { id } from "./common.js";
+import { emotionSchema } from "./emotion.js";
+import { productCategorySchema, strengthSchema } from "./product.js";
+import { languageSchema } from "./session.js";
+
+export const serverVoiceTools = {
+  search_products: z.strictObject({
+    query: z.string().trim().min(1).max(200).optional(),
+    filters: z
+      .strictObject({
+        category: productCategorySchema.optional(),
+        strength: strengthSchema.optional(),
+        occasion: z.string().trim().min(1).max(60).optional(),
+        max_price: z.number().finite().nonnegative().optional(),
+      })
+      .optional(),
+  }),
+  get_product: z.strictObject({ id }),
+  get_maker: z.strictObject({ id }),
+};
+
+export const clientVoiceTools = {
+  add_to_basket: z.strictObject({ id, qty: z.number().int().min(1).max(10) }),
+  remove_from_basket: z.strictObject({ id }),
+  show: z.union([
+    z.strictObject({ view: z.enum(["grid", "basket"]) }),
+    z.strictObject({ view: z.enum(["product", "maker"]), id }),
+  ]),
+  express: z.strictObject({ emotion: emotionSchema }),
+  checkout: z.strictObject({}),
+};
+
+export const voiceModeSchema = z.enum(["push_to_talk", "quiet"]);
+export type VoiceMode = z.infer<typeof voiceModeSchema>;
+const visit = { sessionId: id, language: languageSchema };
+export const realtimeRequestSchema = z.strictObject({ ...visit, mode: voiceModeSchema });
+export const realtimeResponseSchema = z.object({
+  value: z.string().min(1),
+  expiresAt: z.number().int().positive(),
+  maxSeconds: z.number().int().positive().max(300),
+});
+export const voiceToolRequestSchema = z.strictObject({
+  ...visit,
+  arguments: z.record(z.string(), z.unknown()),
+});
+export const voiceUsageSchema = z.strictObject({
+  sessionId: id,
+  inputTokens: z.number().int().nonnegative().max(1_000_000),
+  outputTokens: z.number().int().nonnegative().max(1_000_000),
+});
+const text = z.string().trim().min(1).max(1200);
+export const textChatRequestSchema = z.strictObject({
+  ...visit,
+  text,
+  history: z
+    .array(z.strictObject({ heard: text, reply: text }))
+    .max(3)
+    .default([]),
+});
+export const voiceCallSchema = z.object({
+  name: z.string().min(1),
+  arguments: z.record(z.string(), z.unknown()),
+});
+export const textChatResponseSchema = z.object({
+  reply: z.string().trim().min(1),
+  clientToolCalls: z.array(voiceCallSchema),
+});
+export type TextChatRequest = z.infer<typeof textChatRequestSchema>;
+export type VoiceCall = z.infer<typeof voiceCallSchema>;

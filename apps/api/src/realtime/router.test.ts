@@ -1,0 +1,130 @@
+import type { Db } from "../db/client.js";
+import { createApp } from "../app.js";
+import type { VoiceConfig } from "../ai/openai.js";
+import request from "supertest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../db/repositories/index.js", () => ({
+  writeToActiveSession: vi.fn(async () => ({ status: "ok" })),
+  listApprovedProducts: vi.fn(async () => []),
+  getApprovedProduct: vi.fn(async () => null),
+  getMaker: vi.fn(),
+  getPublicContacts: vi.fn(),
+  listApprovedFaq: vi.fn(),
+}));
+
+const token = "test-kiosk-token".repeat(3);
+const visit = { sessionId: "0b038839-d913-441f-a1f4-0836de0854a1", language: "en" };
+
+function fixture(enabled = true) {
+  const fetch = vi.fn<NonNullable<VoiceConfig["fetch"]>>();
+  const voice = {
+    apiKey: "test-project-key",
+    realtimeModel: "test-realtime",
+    textModel: "test-text",
+    transcriptionModel: "test-transcription",
+    voice: "test-voice",
+    enabled,
+    maxSeconds: 300,
+    fetch,
+  };
+  const app = createApp({
+    corsOrigins: [],
+    kioskToken: token,
+    db: {} as Db,
+    recapBaseUrl: "http://localhost/r",
+    voice,
+  });
+  return {
+    fetch,
+    app,
+    post: (path: string) => request(app).post(path).set("x-kiosk-token", token),
+  };
+}
+
+describe("voice endpoints", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("requires the kiosk token and disables minting without calling OpenAI", async () => {
+    const { app, fetch, post } = fixture(false);
+    expect((await request(app).post("/realtime/session").send(visit)).status).toBe(401);
+    expect((await post("/realtime/session").send({ ...visit, mode: "quiet" })).status).toBe(503);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it.each(["quiet", "push_to_talk"])(
+    "mints a scoped secret for %s without exposing the project key",
+    async (mode) => {
+      const { fetch, post } = fixture();
+      fetch.mockResolvedValue(
+        Response.json({ value: "temporary-secret", expires_at: 123, apiKey: "test-project-key" }),
+      );
+      const reply = await post("/realtime/session").send({ ...visit, mode });
+      expect(reply.status).toBe(200);
+      expect(reply.body).toEqual({ value: "temporary-secret", expiresAt: 123, maxSeconds: 300 });
+      expect(fetch.mock.calls[0]?.[0]).toBe("https://api.openai.com/v1/realtime/client_secrets");
+      expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toMatchObject({
+        session: {
+          model: "test-realtime",
+          audio: {
+            input: {
+              transcription: { model: "test-transcription" },
+              turn_detection: mode === "quiet" ? { type: "server_vad" } : null,
+            },
+            output: { voice: "test-voice" },
+          },
+        },
+      });
+    },
+  );
+
+  it("rejects client tools and invalid server arguments", async () => {
+    const { post } = fixture();
+    expect((await post("/tools/checkout").send({ ...visit, arguments: {} })).status).toBe(400);
+    expect(
+      (await post("/tools/get_product").send({ ...visit, arguments: { id: "bad" } })).status,
+    ).toBe(400);
+  });
+
+  it("runs server calls in text mode and returns validated client calls", async () => {
+    const { fetch, post } = fixture(false);
+    fetch
+      .mockResolvedValueOnce(
+        Response.json({
+          output: [
+            { type: "function_call", call_id: "search", name: "search_products", arguments: "{}" },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          output: [
+            { type: "function_call", call_id: "show", name: "show", arguments: '{"view":"grid"}' },
+          ],
+        }),
+      )
+      .mockResolvedValueOnce(
+        Response.json({
+          output: [
+            {
+              type: "message",
+              content: [{ type: "output_text", text: "Hala wallah! What are you looking for?" }],
+            },
+          ],
+        }),
+      );
+    const reply = await post("/chat/text").send({ ...visit, text: "Show me the catalog" });
+    expect(reply.status).toBe(200);
+    expect(reply.body).toEqual({
+      reply: "Hala wallah! What are you looking for?",
+      clientToolCalls: [{ name: "show", arguments: { view: "grid" } }],
+    });
+    expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body))).toMatchObject({
+      model: "test-text",
+      store: false,
+      input: expect.arrayContaining([
+        { type: "function_call_output", call_id: "search", output: "[]" },
+      ]),
+    });
+  });
+});

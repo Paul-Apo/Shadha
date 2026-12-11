@@ -21,6 +21,8 @@ import { makersRouter } from "./routes/makers.js";
 import { recapRouter } from "./routes/recap.js";
 import { sessionsRouter } from "./routes/sessions.js";
 import { buildOpenApiSpec } from "./openapi.js";
+import { voiceRouter } from "./realtime/router.js";
+import type { VoiceConfig } from "./ai/openai.js";
 import { version } from "./version.js";
 
 export interface AppOptions {
@@ -42,6 +44,7 @@ export interface AppOptions {
   publicRateLimitPerMinute?: number;
   /** Request logger. Leave out in tests. */
   logger?: Logger;
+  voice?: VoiceConfig;
 }
 
 function perMinute(limit: number) {
@@ -58,6 +61,7 @@ export function createApp({
   kioskRateLimitPerMinute = KIOSK_RATE_LIMIT_PER_MINUTE,
   publicRateLimitPerMinute = PUBLIC_RATE_LIMIT_PER_MINUTE,
   logger,
+  voice,
 }: AppOptions): express.Express {
   const app = express();
 
@@ -127,6 +131,7 @@ export function createApp({
   kiosk.use(sessionsRouter(db));
   kiosk.use(checkoutRouter(db, recapBaseUrl));
   kiosk.use(eventsRouter(db));
+  kiosk.use(voiceRouter(db, voice));
   app.use(kiosk);
 
   app.use(notFoundHandler);

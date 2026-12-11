@@ -16,6 +16,13 @@ const envSchema = z.object({
   OPENAI_API_KEY: required,
   OPENAI_REALTIME_MODEL: required,
   OPENAI_TEXT_MODEL: required,
+  OPENAI_TTS_VOICE: required,
+  OPENAI_TRANSCRIPTION_MODEL: required,
+  VOICE_ENABLED: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((value) => value === "true"),
+  OPENAI_SESSION_MAX_SECONDS: z.coerce.number().int().min(1).max(300).default(300),
   KIOSK_TOKEN: required.min(32, "must be at least 32 characters"),
   PUBLIC_RECAP_BASE_URL: z
     .url({ error: "must be a URL" })
