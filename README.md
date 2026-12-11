@@ -47,38 +47,35 @@ If something fails, the app falls back step by step: from live voice to a slower
 
 ## Tech stack
 
-| Part | Built with |
-| --- | --- |
+| Part                           | Built with                                     |
+| ------------------------------ | ---------------------------------------------- |
 | Kiosk, recap page, maker admin | Next.js (App Router), TypeScript, Tailwind CSS |
-| API | Express, TypeScript, zod |
-| Database, auth, images | Supabase (Postgres with row-level security) |
-| Voice and conversation | OpenAI Realtime API |
-| Camel animation | Rive, with an SVG and Motion fallback |
-| Monorepo | pnpm workspaces, Turborepo |
-| Tests | Vitest, Playwright |
+| API                            | Express, TypeScript, zod                       |
+| Database, auth, images         | Supabase (Postgres with row-level security)    |
+| Voice and conversation         | OpenAI Realtime API                            |
+| Camel animation                | Rive, with an SVG and Motion fallback          |
+| Monorepo                       | pnpm workspaces, Turborepo                     |
+| Tests                          | Vitest, Playwright                             |
 
 ## Project layout
 
 ```
 apps/
-  kiosk/      Next.js app: kiosk (/), recap page (/r/[token]), maker admin (/admin)
-  api/        Express API: sessions, tools, orders, recaps
+  kiosk/      Next.js app for the stall screen (later also the recap page and maker admin)
+  api/        Express API that the kiosk talks to
 packages/
-  shared/     zod schemas and shared types
-  camel/      the camel avatar and its React component
-supabase/     database migrations, security policies, sample data
+  shared/     zod schemas and types shared by the apps
+  camel/      the camel avatar
 ```
 
 ## Getting started
 
 ### Requirements
 
-- Node.js 24 (LTS)
-- pnpm (run `corepack enable` once to get it)
-- Docker, for the local Supabase database
-- An OpenAI API key, for voice
+- Node.js 24 (see `.nvmrc`)
+- pnpm 12 (run `corepack enable` once; the version is pinned in `package.json`)
 
-### Set up
+### Install
 
 ```bash
 git clone https://github.com/Paul-Apo/Shadha.git
@@ -86,39 +83,36 @@ cd Shadha
 pnpm install
 ```
 
-Create your environment files from the examples and fill in the values:
+### Configure
+
+Create your environment files from the examples:
 
 ```bash
 cp apps/api/.env.example apps/api/.env
 cp apps/kiosk/.env.example apps/kiosk/.env.local
 ```
 
-| Variable | Where | What it is |
-| --- | --- | --- |
-| `PORT` | API | Port for the API (default 4000) |
-| `CORS_ORIGINS` | API | Comma-separated list of allowed origins, e.g. `http://localhost:3000` |
-| `SUPABASE_URL` | API | Printed by `pnpm db:start` |
-| `SUPABASE_SERVICE_ROLE_KEY` | API | Printed by `pnpm db:start`; keep it secret |
-| `OPENAI_API_KEY` | API | Your OpenAI key; keep it secret |
-| `OPENAI_REALTIME_MODEL` | API | The OpenAI Realtime model to use |
-| `OPENAI_TEXT_MODEL` | API | The text model used when live voice is unavailable |
-| `NEXT_PUBLIC_API_URL` | Kiosk | Where the API runs, e.g. `http://localhost:4000` |
+| Variable                    | App   | What it is                                                            |
+| --------------------------- | ----- | --------------------------------------------------------------------- |
+| `PORT`                      | API   | Port for the API (default 4000)                                       |
+| `CORS_ORIGINS`              | API   | Comma-separated list of allowed origins, e.g. `http://localhost:3000` |
+| `SUPABASE_URL`              | API   | URL of your Supabase project                                          |
+| `SUPABASE_SERVICE_ROLE_KEY` | API   | Supabase service role key; keep it secret                             |
+| `OPENAI_API_KEY`            | API   | Your OpenAI key; keep it secret                                       |
+| `OPENAI_REALTIME_MODEL`     | API   | The OpenAI Realtime model to use                                      |
+| `OPENAI_TEXT_MODEL`         | API   | The text model used when live voice is unavailable                    |
+| `NEXT_PUBLIC_API_URL`       | Kiosk | Where the API runs, e.g. `http://localhost:4000`                      |
 
-Start the database and load the sample data:
+The API checks its variables when it starts and exits with a list of anything missing.
 
-```bash
-pnpm db:start
-pnpm db:reset
-```
-
-### Run it
+### Run
 
 ```bash
 pnpm dev
 ```
 
 - Kiosk: <http://localhost:3000>
-- API: <http://localhost:4000> (check it with `curl localhost:4000/health`)
+- API: <http://localhost:4000>. Check it with `curl localhost:4000/health`, which returns `{"status":"ok","version":"0.1.0"}`.
 
 For a stall or a big screen, open the kiosk in Chrome's kiosk mode:
 
@@ -126,21 +120,24 @@ For a stall or a big screen, open the kiosk in Chrome's kiosk mode:
 google-chrome --kiosk http://localhost:3000
 ```
 
-### Other commands
+### Test and other commands
 
-| Command | What it does |
-| --- | --- |
-| `pnpm build` | Builds every app and package |
-| `pnpm test` | Runs the unit and integration tests |
-| `pnpm lint` | Lints the code |
-| `pnpm typecheck` | Type-checks the code |
-| `pnpm db:test` | Tests the database security policies |
+Run these from the repository root:
+
+| Command          | What it does                                |
+| ---------------- | ------------------------------------------- |
+| `pnpm dev`       | Runs the kiosk and the API with live reload |
+| `pnpm build`     | Builds every app and package                |
+| `pnpm test`      | Runs the tests                              |
+| `pnpm lint`      | Lints the code                              |
+| `pnpm typecheck` | Type-checks the code                        |
+| `pnpm format`    | Formats the code with Prettier              |
 
 ## Using Shada
 
 ### As a visitor
 
-1. Tap the screen, or hold the talk button, and ask a question, for example *"What is bakhoor?"* or *"I need a gift for my mother under 150 dirhams."*
+1. Tap the screen, or hold the talk button, and ask a question, for example _"What is bakhoor?"_ or _"I need a gift for my mother under 150 dirhams."_
 2. Release the button when you finish speaking. What the camel heard appears on screen as captions.
 3. Prefer not to talk? Tap the suggested questions or browse the product grid.
 4. Tap **Add to basket** on anything you like, then **Checkout**.
