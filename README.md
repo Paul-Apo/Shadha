@@ -155,6 +155,20 @@ Run these from the repository root:
 | `pnpm db:test`   | Tests the database access rules             |
 | `pnpm db:stop`   | Stops the local database                    |
 
+## API
+
+The kiosk talks to the API over HTTP. Every endpoint except `/health` needs the kiosk's shared token in the `x-kiosk-token` header. Endpoints that return text take `?lang=en` (default) or `?lang=ar`; empty Arabic text falls back to English.
+
+| Method | Path             | What it returns                                                                                  |
+| ------ | ---------------- | ------------------------------------------------------------------------------------------------ |
+| GET    | `/health`        | `{ "status": "ok", "version": "…" }`                                                             |
+| GET    | `/catalog/index` | A compact list of every approved product                                                         |
+| GET    | `/products`      | Product summaries. Filters: `q` (text), `category`, `strength`, `occasion`, `max_price` (AED)    |
+| GET    | `/products/:id`  | One approved product with its approved FAQ answers and a maker summary                           |
+| GET    | `/makers/:id`    | A maker's profile with only the contacts they've switched on and consented to show on the screen |
+
+Errors look like `{ "error": { "code": "not_found", "message": "Product not found", "request_id": "…" } }`. The request id is also in the `x-request-id` response header and in the API's logs.
+
 ## Using Shada
 
 ### As a visitor

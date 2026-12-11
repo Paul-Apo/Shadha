@@ -1,5 +1,6 @@
 import { pino } from "pino";
 import { createApp } from "./app.js";
+import { createDb } from "./db/client.js";
 import { parseEnv } from "./env.js";
 
 // Load apps/api/.env when it exists. In production the host provides the variables.
@@ -19,7 +20,12 @@ try {
   process.exit(1);
 }
 
-const app = createApp({ corsOrigins: env.CORS_ORIGINS, logger });
+const app = createApp({
+  corsOrigins: env.CORS_ORIGINS,
+  kioskToken: env.KIOSK_TOKEN,
+  db: createDb(env),
+  logger,
+});
 
 app.listen(env.PORT, () => {
   logger.info(`API listening on http://localhost:${env.PORT}`);

@@ -19,12 +19,26 @@ export interface ProductFilters {
   occasion?: string;
   maxPriceAed?: number;
   inStockOnly?: boolean;
+  /** Text to look for in the name and description, in either language. */
+  q?: string;
 }
 
 type ApprovedProduct = Product & { approved_at: string };
 
 function isApproved(product: Product): product is ApprovedProduct {
   return product.approved_at !== null;
+}
+
+/**
+ * Case-insensitive match on the name and description in both languages.
+ * Done here rather than in the query, so visitor text never reaches the
+ * database's filter syntax. The catalog is small enough for this.
+ */
+function matchesText(product: Product, q: string): boolean {
+  const needle = q.toLocaleLowerCase();
+  return [product.name_en, product.name_ar, product.description_en, product.description_ar].some(
+    (field) => field.toLocaleLowerCase().includes(needle),
+  );
 }
 
 export function toPublicProduct(product: ApprovedProduct, lang: Language): PublicProduct {
@@ -64,8 +78,10 @@ export async function listApprovedProducts(
 
   const { data, error } = await query;
   assertNoError(TABLE, error);
+  const q = filters.q?.trim();
   return parseRows(TABLE, productSchema, data)
     .filter(isApproved)
+    .filter((product) => !q || matchesText(product, q))
     .map((product) => toPublicProduct(product, lang));
 }
 
