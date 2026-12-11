@@ -2,8 +2,10 @@ import type { Locale } from "@/lib/locale";
 import ar from "./ar.json";
 import en from "./en.json";
 
-const { voice: enVoice, ...enMessages } = en;
-const { voice: arVoice, ...arMessages } = ar;
+// Voice strings are nested under `voice` and flattened to `voice.*` keys below. The public
+// recap page keeps its own strings under `recap` (see ./recap.ts); they aren't kiosk keys.
+const { voice: enVoice, recap: _enRecap, ...enMessages } = en;
+const { voice: arVoice, recap: _arRecap, ...arMessages } = ar;
 type VoiceKey = keyof typeof enVoice;
 export type MessageKey = keyof typeof enMessages | `voice.${VoiceKey}`;
 export type Dictionary = Record<MessageKey, string>;

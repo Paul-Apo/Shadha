@@ -169,7 +169,9 @@ export const recapProductSchema = z.object({
   category: productCategorySchema,
   priceAed: aed,
   imageUrl: z.url().nullable(),
+  howToUse: z.string(),
   story: z.string(),
+  isSample: z.boolean(),
   viewed: z.boolean(),
   orderedQuantity: z.number().int().nonnegative(),
 });

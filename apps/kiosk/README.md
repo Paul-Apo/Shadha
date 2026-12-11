@@ -13,6 +13,7 @@ Server variables are checked when the app starts; it exits with a list of anythi
 | `KIOSK_PIN`           | yes      | 6–12 digit PIN entered once on `/pair` to pair a screen                                                     |
 | `KIOSK_COOKIE_SECRET` | yes      | Signs the pairing cookie; at least 32 characters (`openssl rand -hex 32`). Changing it unpairs every screen |
 | `KIOSK_ID`            | no       | Name of this screen in visit records (default `kiosk-1`)                                                    |
+| `PUBLIC_API_URL`      | no       | The API's address as visitors' phones reach it, for "Order again" links on the recap (default `API_URL`)    |
 
 Build-time variables (inlined into the browser bundle, so changing them needs a rebuild):
 
@@ -22,6 +23,16 @@ Build-time variables (inlined into the browser bundle, so changing them needs a 
 | `NEXT_PUBLIC_DEFAULT_LANGUAGE` | `en`    | Language of the attract screen (`en` or `ar`)      |
 
 For local development, copy `.env.example` to `.env.local`.
+
+## Recap page
+
+`/r/<token>` is the visitor's "Al Dhafra Edition", opened from the QR code on the order slip. It's public: it needs no pairing, is server-rendered from the API's `GET /recap/:token`, and is kept out of search engines. The language comes from `?lang=en|ar`, then `Accept-Language`, then English. An unknown link gets a 404 page and an expired one an "expired" notice.
+
+The slip's QR code (error correction M) encodes the checkout's `recapUrl`, so the API decides where it points: set the API's `PUBLIC_RECAP_BASE_URL` to this app's `/r`. On Railway that is `PUBLIC_RECAP_BASE_URL=https://<vercel-domain>/r`.
+
+## Meet the maker
+
+`MeetTheMaker` (`src/components/kiosk/MeetTheMaker.tsx`) shows a maker's name, approved story, photo (only if there is one) and the contacts she allowed on screen. It is under the maker line on a product page (the visitor opens it) and under each order on the slip. Pass `open` to open it from code, and `onOpen` to hear when it opens.
 
 ## The camel
 
@@ -66,7 +77,8 @@ The table lives in `src/lib/camel-direction.ts`. Components report moments the s
 - **Framework:** Next.js. Install and build commands come from `vercel.json`: they install the whole pnpm workspace from the repository root with the lockfile and build the kiosk and its workspace dependencies with Turborepo.
 - **Node.js version:** 24.x.
 - **Environment variables:** the four required variables above, plus `ENABLE_EXPERIMENTAL_COREPACK=1` so Vercel uses the pnpm version pinned in the root `package.json`.
-- `API_URL` must point at the deployed API, and `KIOSK_TOKEN` must match the API's value.
+- `API_URL` must point at the deployed API, and `KIOSK_TOKEN` must match the API's value. If the API is reached through a different public address, set `PUBLIC_API_URL` to it.
+- On the API (Railway), set `PUBLIC_RECAP_BASE_URL=https://<vercel-domain>/r` so the slip's QR code opens this app's recap page.
 
 After deploying, open `/pair` on the stall screen and enter `KIOSK_PIN`.
 
