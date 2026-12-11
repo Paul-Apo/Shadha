@@ -7,6 +7,7 @@ import { useT } from "@/i18n/use-t";
 import type { ProductOrigin } from "@/lib/store";
 import { AddToBasketButton } from "./AddToBasketButton";
 import { AskTheMaker } from "./AskTheMaker";
+import { MeetTheMaker } from "./MeetTheMaker";
 import { useKiosk } from "./KioskProvider";
 import { ProductImage } from "./ProductImage";
 import { useProduct } from "./use-product";
@@ -51,6 +52,7 @@ function ProductClippingDetail({ product }: { product: ProductDetail }) {
             {t(`category.${product.category}`)} ·{" "}
             {t("product.madeBy", { maker: product.maker.display_name })}
           </p>
+          <MeetTheMaker makerId={product.maker.id} />
         </header>
         <Rule />
         {product.description ? (

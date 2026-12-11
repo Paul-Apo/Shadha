@@ -116,6 +116,13 @@
     "channel.instagram": "إنستغرام",
     "channel.phone": "هاتف",
     "channel.website": "الموقع",
-    "channel.pickup_note": "الاستلام"
+    "channel.pickup_note": "الاستلام",
+    "qr.scan": "امسح لتحتفظ بنسختك",
+    "qr.label": "رمز QR يفتح نسختك من الظفرة",
+    "meet.open": "تعرّف على الصانع",
+    "meet.close": "إخفاء الصانع",
+    "meet.loading": "جارٍ جلب قصة الصانع…",
+    "meet.unavailable": "اسأل الصانع عند الطاولة.",
+    "meet.photo": "صورة {name}"
   }
 }

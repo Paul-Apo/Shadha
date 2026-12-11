@@ -117,7 +117,14 @@
     "recap.channel.instagram",
     "recap.channel.phone",
     "recap.channel.website",
-    "recap.channel.pickup_note"
+    "recap.channel.pickup_note",
+    "recap.qr.scan",
+    "recap.qr.label",
+    "recap.meet.open",
+    "recap.meet.close",
+    "recap.meet.loading",
+    "recap.meet.unavailable",
+    "recap.meet.photo"
   ],
   "reviewed": []
 }

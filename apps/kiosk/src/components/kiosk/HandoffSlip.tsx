@@ -4,6 +4,8 @@ import type { CheckoutResponse } from "@shada/shared";
 import { Button, Masthead, Price, Rule, SaduBorder } from "@/components/ui";
 import { useT } from "@/i18n/use-t";
 import { useKiosk } from "./KioskProvider";
+import { MeetTheMaker } from "./MeetTheMaker";
+import { RecapQr } from "./RecapQr";
 
 /**
  * The order slip after checkout, styled as a newspaper notice. Everything on it
@@ -46,6 +48,7 @@ export function HandoffSlip({ checkout }: { checkout: CheckoutResponse }) {
                   <span className="text-lead font-bold">{t("handoff.total")}</span>
                   <Price amount={order.totalAed} className="text-h3" />
                 </div>
+                <MeetTheMaker makerId={order.maker.id} collapsible={false} />
               </article>
             ))}
           </div>
@@ -58,13 +61,7 @@ export function HandoffSlip({ checkout }: { checkout: CheckoutResponse }) {
         </section>
 
         <aside className="flex w-[480px] shrink-0 flex-col items-center justify-center gap-10">
-          {/* The recap QR code (checkout.recapUrl) goes here. */}
-          <div
-            data-slot="recap-qr"
-            className="flex size-[360px] items-center justify-center border-4 border-dashed border-ink/40 p-8 text-center text-body text-faded-ink"
-          >
-            {t("handoff.qr")}
-          </div>
+          <RecapQr url={checkout.recapUrl} />
           <Button className="min-h-24 w-full text-h3" onClick={() => visit.end()}>
             {t("handoff.done")}
           </Button>

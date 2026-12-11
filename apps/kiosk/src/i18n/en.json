@@ -116,6 +116,13 @@
     "channel.instagram": "Instagram",
     "channel.phone": "Phone",
     "channel.website": "Website",
-    "channel.pickup_note": "Pickup"
+    "channel.pickup_note": "Pickup",
+    "qr.scan": "Scan to keep your Al Dhafra Edition",
+    "qr.label": "QR code that opens your Al Dhafra Edition",
+    "meet.open": "Meet the maker",
+    "meet.close": "Hide the maker",
+    "meet.loading": "Fetching the maker's story…",
+    "meet.unavailable": "Ask the maker at the counter.",
+    "meet.photo": "Photo of {name}"
   }
 }

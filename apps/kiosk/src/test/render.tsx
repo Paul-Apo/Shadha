@@ -56,11 +56,18 @@ export function renderKiosk(
   {
     language = "en" as Locale,
     setup,
-  }: { language?: Locale; setup?: (store: KioskStore) => void } = {},
+    mockApi,
+  }: {
+    language?: Locale;
+    setup?: (store: KioskStore) => void;
+    /** Configure the fake API before the first render. */
+    mockApi?: (api: ReturnType<typeof fakeApi>) => void;
+  } = {},
 ): RenderResult & { store: KioskStore; api: ReturnType<typeof fakeApi> } {
   const store = createKioskStore({ language });
   const api = fakeApi();
   setup?.(store);
+  mockApi?.(api);
   const kiosk = {
     store,
     api: api as unknown as KioskApi,
