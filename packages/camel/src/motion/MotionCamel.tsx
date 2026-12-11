@@ -8,7 +8,7 @@ import type { CamelEngineProps } from "../camel-props.js";
 import { createController, type ControllerView } from "../controller.js";
 import { toSvgTransform } from "../engine/pose.js";
 import { createRig } from "../engine/rig.js";
-import { CAMEL_PARTS } from "../parts.js";
+import { CAMEL_PARTS, CAMEL_VIEWBOX } from "../parts.js";
 import { CamelRandom } from "../random-context.js";
 
 function useTransforms(): PartTransforms {
@@ -105,7 +105,12 @@ export function MotionCamel({
     <PartMotion.Provider value={transforms}>
       <CamelArt
         title="The camel guide"
-        style={{ height, width: "auto", aspectRatio: "600 / 800", display: "block" }}
+        style={{
+          height,
+          width: "auto",
+          aspectRatio: `${CAMEL_VIEWBOX.width} / ${CAMEL_VIEWBOX.height}`,
+          display: "block",
+        }}
       />
     </PartMotion.Provider>
   );

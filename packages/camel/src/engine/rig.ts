@@ -4,6 +4,7 @@ import { TASSEL_PARTS } from "../parts.js";
 import { between, type Random } from "../random.js";
 import {
   LISTENING_EARS,
+  ears,
   LISTENING_TILT,
   MOUTH_PARTS,
   REST,
@@ -64,9 +65,8 @@ function applyTrigger(out: Pose, trigger: Trigger, p: number, reduced: boolean):
         {
           "upper-lip-left": { r: 6 * w },
           "upper-lip-right": { r: -6 * w },
-          "lower-lip": { r: 4 * Math.abs(w) },
-          "ear-left": { r: -6 * env },
-          "ear-right": { r: -8 * env },
+          "lower-lip": { y: 2 * Math.abs(w) },
+          ...ears(8 * env),
         },
         a,
       );
@@ -83,10 +83,13 @@ function applyTrigger(out: Pose, trigger: Trigger, p: number, reduced: boolean):
       out.body.y += -38 * air;
       out.body.sy *= 1 - 0.06 * squashIn - 0.07 * squashOut + 0.035 * air;
       out.body.sx *= 1 + 0.04 * squashIn + 0.05 * squashOut - 0.02 * air;
+      // The shadow shrinks and fades as the camel leaves the ground.
+      out.shadow.sx *= 1 - 0.25 * air;
+      out.shadow.sy *= 1 - 0.25 * air;
       addPose(out, {
         head: { r: 4 * air - 3 * squashOut },
-        "ear-left": { r: 10 * air },
-        "ear-right": { r: 12 * air },
+        tail: { r: -14 * air },
+        ...ears(-12 * air),
       });
       return;
     }
@@ -96,15 +99,13 @@ function applyTrigger(out: Pose, trigger: Trigger, p: number, reduced: boolean):
       addPose(
         out,
         {
-          "neck-lower": { r: -3 * env },
+          "neck-lower": { r: -4 * env },
           "neck-upper": { r: -6 * env },
           head: { r: -13 * env },
-          "eye-left": { sy: 1 - 0.3 * env },
-          "eye-right": { sy: 1 - 0.3 * env },
-          "eyelid-left": { y: 2 * env },
-          "eyelid-right": { y: 3 * env },
-          "ear-left": { r: 5 * env },
-          "ear-right": { r: 6 * env },
+          // The eyes close softly for the bow.
+          "eyelid-left": { y: 34 * env },
+          "eyelid-right": { y: 37 * env },
+          ...ears(-6 * env),
         },
         a,
       );
@@ -163,6 +164,7 @@ export function createRig({ random, reducedMotion }: RigOptions) {
     out.body.sy *= 1 + 0.004 * breath * amp;
     out["neck-lower"].sy *= 1 + 0.008 * breath * amp;
     out.head.r += 0.6 * Math.sin(tau(4200) + 0.6) * amp;
+    out.tail.r += 4 * Math.sin(tau(5300)) * amp;
 
     // 3. Blinks every 3–7 s, sometimes doubled.
     if (now >= nextBlink) {
@@ -174,10 +176,9 @@ export function createRig({ random, reducedMotion }: RigOptions) {
       echoBlink = Number.NaN;
     }
     const b = bump((now - blinkAt) / BLINK_MS);
-    out["eye-left"].sy *= 1 - 0.9 * b;
-    out["eye-right"].sy *= 1 - 0.92 * b;
-    out["eyelid-left"].y += 4.5 * b;
-    out["eyelid-right"].y += 8 * b;
+    // The upper lids slide down over the eyes (from wherever the emotion holds them).
+    out["eyelid-left"].y += (34 - out["eyelid-left"].y) * b;
+    out["eyelid-right"].y += (37 - out["eyelid-right"].y) * b;
 
     // 4. A slow chew when the mouth is free.
     const mouthBusy = view.talking || view.trigger === "greet";
@@ -185,10 +186,13 @@ export function createRig({ random, reducedMotion }: RigOptions) {
     if (chewWeight > 0.01) {
       const period = 1900 + 900 * weights.thinking;
       const depth = (1.4 + 1.0 * weights.thinking) * chewWeight * amp;
-      const c = 0.5 - 0.5 * Math.cos(tau(period));
-      out.jaw.r += -depth * c;
-      out["lower-lip"].r += 0.6 * depth * c;
-      out["upper-lip-right"].r += 0.7 * depth * Math.sin(tau(period));
+      // Camels chew side to side: the jaw circles, the lower lip lags a little behind.
+      const side = Math.sin(tau(period));
+      const drop = 0.5 - 0.5 * Math.cos(tau(period / 2));
+      out.jaw.x += 2.2 * depth * side;
+      out.jaw.y += 1.2 * depth * drop;
+      out["lower-lip"].x += 1.2 * depth * Math.sin(tau(period) - 0.6);
+      out["upper-lip-right"].r += -1.2 * depth * drop;
     }
 
     // 5. An ear flick every 4–8 s.
@@ -197,29 +201,34 @@ export function createRig({ random, reducedMotion }: RigOptions) {
       flickEar = random() < 0.5 ? "ear-left" : "ear-right";
       nextFlick = now + between(random, 4000, 8000);
     }
-    out[flickEar].r += 12 * bump((now - flickAt) / FLICK_MS) * amp;
+    const flick = 12 * bump((now - flickAt) / FLICK_MS) * amp;
+    out[flickEar].r += flickEar === "ear-left" ? -flick : flick;
 
     // 6. Emotion rhythm: laughter bounces the head, excitement the whole camel.
     const laughBeat = Math.abs(Math.sin(tau(760))) * weights.laugh * amp;
     out.head.y += -3 * laughBeat;
     out["neck-upper"].r += 1 * laughBeat;
-    if (!view.talking) out.jaw.r += -3 * laughBeat;
+    if (!view.talking) out.jaw.y += 4 * laughBeat;
     const hop = Math.abs(Math.sin(tau(640))) * weights.excited * amp;
     out.body.y += -5 * hop;
-    out["ear-left"].r += 3 * Math.sin(tau(640)) * weights.excited * amp;
+    addPose(out, ears(3 * Math.sin(tau(640)) * weights.excited * amp));
 
     // 7. Talking: the voice opens the jaw and lower lip and parts the upper lip; light nods.
     const wanted = view.talking ? clamp01(mouthOpen / 100) : 0;
     mouth += (wanted - mouth) * ease(dt, wanted > mouth ? MOUTH_ATTACK_MS : MOUTH_RELEASE_MS);
     if (wanted === 0 && mouth < 0.01) mouth = 0;
     if (mouth > 0) {
-      out.jaw.r += -11 * mouth;
-      out["lower-lip"].r += 3 * mouth;
-      out["lower-lip"].y += 2.5 * mouth;
-      out["upper-lip-left"].r += 3 * mouth;
-      out["upper-lip-left"].x += -1.5 * mouth;
-      out["upper-lip-right"].r += -3 * mouth;
-      out["upper-lip-right"].x += 1.5 * mouth;
+      // The jaw drops and the dark mouth stretches open behind the lips. The opening drifts
+      // between wide and rounder shapes, so speech doesn't look like one flap repeated.
+      const wide = 0.5 + 0.5 * Math.sin(tau(430));
+      out.jaw.y += 19 * mouth;
+      out["lower-lip"].y += 3 * mouth;
+      out.mouth.sy *= 1 + 0.45 * mouth;
+      out.mouth.sx *= 1 - 0.1 * (1 - wide) * mouth;
+      out["upper-lip-left"].y += -3 * mouth;
+      out["upper-lip-right"].y += -3 * mouth;
+      out["upper-lip-left"].x += -(0.5 + 2 * wide) * mouth;
+      out["upper-lip-right"].x += (0.5 + 2 * wide) * mouth;
     }
     out.head.r += 1.6 * Math.sin(tau(620)) * (0.3 + 0.7 * mouth) * talkWeight * amp;
 

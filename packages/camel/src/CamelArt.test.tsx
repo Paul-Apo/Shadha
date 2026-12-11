@@ -34,11 +34,26 @@ const REQUIRED = [
   "sadu-band",
 ];
 
+/** Parts added for the full-body camel and its face. */
+const EXTRA = [
+  "shadow",
+  "leg-front-near",
+  "leg-front-far",
+  "leg-hind-near",
+  "leg-hind-far",
+  "tail",
+  "pupil-left",
+  "pupil-right",
+  "lowerlid-left",
+  "lowerlid-right",
+  "mouth",
+];
+
 const groupIds = (svg: string) => [...svg.matchAll(/<g id="([^"]+)" data-part="([^"]+)"/g)];
 
 describe("CamelArt", () => {
-  it("has every required part (plus the pupils, which move inside the eyes)", () => {
-    expect([...CAMEL_PARTS].sort()).toEqual([...REQUIRED, "pupil-left", "pupil-right"].sort());
+  it("has every required part, plus the body, lid and mouth parts", () => {
+    expect([...CAMEL_PARTS].sort()).toEqual([...REQUIRED, ...EXTRA].sort());
   });
 
   it("renders each part once as a named group with its pivot", () => {

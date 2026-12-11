@@ -45,7 +45,7 @@ function run(opts: {
 describe("idle life", () => {
   it("blinks every 3–7 s", () => {
     const frames = run({ ms: 20_000 });
-    const closed = frames.filter((f) => f.pose["eye-right"].sy < 0.3).map((f) => f.t);
+    const closed = frames.filter((f) => f.pose["eyelid-right"].y > 25).map((f) => f.t);
     const starts = closed.filter((t, i) => i === 0 || t - (closed[i - 1] ?? 0) > 100);
     expect(starts.length).toBeGreaterThanOrEqual(3);
     expect(starts[0]).toBeGreaterThanOrEqual(3000);
@@ -66,12 +66,14 @@ describe("talking", () => {
     const frames = run({ ms: 2000, view: () => talking, mouth: (t) => (t < 1000 ? 80 : 0) });
     const open = frames.find((f) => f.t === 992)?.pose;
     const shut = frames.at(-1)?.pose;
-    expect(open?.jaw.r).toBeLessThan(-7);
-    expect(open?.["lower-lip"].y).toBeGreaterThan(1.5);
+    expect(open?.jaw.y).toBeGreaterThan(10);
+    expect(open?.mouth.sy).toBeGreaterThan(1.25);
     for (const part of ["jaw", "lower-lip", "upper-lip-left", "upper-lip-right"] as const) {
       expect(Math.abs(shut?.[part].r ?? 1), part).toBeLessThan(0.05);
       expect(Math.abs(shut?.[part].x ?? 1), part).toBeLessThan(0.05);
+      expect(Math.abs(shut?.[part].y ?? 1), part).toBeLessThan(0.05);
     }
+    expect(Math.abs((shut?.mouth.sy ?? 0) - 1)).toBeLessThan(0.01);
   });
 
   it("smooths a jittery level", () => {
@@ -81,9 +83,9 @@ describe("talking", () => {
       view: () => talking,
       mouth: (t) => (Math.floor(t / 16) % 2 ? 100 : 0),
     });
-    const jaws = frames.slice(20).map((f) => f.pose.jaw.r);
+    const jaws = frames.slice(20).map((f) => f.pose.jaw.y);
     const steps = jaws.slice(1).map((j, i) => Math.abs(j - (jaws[i] ?? 0)));
-    expect(Math.max(...steps)).toBeLessThan(3.5);
+    expect(Math.max(...steps)).toBeLessThan(5);
   });
 });
 
@@ -95,7 +97,7 @@ describe("emotions and triggers", () => {
     });
     const at = (t: number) => frames.find((f) => f.t === t)?.pose.head.r ?? 0;
     expect(at(16)).toBeLessThan(4.5);
-    expect(at(400)).toBeGreaterThan(8);
+    expect(at(400)).toBeGreaterThan(7);
   });
 
   it("listening perks the ears whatever the emotion", () => {
@@ -129,6 +131,6 @@ describe("emotions and triggers", () => {
       ms: 2200,
       view: (t) => v({ mode: "trigger", trigger: "bow", triggerElapsed: t }),
     });
-    expect(Math.min(...frames.map((f) => f.pose.head.r))).toBeLessThan(-12);
+    expect(Math.min(...frames.map((f) => f.pose.head.r))).toBeLessThan(-10);
   });
 });

@@ -1,33 +1,25 @@
 import { C } from "./palette.js";
 import { Part } from "./Part.js";
 import { Shape } from "./Shape.js";
+import { useIds } from "./ids.js";
 import { Halter, Tassels } from "./Halter.js";
 
-// Three-quarter head facing the viewer's left: domed skull, heavy brow, long face, broad muzzle.
+// Three-quarter face turned toward the viewer: domed brow, long face, broad soft muzzle.
 const HEAD =
-  "M262 118 C298 108 330 128 336 160 C340 186 332 212 318 232 C304 250 286 258 268 262 C236 268 200 278 172 288 C152 295 134 300 120 298 C102 296 92 282 94 266 C96 250 108 238 124 230 C150 214 172 180 186 152 C198 128 232 114 262 118 Z";
-
-const JAW =
-  // The chin runs forward under the lower lip, so the lip stays attached when the jaw drops.
-  "M320 226 C326 258 306 284 278 296 C246 310 206 318 176 322 C160 330 140 332 132 324 C124 316 128 302 138 298 C150 294 158 292 166 288 C200 278 236 266 268 256 C290 248 306 238 320 226 Z";
+  "M196 76 C236 74 274 90 290 120 C302 146 300 176 290 198 C280 220 262 236 250 252 C242 264 240 276 238 290 L94 290 C88 272 88 254 96 236 C104 216 112 196 112 172 C112 150 112 128 122 108 C136 86 164 78 196 76 Z";
 
 function Ear({ side }: { side: "left" | "right" }) {
   const far = side === "left";
   const outer = far
-    ? "M295 127 C291 114 293 102 302 97 C312 101 315 114 311 127 Z"
-    : "M317 140 C317 124 326 111 339 109 C348 117 345 133 333 145 Z";
+    ? "M126 112 C110 100 98 82 100 62 C116 64 134 80 146 100 Z"
+    : "M256 100 C268 80 286 64 304 62 C306 82 294 100 280 112 Z";
   const inner = far
-    ? "M299 122 C297 112 298 105 303 102 C308 106 309 114 307 122 Z"
-    : "M322 136 C323 125 329 117 337 115 C341 123 338 132 331 139 Z";
+    ? "M126 102 C114 92 106 80 106 70 C118 74 130 86 138 98 Z"
+    : "M264 98 C274 84 286 74 298 70 C298 82 290 94 282 104 Z";
   return (
-    <Part name={far ? "ear-left" : "ear-right"}>
-      <Shape
-        id={`ear-${side}`}
-        d={outer}
-        fill={far ? C.coatDeep : C.coat}
-        rim={far ? undefined : "M317 140 C317 124 326 111 339 109"}
-      >
-        <path d={inner} fill={C.innerEar} opacity={far ? 0.6 : 1} />
+    <Part name={`ear-${side}`}>
+      <Shape id={`ear-${side}`} d={outer} fill={far ? C.coatMid : C.coat}>
+        <path d={inner} fill={C.innerEar} />
       </Shape>
     </Part>
   );
@@ -36,162 +28,227 @@ function Ear({ side }: { side: "left" | "right" }) {
 interface EyeGeometry {
   almond: string;
   iris: [number, number, number];
+  /** Upper lid: its lower edge is the lash line; the fill above covers the eye as it moves down. */
+  lidEdge: string;
   lid: string;
+  /** Lower lid: rises from below for smiling eyes. */
+  lowerEdge: string;
+  lower: string;
   lashes: string[];
   brow: string;
-  socket: string;
 }
 
 const EYES: Record<"left" | "right", EyeGeometry> = {
-  // The far eye peeks past the brow, small and foreshortened.
+  // The far eye, a little narrower because it turns away.
   left: {
-    almond: "M199 154 C202 146 212 144 217 150 C214 158 204 160 199 154 Z",
-    iris: [208, 152, 5],
-    lid: "M197 155 C200 142 214 139 219 149 C212 145 204 146 197 155 Z",
-    lashes: ["M200 150 C196 147 194 143 194 139"],
-    brow: "M194 146 C200 136 214 133 222 141 C214 139 202 140 194 146 Z",
-    socket: "M194 156 C196 142 216 136 224 150 C220 164 200 168 194 156 Z",
-  },
-  // The near eye: large, hooded, with long lashes sweeping forward.
-  right: {
-    almond: "M218 176 C224 162 248 158 258 168 C254 182 230 188 218 176 Z",
-    iris: [239, 172, 9.5],
-    lid: "M214 177 C220 153 254 147 262 166 C250 160 228 162 214 177 Z",
+    almond:
+      "M124 148 C128 136 140 128 152 128 C164 129 172 137 175 146 C171 158 162 165 150 165 C138 165 128 158 124 148 Z",
+    iris: [151, 147, 12.5],
+    lidEdge: "M121 149 C128 140 140 134 152 134 C164 134 172 140 178 147",
+    lid: "M121 149 C128 140 140 134 152 134 C164 134 172 140 178 147 L178 96 L121 96 Z",
+    lowerEdge: "M121 183 C132 173 142 169 151 169 C160 169 170 173 178 183",
+    lower: "M121 183 C132 173 142 169 151 169 C160 169 170 173 178 183 L178 213 L121 213 Z",
     lashes: [
-      "M218 172 C211 169 206 163 204 156",
-      "M223 166 C218 160 216 153 217 146",
-      "M231 162 C229 155 229 149 232 142",
-      "M240 160 C241 153 244 148 248 143",
+      "M126 145 C120 142 116 137 115 131",
+      "M131 140 C127 134 126 129 127 123",
+      "M138 136 C136 130 137 125 140 120",
     ],
-    brow: "M208 160 C218 138 258 132 274 150 C258 145 230 147 208 160 Z",
-    socket: "M210 180 C214 152 260 144 270 168 C266 192 224 198 210 180 Z",
+    brow: "M124 122 C132 108 160 104 174 114 C162 112 140 114 124 122 Z",
+  },
+  // The near eye: large and soft, with long lashes.
+  right: {
+    almond:
+      "M199 152 C205 138 220 130 235 131 C250 132 259 140 262 149 C257 162 245 171 230 171 C214 171 204 163 199 152 Z",
+    iris: [232, 151, 14.5],
+    lidEdge: "M196 152 C205 143 220 137 235 137 C249 137 258 143 265 151",
+    lid: "M196 152 C205 143 220 137 235 137 C249 137 258 143 265 151 L265 96 L196 96 Z",
+    lowerEdge: "M196 189 C210 177 222 173 231 173 C242 173 254 177 265 189",
+    lower: "M196 189 C210 177 222 173 231 173 C242 173 254 177 265 189 L265 219 L196 219 Z",
+    lashes: [
+      "M257 142 C263 138 267 132 268 125",
+      "M250 136 C254 130 255 124 254 118",
+      "M242 133 C244 127 243 121 241 116",
+    ],
+    brow: "M204 120 C218 106 248 104 262 118 C248 114 224 114 204 120 Z",
   },
 };
 
 function Eye({ side }: { side: "left" | "right" }) {
   const g = EYES[side];
+  const ids = useIds();
+  const clip = ids(`clip-eye-${side}`);
   const [cx, cy, r] = g.iris;
   return (
     <>
-      <path d={g.socket} fill={C.coatDeep} opacity={0.6} />
       <Part name={`eye-${side}`}>
-        <Shape id={`eye-${side}`} d={g.almond} fill={C.eyeWhite} strokeWidth={2}>
+        {/* A soft dark socket makes the eye read from across the stall. */}
+        <path
+          d={g.almond}
+          fill="none"
+          stroke={C.coatDeep}
+          strokeWidth={9}
+          strokeLinejoin="round"
+          opacity={0.7}
+        />
+        <path d={g.almond} fill={C.eyeWhite} />
+        <clipPath id={clip}>
+          <path d={g.almond} />
+        </clipPath>
+        <g clipPath={`url(#${clip})`}>
           <Part name={`pupil-${side}`}>
             <circle cx={cx} cy={cy} r={r} fill={C.iris} />
             <circle
               cx={cx}
               cy={cy}
-              r={r}
+              r={r - 1.5}
               fill="none"
               stroke={C.irisRing}
-              strokeWidth={r * 0.3}
-              opacity={0.85}
+              strokeWidth={r * 0.28}
+              opacity={0.8}
             />
-            <circle cx={cx} cy={cy} r={r * 0.55} fill={C.pupil} />
-            <circle cx={cx - r * 0.35} cy={cy - r * 0.4} r={r * 0.3} fill={C.glint} />
+            <ellipse cx={cx} cy={cy + 0.5} rx={r * 0.55} ry={r * 0.42} fill={C.pupil} />
+            <circle cx={cx - r * 0.38} cy={cy - r * 0.4} r={r * 0.3} fill={C.glint} />
             <circle
-              cx={cx + r * 0.38}
-              cy={cy + r * 0.32}
+              cx={cx + r * 0.4}
+              cy={cy + r * 0.34}
               r={r * 0.13}
               fill={C.glint}
               opacity={0.8}
             />
           </Part>
-          {/* The lid's shadow across the top of the eye. */}
-          <path d={g.lid} fill={C.pupil} opacity={0.25} transform={`translate(0 ${r * 0.35})`} />
-        </Shape>
-      </Part>
-      <Part name={`eyelid-${side}`}>
-        <path d={g.lid} fill={C.coatMid} stroke={C.line} strokeWidth={2} strokeLinejoin="round" />
+          <Part name={`eyelid-${side}`}>
+            {/* The lid's soft shadow on the eye, then the lid itself. */}
+            <path d={g.lid} fill={C.pupil} opacity={0.22} transform="translate(0 5)" />
+            <path d={g.lid} fill={C.lid} />
+            <path
+              d={g.lidEdge}
+              fill="none"
+              stroke={C.line}
+              strokeWidth={3.6}
+              strokeLinecap="round"
+            />
+          </Part>
+          <Part name={`lowerlid-${side}`}>
+            <path d={g.lower} fill={C.coatMid} />
+            <path
+              d={g.lowerEdge}
+              fill="none"
+              stroke={C.line}
+              strokeWidth={2.2}
+              strokeLinecap="round"
+            />
+          </Part>
+        </g>
+        <path d={g.almond} fill="none" stroke={C.line} strokeWidth={2.2} strokeLinejoin="round" />
         {g.lashes.map((d) => (
-          <path key={d} d={d} fill="none" stroke={C.line} strokeWidth={2.2} strokeLinecap="round" />
+          <path key={d} d={d} fill="none" stroke={C.line} strokeWidth={2.6} strokeLinecap="round" />
         ))}
       </Part>
       <Part name={`brow-${side}`}>
-        <path d={g.brow} fill={C.coatGlow} opacity={0.75} />
+        <path
+          d={g.brow}
+          fill={C.coatGlow}
+          stroke={C.coatDeep}
+          strokeWidth={1.2}
+          strokeLinejoin="round"
+        />
       </Part>
     </>
   );
 }
 
-function Mouth() {
+/** Behind the lips: the dark mouth, which stretches open as the jaw drops. */
+function MouthInside() {
   return (
-    <>
-      {/* Seen only when the jaw drops. */}
+    <Part name="mouth">
+      {/* Its top tucks behind the face, so parting lips never show a gap. */}
       <path
-        d="M108 284 C150 284 226 266 292 232 L296 282 C248 304 204 314 168 318 C150 320 130 318 112 310 Z"
+        d="M100 282 L234 282 C234 300 226 318 210 330 C196 338 136 338 122 330 C106 318 100 300 100 282 Z"
         fill={C.mouth}
       />
-      <Part name="jaw">
-        <Shape id="jaw" d={JAW} fill={C.coat}>
-          {/* The round cheek muscle catches the light. */}
-          <path
-            d="M252 276 C270 262 296 252 314 240 C316 262 300 280 276 290 C266 286 258 282 252 276 Z"
-            fill={C.coatMid}
-          />
-          <path
-            d="M176 320 C166 316 164 306 170 298 C200 292 240 280 268 262 L274 276 C244 294 206 306 186 310 C180 312 176 316 176 320 Z"
-            fill={C.muzzle}
-          />
-          <path
-            d="M320 226 C326 258 306 284 278 296 L270 286 C296 270 314 250 320 226 Z"
-            fill={C.coatDeep}
-          />
-        </Shape>
-        <Part name="lower-lip">
-          <Shape
-            id="lower-lip"
-            d="M128 314 C126 332 140 346 158 344 C174 342 180 328 170 316 C156 320 140 320 128 314 Z"
-            fill={C.muzzle}
-          >
-            <path
-              d="M132 318 C140 322 152 324 166 322 C156 328 142 328 132 324 Z"
-              fill={C.muzzleLight}
-              opacity={0.7}
-            />
-            <path
-              d="M130 332 C138 344 158 348 174 334 L178 350 L126 350 Z"
-              fill={C.coatDeep}
-              opacity={0.5}
-            />
-          </Shape>
-        </Part>
-      </Part>
-    </>
+      <path
+        d="M132 326 C146 312 186 312 200 326 C188 336 144 336 132 326 Z"
+        fill={C.tongue}
+        opacity={0.9}
+      />
+    </Part>
   );
 }
 
-function Lips() {
+/** The chin and the soft hanging lower lip. */
+function Jaw() {
+  return (
+    <Part name="jaw">
+      <Shape
+        id="chin"
+        d="M134 312 C146 332 188 334 200 312 C204 328 190 342 166 343 C142 342 130 328 134 312 Z"
+        fill={C.coatMid}
+        strokeWidth={2}
+      />
+      <Part name="lower-lip">
+        <Shape
+          id="lower-lip"
+          strokeWidth={2}
+          d="M106 298 C136 290 196 290 226 298 C230 314 206 332 166 334 C128 332 102 314 106 298 Z"
+          fill={C.muzzle}
+        >
+          <path
+            d="M126 300 C146 296 188 296 206 300 C192 306 142 306 126 300 Z"
+            fill={C.muzzleLight}
+            opacity={0.8}
+          />
+          <path
+            d="M116 316 C132 334 200 334 218 316 L218 336 L116 336 Z"
+            fill={C.coatDeep}
+            opacity={0.4}
+          />
+        </Shape>
+      </Part>
+    </Part>
+  );
+}
+
+/** The split upper lip: two soft lobes that part when the camel talks. */
+function UpperLips() {
   return (
     <>
       <Part name="upper-lip-left">
         <Shape
           id="upper-lip-left"
-          d="M98 272 C86 284 86 304 98 312 C110 320 124 312 124 300 C124 288 112 278 98 272 Z"
+          strokeWidth={2.4}
+          outline="M104 270 C90 280 90 294 104 300 C122 306 150 302 166 290"
+          d="M166 258 C150 252 116 254 100 266 C88 276 90 294 104 300 C122 306 150 302 166 290 Z"
           fill={C.muzzle}
         >
-          <path d="M94 284 C96 276 104 274 112 280 C104 282 98 286 94 294 Z" fill={C.muzzleLight} />
           <path
-            d="M88 302 C96 314 112 318 124 308 L124 322 L88 322 Z"
+            d="M100 274 C110 262 132 258 150 262 C132 266 114 272 104 284 Z"
+            fill={C.muzzleLight}
+            opacity={0.8}
+          />
+          <path
+            d="M90 292 C104 306 140 306 166 292 L166 310 L90 310 Z"
             fill={C.coatDeep}
-            opacity={0.45}
+            opacity={0.35}
           />
         </Shape>
       </Part>
       <Part name="upper-lip-right">
         <Shape
           id="upper-lip-right"
-          d="M118 288 C112 304 122 320 140 321 C158 322 164 306 156 294 C148 284 132 283 118 288 Z"
+          strokeWidth={2.4}
+          outline="M164 268 C164 278 164 284 162 290 C180 304 208 308 228 302 C242 296 246 278 234 266"
+          d="M162 258 C180 250 218 252 234 266 C246 278 242 296 228 302 C208 308 180 304 162 290 Z"
           fill={C.muzzle}
         >
           <path
-            d="M122 292 C130 286 142 288 150 294 C140 292 130 294 122 302 Z"
+            d="M172 262 C190 256 214 258 226 268 C208 266 190 266 176 272 Z"
             fill={C.muzzleLight}
+            opacity={0.7}
           />
           <path
-            d="M116 308 C124 320 146 324 162 310 L162 326 L116 326 Z"
+            d="M162 292 C186 308 222 308 244 292 L244 312 L162 312 Z"
             fill={C.coatDeep}
-            opacity={0.45}
+            opacity={0.35}
           />
         </Shape>
       </Part>
@@ -204,62 +261,55 @@ export function Head() {
   return (
     <Part name="head">
       <Ear side="left" />
-      <Mouth />
+      <Ear side="right" />
+      <MouthInside />
+      <Jaw />
       <Shape
         id="head"
         d={HEAD}
         fill={C.coat}
-        rim="M124 230 C150 214 172 180 186 152 C198 128 232 114 262 118 C290 112 318 124 330 146"
+        rim="M112 172 C112 150 112 128 122 108 C136 86 164 78 196 76 C226 75 252 82 270 96"
       >
-        {/* Light along the bridge of the nose and the dome of the skull. */}
+        {/* Light on the dome of the brow and down the bridge of the nose. */}
         <path
-          d="M124 230 C150 214 172 180 186 152 C198 128 232 114 262 118 C246 132 228 150 214 168 C190 196 164 222 140 244 Z"
+          d="M130 100 C150 82 200 74 240 84 C220 92 190 98 170 110 C152 120 140 112 130 100 Z"
+          fill={C.coatGlow}
+          opacity={0.5}
+        />
+        <path
+          d="M178 104 C194 102 204 124 204 156 C204 182 198 200 186 208 C172 202 164 186 164 158 C164 130 168 106 178 104 Z"
           fill={C.coatWarm}
+          opacity={0.9}
         />
+        {/* The near cheek turns into shade. */}
         <path
-          d="M250 124 C270 116 296 118 314 132 C292 128 270 132 254 142 Z"
-          fill={C.coatGlow}
-          opacity={0.65}
-        />
-        <path
-          d="M150 220 C166 206 180 190 192 172 C186 192 174 208 160 226 Z"
-          fill={C.coatGlow}
-          opacity={0.6}
+          d="M300 150 C300 190 280 220 252 250 L236 250 C262 220 280 190 284 150 Z"
+          fill={C.coatDeep}
+          opacity={0.8}
         />
         {/* The muzzle is a warmer, softer brown. */}
         <path
-          d="M90 300 C88 262 106 236 132 226 C150 244 166 270 178 290 C150 302 118 310 90 300 Z"
+          d="M94 244 C100 218 128 200 166 200 C204 200 236 216 246 244 C250 262 244 280 238 292 L94 292 C88 276 88 258 94 244 Z"
           fill={C.muzzle}
         />
         <path
-          d="M100 258 C108 244 120 236 132 232 C124 246 118 258 116 272 Z"
+          d="M110 230 C124 212 150 206 172 208 C150 214 128 222 116 238 Z"
           fill={C.muzzleLight}
-          opacity={0.85}
+          opacity={0.8}
         />
-        {/* Shade at the back of the skull and under the cheek. */}
+        {/* Nostrils: slits the camel can close against sand. */}
+        <path d="M114 236 C118 230 130 230 136 236 C130 240 120 240 114 236 Z" fill={C.line} />
+        <path d="M194 236 C200 230 212 230 216 236 C210 240 200 240 194 236 Z" fill={C.line} />
+        {/* The groove between the two halves of the upper lip. */}
         <path
-          d="M336 150 C342 192 330 222 314 238 C298 254 280 260 262 264 L256 252 C288 236 310 210 318 180 C322 168 328 158 336 150 Z"
-          fill={C.coatDeep}
-        />
-        {/* Nostril slit. */}
-        <path
-          d="M104 254 C110 246 120 244 126 250"
+          d="M164 240 C163 248 164 254 164 260"
           fill="none"
-          stroke={C.line}
-          strokeWidth={3}
+          stroke={C.coatDeep}
+          strokeWidth={2.5}
           strokeLinecap="round"
-        />
-        <path
-          d="M108 258 C113 254 119 253 123 256"
-          fill="none"
-          stroke={C.coatGlow}
-          strokeWidth={1.4}
-          strokeLinecap="round"
-          opacity={0.6}
         />
       </Shape>
-      <Ear side="right" />
-      <Lips />
+      <UpperLips />
       <Eye side="left" />
       <Eye side="right" />
       <Halter />

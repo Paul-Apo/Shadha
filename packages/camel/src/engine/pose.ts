@@ -4,7 +4,7 @@ import { CAMEL_PARTS, type CamelPart } from "../parts.js";
 /**
  * One part's offset from the drawn artwork, in viewBox units and degrees.
  * Positive rotation is clockwise on screen; the camel faces the viewer's left, so
- * a positive head rotation lifts the muzzle and a negative jaw rotation opens the mouth.
+ * a positive head rotation lifts the muzzle. The jaw opens by moving down (positive y).
  */
 export interface Transform {
   x: number;
@@ -81,6 +81,7 @@ export function toSvgTransform(t: Transform): string {
 
 /** Mouth parts: closed while talking, so the voice alone opens them. */
 export const MOUTH_PARTS = [
+  "mouth",
   "jaw",
   "lower-lip",
   "upper-lip-left",
@@ -88,7 +89,24 @@ export const MOUTH_PARTS = [
 ] as const satisfies readonly CamelPart[];
 
 /**
- * Each emotion's pose. `dir` is 1 for left-to-right screens and -1 for right-to-left,
+ * Ears in one number: positive perks both ears up and forward, negative eases them back.
+ * The two ears point opposite ways, so they turn in opposite directions.
+ */
+export function ears(left: number, right = left): PosePatch {
+  return { "ear-left": { r: left }, "ear-right": { r: -right } };
+}
+
+/** The upper lip's two halves turn up at the outer ends: a camel's smile. */
+function smile(amount: number): PosePatch {
+  return {
+    "upper-lip-left": { r: amount, y: -amount * 0.3 },
+    "upper-lip-right": { r: -amount, y: -amount * 0.3 },
+  };
+}
+
+/**
+ * Each emotion's pose. Lids move in viewBox units (positive closes the upper lid; negative
+ * raises the lower lid). `dir` is 1 for left-to-right screens and -1 for right-to-left,
  * so "toward the product" leans the right way.
  */
 export function emotionPose(emotion: Emotion, dir: 1 | -1): PosePatch {
@@ -97,91 +115,83 @@ export function emotionPose(emotion: Emotion, dir: 1 | -1): PosePatch {
       return {};
     case "happy":
       return {
-        head: { r: 5 },
-        "neck-upper": { r: 1 },
-        "eye-left": { sy: 0.82 },
-        "eye-right": { sy: 0.82 },
-        "eyelid-left": { y: 1.5 },
-        "eyelid-right": { y: 2.5 },
-        "brow-left": { y: -1 },
-        "brow-right": { y: -1.5 },
-        "upper-lip-left": { r: 4, y: -1 },
-        "upper-lip-right": { r: -6, y: -1.5 },
-        "lower-lip": { r: -3 },
-        "ear-left": { r: -4 },
-        "ear-right": { r: -5 },
+        head: { r: 4 },
+        "lowerlid-left": { y: -8 },
+        "lowerlid-right": { y: -9 },
+        "brow-left": { y: -4 },
+        "brow-right": { y: -4 },
+        "lower-lip": { y: -1, sx: 1.04 },
+        ...smile(6),
+        ...ears(6),
       };
     case "laugh":
       return {
-        head: { r: 11 },
-        "neck-upper": { r: 3 },
-        "neck-lower": { r: 1 },
-        jaw: { r: -9 },
-        "lower-lip": { r: 2, y: 2 },
-        "upper-lip-left": { r: 7, y: -2 },
-        "upper-lip-right": { r: -7, y: -2 },
-        "eye-left": { sy: 0.6 },
-        "eye-right": { sy: 0.6 },
-        "eyelid-left": { y: 3 },
-        "eyelid-right": { y: 5 },
-        "ear-left": { r: 6 },
-        "ear-right": { r: 8 },
+        head: { r: 9 },
+        "neck-upper": { r: 2 },
+        // Eyes squeezed shut into happy arcs.
+        "eyelid-left": { y: 27 },
+        "eyelid-right": { y: 30 },
+        "lowerlid-left": { y: -9 },
+        "lowerlid-right": { y: -10 },
+        "brow-left": { y: -4 },
+        "brow-right": { y: -4 },
+        jaw: { y: 13 },
+        mouth: { sy: 1.25 },
+        ...smile(5),
+        ...ears(-6),
       };
     case "excited":
       return {
-        head: { r: 4 },
-        "eye-left": { sy: 1.08 },
-        "eye-right": { sy: 1.08 },
-        "eyelid-left": { y: -1.5 },
-        "eyelid-right": { y: -2 },
-        "brow-left": { y: -3 },
-        "brow-right": { y: -4 },
-        "ear-left": { r: -14 },
-        "ear-right": { r: -16 },
-        "upper-lip-right": { r: -4 },
+        head: { r: 3 },
+        "eyelid-left": { y: -5 },
+        "eyelid-right": { y: -5 },
+        "brow-left": { y: -6 },
+        "brow-right": { y: -6 },
+        jaw: { y: 5 },
+        ...smile(4),
+        ...ears(16),
       };
     case "curious":
       return {
         "neck-lower": { r: 2.5 * dir },
         "neck-upper": { r: 1.5 * dir },
-        head: { r: -7 },
-        "ear-right": { r: -18 },
-        "ear-left": { r: 7 },
-        "brow-left": { y: -3 },
-        "brow-right": { y: -5 },
-        "eyelid-right": { y: -2 },
-        "pupil-left": { x: 2.5 * dir },
-        "pupil-right": { x: 3.5 * dir, y: -0.5 },
+        head: { r: -6 },
+        "eyelid-right": { y: -4 },
+        "brow-left": { y: -2 },
+        "brow-right": { y: -7, r: 4 },
+        "pupil-left": { x: 4 * dir },
+        "pupil-right": { x: 4.5 * dir },
+        ...ears(-5, 18),
       };
     case "serious":
+      // Calm and kind: lids a little lower, the inner brows lifted, ears eased back. Never a frown.
       return {
         head: { r: -2 },
-        "ear-left": { r: 8 },
-        "ear-right": { r: 9 },
-        "eyelid-left": { y: 1 },
-        "eyelid-right": { y: 1.5 },
-        "brow-right": { y: 0.5 },
+        "eyelid-left": { y: 5 },
+        "eyelid-right": { y: 5 },
+        "brow-left": { r: -5 },
+        "brow-right": { r: 5 },
+        "lower-lip": { y: -1 },
+        ...ears(-8),
       };
     case "thinking":
       return {
         head: { r: 3 },
-        "neck-upper": { r: -1 },
-        "pupil-left": { x: 1.5, y: -2.5 },
-        "pupil-right": { x: 2.5, y: -4 },
-        "eyelid-right": { y: -1 },
-        "brow-right": { y: -3 },
-        "brow-left": { y: -1.5 },
-        "ear-left": { r: 3 },
+        "eyelid-left": { y: -3 },
+        "eyelid-right": { y: -3 },
+        "pupil-left": { x: -3, y: -5 },
+        "pupil-right": { x: -3.5, y: -5 },
+        "brow-left": { y: -5 },
+        "brow-right": { y: -1, r: -4 },
+        "lower-lip": { x: -3 },
+        ...ears(4, 0),
       };
   }
 }
 
 /** Listening overrides the ears of any emotion: perked and forward, with a small tilt. */
-export const LISTENING_EARS: PosePatch = {
-  "ear-left": { r: -15 },
-  "ear-right": { r: -20 },
-};
+export const LISTENING_EARS: PosePatch = ears(18, 20);
 export const LISTENING_TILT: PosePatch = {
   head: { r: -4 },
-  "brow-right": { y: -2 },
+  "brow-right": { y: -3 },
 };

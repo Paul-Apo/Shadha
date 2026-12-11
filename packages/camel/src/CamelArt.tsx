@@ -1,7 +1,7 @@
 "use client";
 
 import type { SVGProps } from "react";
-import { Body } from "./art/Body.js";
+import { Body, Shadow } from "./art/Body.js";
 import { Defs } from "./art/Defs.js";
 import { Head } from "./art/Head.js";
 import { IdPrefix } from "./art/ids.js";
@@ -31,6 +31,7 @@ export function CamelArt({ idPrefix = "", title, ...svg }: CamelArtProps) {
         {...svg}
       >
         <Defs />
+        <Shadow />
         <Body>
           <Neck>
             <Head />

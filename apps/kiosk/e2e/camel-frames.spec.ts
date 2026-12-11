@@ -18,10 +18,10 @@ type Clip = { x: number; y: number; width: number; height: number };
 async function boxes(page: Page): Promise<{ full: Clip; head: Clip }> {
   const box = await page.getByTestId("live-camel").locator("svg").first().boundingBox();
   if (!box) throw new Error("no camel");
-  const s = box.width / 600;
+  const s = box.width / 800;
   return {
     full: box,
-    head: { x: box.x + 60 * s, y: box.y + 50 * s, width: 300 * s, height: 370 * s },
+    head: { x: box.x + 50 * s, y: box.y + 40 * s, width: 300 * s, height: 340 * s },
   };
 }
 

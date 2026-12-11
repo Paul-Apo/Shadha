@@ -12,13 +12,13 @@ const camel = useRef<CamelHandle>(null);
 camel.current?.hop();
 ```
 
-| Prop          | Type               | Meaning                                                                            |
-| ------------- | ------------------ | ---------------------------------------------------------------------------------- |
-| `emotion`     | `Emotion`          | `idle`, `happy`, `laugh`, `excited`, `curious`, `serious` or `thinking`            |
-| `isListening` | `boolean`          | The visitor is holding the talk button: ears perk forward, the head tilts          |
-| `isTalking`   | `boolean`          | The camel's voice is playing: `mouthOpen` drives the jaw and lips, with light nods |
-| `mouthOpen`   | `number`           | 0–100, the voice's loudness; at 0 the lips close fully                             |
-| `size`        | `number \| string` | Rendered height (a number is pixels); defaults to the container's height           |
+| Prop          | Type               | Meaning                                                                                     |
+| ------------- | ------------------ | ------------------------------------------------------------------------------------------- |
+| `emotion`     | `Emotion`          | `idle`, `happy`, `laugh`, `excited`, `curious`, `serious` or `thinking`                     |
+| `isListening` | `boolean`          | The visitor is holding the talk button: ears perk forward, the head tilts                   |
+| `isTalking`   | `boolean`          | The camel's voice is playing: `mouthOpen` drops the jaw and parts the lips, with light nods |
+| `mouthOpen`   | `number`           | 0–100, the voice's loudness; at 0 the lips close fully                                      |
+| `size`        | `number \| string` | Rendered height (a number is pixels); defaults to the container's height                    |
 
 The ref has `greet()` (head bob and lip wiggle), `hop()` (a small jump with squash and stretch) and `bow()` (a slow goodbye bow). Triggers asked for while one plays are queued.
 
@@ -38,10 +38,11 @@ Every engine keeps this API. `NEXT_PUBLIC_CAMEL_ENGINE` picks one: `motion` (the
 
 ## Artwork
 
-`<CamelArt />` draws the camel as layered SVG (viewBox 600 × 800, framed from mid-body up). Every animatable part is its own `<g>`:
+`<CamelArt />` draws the whole standing camel as layered SVG (viewBox 800 × 900, feet on the ground at y 868), side-on and facing the viewer's left, with the head turned three-quarters toward the viewer so both eyes read. Every animatable part is its own `<g>`:
 
 - `id` and `data-part` are the part's name, `data-pivot` is its joint in viewBox units, and the inline `transform-origin` matches it, so a CSS or Motion rotation turns the part around its joint.
-- Groups are nested like a rig: `body` › `neck-lower` › `neck-upper` › `head` › face parts, `halter` and `tassels` › `tassel-1…3`.
+- Groups are nested like a rig: `body` › legs, `tail`, `hump` and `neck-lower` › `neck-upper` › `head` › face parts, `halter` and `tassels` › `tassel-1…3`. The ground `shadow` sits outside the body.
+- Each eye has an upper lid that slides down to blink or soften the eye and a lower lid that rises for smiling eyes; the mouth opens by dropping the `jaw` and stretching the dark `mouth` behind the lips.
 - "Left" and "right" are as the viewer sees the screen.
 - The list of parts and pivots lives in `src/parts.ts` (`CAMEL_PARTS`, `PART_PIVOTS`).
 
