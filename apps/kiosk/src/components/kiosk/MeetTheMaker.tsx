@@ -99,8 +99,8 @@ export function MeetTheMaker({
   );
 }
 
-function contactLine(c: PublicContact, lang: "en" | "ar") {
-  return `${c.label || recapT(lang, `channel.${c.channel}`)}: `;
+function contactLabel(c: PublicContact, lang: "en" | "ar") {
+  return c.label || recapT(lang, `channel.${c.channel}`);
 }
 
 function MakerCard({ maker, lang }: { maker: MakerProfile; lang: "en" | "ar" }) {
@@ -131,7 +131,9 @@ function MakerCard({ maker, lang }: { maker: MakerProfile; lang: "en" | "ar" }) 
           <ul className="flex flex-col gap-1 text-body">
             {maker.contacts.map((c) => (
               <li key={`${c.channel}-${c.value}`}>
-                <span className="font-bold">{contactLine(c, lang)}</span>
+                <span className="font-bold">
+                  <bdi>{contactLabel(c, lang)}</bdi>:{" "}
+                </span>
                 <span dir={c.channel === "pickup_note" ? undefined : "ltr"}>{c.value}</span>
               </li>
             ))}

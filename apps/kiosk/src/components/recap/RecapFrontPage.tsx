@@ -28,7 +28,7 @@ function ProductCard({ product, lang }: { product: RecapProduct; lang: Locale })
         <h3 className="text-[22px] leading-tight font-bold">{product.name}</h3>
         {product.isSample ? <Stamp lang={lang} /> : null}
       </div>
-      <p className="mt-1 text-[20px] font-bold text-desert-ochre">
+      <p className="mt-1 text-[20px] font-bold text-sadu-red">
         {recapT(lang, "price", { amount: product.priceAed })}
         {product.orderedQuantity > 0 ? (
           <span className="ms-3 text-[15px] font-normal text-faded-ink">
@@ -77,7 +77,7 @@ function MakerCard({
               return (
                 <li key={`${c.channel}-${c.value}`}>
                   <span className="font-bold">
-                    {c.label || recapT(lang, `channel.${c.channel}`)}:{" "}
+                    <bdi>{c.label || recapT(lang, `channel.${c.channel}`)}</bdi>:{" "}
                   </span>
                   {href ? (
                     <a

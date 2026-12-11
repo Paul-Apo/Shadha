@@ -20,8 +20,16 @@ export function HandoffSlip({ checkout }: { checkout: CheckoutResponse }) {
     <div className="flex size-full flex-col">
       <Masthead size="compact" />
       <div className="flex min-h-0 flex-1 gap-12 px-16 py-10">
-        <section className="flex min-w-0 flex-1 animate-rise flex-col gap-8 overflow-y-auto border-4 border-double border-ink bg-aged-paper p-10">
-          <h2 className="text-center font-headline text-h1 font-bold tracking-wide uppercase">
+        <section
+          // It scrolls when several makers are on the slip, so it must take keyboard focus.
+          tabIndex={0}
+          aria-labelledby="handoff-title"
+          className="flex min-w-0 flex-1 animate-rise flex-col gap-8 overflow-y-auto border-4 border-double border-ink bg-aged-paper p-10"
+        >
+          <h2
+            id="handoff-title"
+            className="text-center font-headline text-h1 font-bold tracking-wide uppercase"
+          >
             {t("handoff.title")}
           </h2>
           <Rule />
