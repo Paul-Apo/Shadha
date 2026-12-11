@@ -13,7 +13,7 @@ for (const lang of ["en", "ar"] as const) {
     mkdirSync(out, { recursive: true });
     await buyTwoItems(page, lang, async (screen) => {
       await page.waitForTimeout(500);
-      await page.screenshot({ path: `${out}/${lang}-${screen}.png` });
+      await page.screenshot({ path: `${out}/${lang}-${screen}.jpg`, type: "jpeg", quality: 80 });
     });
   });
 }
