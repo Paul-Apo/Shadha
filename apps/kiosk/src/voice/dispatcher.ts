@@ -35,7 +35,7 @@ export async function dispatchVoiceTool(
   sessionId: string,
   call: VoiceCall,
   signal: AbortSignal,
-  express: (emotion: Emotion) => void,
+  express: (emotion: Emotion, trigger?: "greet" | "hop" | "bow") => void,
   api = voiceApi,
 ): Promise<unknown> {
   const { store, visit } = kiosk;
@@ -111,6 +111,13 @@ export async function dispatchVoiceTool(
         state.setView({ name: "voice-maker", maker: found.data });
         express("curious");
       }
+      return { ok: true };
+    }
+    case "greet":
+    case "hop":
+    case "bow": {
+      if (!clientVoiceTools[name].safeParse(args).success) return invalid;
+      express(name === "hop" ? "excited" : "happy", name);
       return { ok: true };
     }
     case "express": {

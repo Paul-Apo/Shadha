@@ -21,6 +21,10 @@ const responseSchema = z.object({
 });
 const eventSchema = z.object({
   type: z.string(),
+  call_id: z.string().optional(),
+  name: z.string().optional(),
+  arguments: z.string().optional(),
+  item: z.unknown().optional(),
   item_id: z.string().optional(),
   delta: z.string().optional(),
   transcript: z.string().optional(),
@@ -39,6 +43,7 @@ interface ConnectionOptions {
   onStream: (stream: MediaStream | null) => void;
   /** The visitor's microphone while connected, for the level meter; null when closed. */
   onMic?: (stream: MediaStream | null) => void;
+  onHeard?: (text: string) => void;
   onTranscript: (text: string) => string | null;
   onCaption: (side: "heard" | "saying", id: string, text: string, final: boolean) => void;
   onTurn: (itemId: string) => void;
@@ -78,6 +83,30 @@ export function connectRealtime(options: ConnectionOptions) {
   let responsesWithAudio = 0;
   let toolRounds = 0;
   let handlingTools = false;
+  // Only cosmetic calls may run before response.done. Reuse their outputs there.
+  const reactions = new Map<string, Promise<unknown>>();
+  function react(raw: unknown) {
+    const parsed = callSchema.safeParse(raw);
+    if (!parsed.success) return;
+    const { call_id, name, arguments: json } = parsed.data;
+    if (
+      !["express", "greet", "hop", "bow"].includes(name) ||
+      processed.has(call_id) ||
+      reactions.has(call_id)
+    )
+      return;
+    try {
+      const args = argumentsSchema.parse(JSON.parse(json));
+      reactions.set(
+        call_id,
+        options
+          .onTool({ name, arguments: args }, abort.signal)
+          .catch(() => ({ error: "Could not react" })),
+      );
+    } catch {
+      /* Invalid arguments are reported in the normal tool loop. */
+    }
+  }
   const processed = new Set<string>();
 
   function close() {
@@ -184,7 +213,9 @@ export function connectRealtime(options: ConnectionOptions) {
         try {
           const args = argumentsSchema.safeParse(JSON.parse(call.arguments));
           if (args.success)
-            result = await options.onTool({ name: call.name, arguments: args.data }, abort.signal);
+            result = await (reactions.get(call.call_id) ??
+              options.onTool({ name: call.name, arguments: args.data }, abort.signal));
+          reactions.delete(call.call_id);
         } catch {
           result = { error: "This action could not be completed." };
         }
@@ -258,6 +289,11 @@ export function connectRealtime(options: ConnectionOptions) {
       case "response.output_audio_transcript.done": {
         if (
           event.type === "conversation.item.input_audio_transcription.completed" &&
+          event.transcript
+        )
+          options.onHeard?.(event.transcript);
+        if (
+          event.type === "conversation.item.input_audio_transcription.completed" &&
           event.item_id === pendingTranscript
         )
           answer(event.transcript ?? "");
@@ -279,6 +315,12 @@ export function connectRealtime(options: ConnectionOptions) {
       case "output_audio_buffer.cleared":
         responsesWithAudio = Math.max(0, responsesWithAudio - 1);
         if (responsesWithAudio === 0 && !handlingTools) phase("ready");
+        break;
+      case "response.function_call_arguments.done":
+        react({ ...event, type: "function_call" });
+        break;
+      case "response.output_item.done":
+        react(event.item);
         break;
       case "response.done":
         if (event.response) void handleResponse(event.response).catch(fail);

@@ -60,6 +60,7 @@ function live() {
       realtimeModel: env.OPENAI_REALTIME_MODEL,
       transcriptionModel: env.OPENAI_TRANSCRIPTION_MODEL,
       voice: env.OPENAI_TTS_VOICE,
+      personaGender: env.CAMEL_PERSONA_GENDER,
       maxSeconds: env.OPENAI_SESSION_MAX_SECONDS,
     },
   };

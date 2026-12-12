@@ -43,6 +43,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
       makers.flatMap((m) =>
         m ? [{ id: m.id, display_name: m.display_name, story: m.story }] : [],
       ),
+      config?.personaGender,
     );
   }
   async function touch(sessionId: string) {

@@ -35,6 +35,7 @@ const app = createApp({
     textModel: env.OPENAI_TEXT_MODEL,
     transcriptionModel: env.OPENAI_TRANSCRIPTION_MODEL,
     voice: env.OPENAI_TTS_VOICE,
+    personaGender: env.CAMEL_PERSONA_GENDER,
     enabled: env.VOICE_ENABLED,
     maxSeconds: env.OPENAI_SESSION_MAX_SECONDS,
     onUpstreamError: (detail) => logger.error({ openai: detail }, "OpenAI request failed"),

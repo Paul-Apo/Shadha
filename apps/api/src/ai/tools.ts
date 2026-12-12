@@ -21,7 +21,11 @@ const descriptions = {
   remove_from_basket:
     "Remove a product from this visit's basket only on the visitor's explicit request.",
   show: "Use view picks with ids for 1–3 product clippings. Or show the product grid, a product, a maker, or the basket on screen.",
-  express: "Set the camel's expression briefly.",
+  express:
+    "Call FIRST to instantly change your own visible face before speaking. Use happy for a smile, laugh for laughter, excited for a dance.",
+  greet: "Wave hello with your body after express.",
+  hop: "Hop once after express for dancing or a basket celebration.",
+  bow: "Bow once after express to thank the visitor.",
   checkout:
     "Hand off the current basket to the counter only when the visitor explicitly requests checkout.",
 };

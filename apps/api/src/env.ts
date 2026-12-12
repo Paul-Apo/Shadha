@@ -17,6 +17,7 @@ const envSchema = z.object({
   OPENAI_API_KEY: required,
   OPENAI_REALTIME_MODEL: required,
   OPENAI_TEXT_MODEL: required,
+  CAMEL_PERSONA_GENDER: z.enum(["neutral", "female"]).default("neutral"),
   OPENAI_TTS_VOICE: required,
   OPENAI_TRANSCRIPTION_MODEL: required,
   VOICE_ENABLED: z
