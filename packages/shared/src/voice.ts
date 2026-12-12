@@ -23,10 +23,16 @@ export const serverVoiceTools = {
 export const clientVoiceTools = {
   add_to_basket: z.strictObject({ id, qty: z.number().int().min(1).max(10) }),
   remove_from_basket: z.strictObject({ id }),
-  show: z.union([
-    z.strictObject({ view: z.enum(["grid", "basket"]) }),
-    z.strictObject({ view: z.enum(["product", "maker"]), id }),
-  ]),
+  // OpenAI function parameters must be one plain object, so the model sees a flat
+  // shape and the stricter per-view rules run after it.
+  show: z
+    .strictObject({ view: z.enum(["grid", "basket", "product", "maker"]), id: id.optional() })
+    .pipe(
+      z.union([
+        z.strictObject({ view: z.enum(["grid", "basket"]) }),
+        z.strictObject({ view: z.enum(["product", "maker"]), id }),
+      ]),
+    ),
   express: z.strictObject({ emotion: emotionSchema }),
   checkout: z.strictObject({}),
 };

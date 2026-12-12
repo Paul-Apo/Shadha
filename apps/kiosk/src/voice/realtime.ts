@@ -214,6 +214,7 @@ export function connectRealtime(options: ConnectionOptions) {
     const result = eventSchema.safeParse(decoded);
     if (!result.success) return;
     const event = result.data;
+    if (process.env.NODE_ENV === "development") console.debug("[realtime]", event.type);
     switch (event.type) {
       case "session.created":
         clearTimeout(deadline);

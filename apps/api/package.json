@@ -9,6 +9,7 @@
     "start": "node dist/server.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
+    "voice:smoke": "node scripts/voice-smoke.mjs",
     "test": "vitest run",
     "test:db": "vitest run --config vitest.db.config.ts"
   },
