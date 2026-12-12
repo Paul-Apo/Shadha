@@ -1,3 +1,5 @@
+import { orderNotifier } from "../notifications/orders.js";
+import { vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { adminCatalogSchema, operatorOrders, uploadResponse } from "@shada/shared";
@@ -29,7 +31,7 @@ const app = createApp({
   kioskToken,
   corsOrigins: [],
   recapBaseUrl: "https://example.test/r",
-  admin: { url, anonKey, origins: [] },
+  admin: { url, anonKey, origins: [], pushKey: "sample" },
 });
 const a = randomUUID(),
   b = randomUUID(),
@@ -281,6 +283,69 @@ it("checks actual bytes and size, resizes photos, and enforces the folder policy
   }
 });
 
+it("restricts devices and order alerts to the maker, even across concurrent sync retries", async () => {
+  const endpoint = "https://fcm.googleapis.com/fcm/send/" + randomUUID();
+  const device = { endpoint, keys: { auth: "a".repeat(22), p256dh: "b".repeat(87) } };
+  const register = (maker: string) =>
+    request(app)
+      .post("/admin/alerts/" + maker)
+      .set(auth())
+      .send(device);
+  await register(b).expect(400);
+  await register(a).expect(200);
+  await register(a).expect(200);
+  const list = (maker: string) =>
+    request(app)
+      .get("/admin/orders/" + maker)
+      .set(auth());
+  expect((await list(b).expect(200)).body.orders).toEqual([]);
+  const own = await list(a).expect(200);
+  expect(own.body.orders).toMatchObject([{ id: order, status: "pending" }]);
+  expect(own.text).not.toContain(session);
+  await edit("orders/" + b, { id: order, status: "ready" }).expect(409);
+  const push = vi.fn().mockResolvedValue({});
+  const email = vi.fn();
+  const alert = orderNotifier(
+    db,
+    {
+      VAPID_PUBLIC_KEY: "public",
+      VAPID_PRIVATE_KEY: "private",
+      VAPID_SUBJECT: "mailto:test@example.test",
+    },
+    push,
+    email,
+  );
+  expect(alert).toBeDefined();
+  const foreign = randomUUID();
+  await db
+    .from("orders")
+    .insert({
+      id: foreign,
+      maker_id: b,
+      session_id: session,
+      order_no: "T-" + foreign,
+      total_aed: 1,
+      items: [{ product_id: pb, quantity: 1, price_aed: 1 }],
+    })
+    .throwOnError();
+  try {
+    await alert?.(foreign);
+    expect(push).not.toHaveBeenCalled();
+    await Promise.all([alert?.(order), alert?.(order)]);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenCalledWith(
+      device,
+      `New order T-${order} · 1 item · AED 35. Visitor coming to your counter.`,
+      expect.anything(),
+    );
+    expect(email).not.toHaveBeenCalled();
+    await edit("orders/" + a, { id: order, status: "ready" }).expect(200);
+    await edit("orders/" + a, { id: order, status: "ready" }).expect(409);
+    await edit("orders/" + a, { id: order, status: "cancelled" }).expect(400);
+  } finally {
+    await db.from("orders").delete().eq("id", foreign);
+  }
+});
 it("restricts the order list and pending transitions to the selected kiosk", async () => {
   const decide = (id: string, status: "fulfilled" | "cancelled") =>
     request(app)

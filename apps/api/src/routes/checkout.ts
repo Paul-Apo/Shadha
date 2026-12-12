@@ -1,3 +1,4 @@
+import { queueAlert, type NotifyOrder } from "../notifications/orders.js";
 import {
   checkoutRequestSchema,
   idParamsSchema,
@@ -21,7 +22,7 @@ import { HttpError, notFound, sessionEnded } from "../http/errors.js";
  * Checkout hands the basket to the makers' counters: one order per maker,
  * each with its own order number. Payment happens at the counter.
  */
-export function checkoutRouter(db: Db, recapBaseUrl: string): Router {
+export function checkoutRouter(db: Db, recapBaseUrl: string, notify?: NotifyOrder): Router {
   const router = Router();
 
   router.post("/sessions/:id/checkout", async (req, res) => {
@@ -62,6 +63,8 @@ export function checkoutRouter(db: Db, recapBaseUrl: string): Router {
     if (result.status === "not_found") throw notFound("Session not found");
     if (result.status === "ended") throw sessionEnded();
 
+    for (const order of result.orders)
+      queueAlert(notify, order.id, () => req.log?.warn("Order alert failed"));
     // The visit is now ended, so the API counts the checkout itself.
     await recordEvent(db, {
       session_id: session.id,

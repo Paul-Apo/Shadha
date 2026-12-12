@@ -17,7 +17,7 @@ export const sessionSchema = z.object({
 });
 export type Session = z.infer<typeof sessionSchema>;
 
-export const ORDER_STATUSES = ["pending", "fulfilled", "cancelled"] as const;
+export const ORDER_STATUSES = ["pending", "ready", "fulfilled", "cancelled"] as const;
 export const orderStatusSchema = z.enum(ORDER_STATUSES);
 export type OrderStatus = z.infer<typeof orderStatusSchema>;
 

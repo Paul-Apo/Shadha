@@ -37,7 +37,7 @@ export function operatorRouter(db: Db): Router {
         .from("orders")
         .update({ status: decision.status })
         .eq("id", decision.id)
-        .eq("status", "pending")
+        .in("status", ["pending", "ready"])
         .eq("order_day", day)
         .select("id")
         .maybeSingle();

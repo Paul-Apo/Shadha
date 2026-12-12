@@ -250,7 +250,7 @@ function Dashboard({ token }: { token: string }) {
               Qty {o.items.reduce((sum, i) => sum + i.quantity, 0)} · AED {o.total_aed} · {o.status}
             </p>
           </div>
-          {o.status === "pending" && (
+          {(o.status === "pending" || o.status === "ready") && (
             <>
               <button disabled={busy} onClick={() => void load({ id: o.id, status: "fulfilled" })}>
                 Fulfil

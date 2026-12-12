@@ -1,3 +1,4 @@
+import { queueAlert, type NotifyOrder } from "../notifications/orders.js";
 import {
   langQuerySchema,
   shorten,
@@ -19,7 +20,7 @@ import {
 import { HttpError, notFound } from "../http/errors.js";
 
 const requestSchema = syncOrderSchema.extend({ kioskId: createSessionRequestSchema.shape.kioskId });
-export function orderSyncRouter(db: Db): Router {
+export function orderSyncRouter(db: Db, notify?: NotifyOrder): Router {
   const router = Router();
   router.get("/offline/catalog", async (req, res) => {
     const { lang } = langQuerySchema.parse(req.query);
@@ -94,7 +95,9 @@ export function orderSyncRouter(db: Db): Router {
       },
     });
     assertNoError("sync_order", result.error);
-    res.json({ orderId: z.uuid().parse(result.data) });
+    const orderId = z.uuid().parse(result.data);
+    queueAlert(notify, orderId, () => req.log?.warn("Order alert failed"));
+    res.json({ orderId });
   });
   return router;
 }

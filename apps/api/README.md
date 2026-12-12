@@ -17,6 +17,30 @@ From the repository root run `pnpm admin:invite <email> <makerId>` locally with 
 
 On a paired kiosk hold the upper-left corner for three seconds and enter `KIOSK_PIN`. The panel locks after 30 seconds of inactivity. The server uses the kiosk token for `POST /operator/orders`. Settings survive a visitor reset and clear on reload.
 
+## Counter orders and alerts
+
+Apply pending migrations with `pnpm exec supabase migration up --local` on a local stack. Use a separate VAPID key pair for each deployment. Generate a production pair in a private terminal and store it in the API host's secret manager.
+
+```sh
+pnpm --filter @shada/api exec web-push generate-vapid-keys --json
+```
+
+Set `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` and `VAPID_SUBJECT` (a monitored `mailto:` address) and restart the API. Only the public key goes to authenticated clients. Use HTTPS on both origins. For iPhone use iOS 16.4 or later, Share → Add to Home Screen and open the installed studio. See [WebKit's installation guidance](https://webkit.org/blog/13878/web-push-for-web-apps-on-ios-and-ipados/).
+
+1. Sign in at `/admin`, choose the stall, open **Orders** and tap **Turn on order alerts**. Grant permission. Each device subscribes separately.
+2. Put the app in the background. Check out two units at the kiosk and verify the order number, quantity and AED total. Only the selected maker's devices should receive the alert.
+3. The Orders tab refreshes every five seconds and shows today's orders in Dubai time. Open it with a tap to enable the chime. Vibration depends on device support. Mark an order **Ready**, then **Fulfilled**. Turn off alerts before sharing a device.
+
+The order list remains available without push keys. Alerts are best effort. Delivery starts after the order commits, and an atomic claim prevents duplicate sends on sync retries. The API removes subscriptions rejected with HTTP 404 or 410. A missed delivery is visible in the live list.
+
+For optional email set `RESEND_API_KEY` and a verified sender in `RESEND_FROM` (defaults to the Resend test sender). This sends each linked maker user's confirmed account a separate [Resend email](https://resend.com/docs/api-reference/emails/send-email) with the same order summary. Leave the key unset to skip email.
+
+## Voice and recap
+
+`CAMEL_PERSONA_GENDER` accepts `neutral` (default) or `female`. Set `OPENAI_TTS_VOICE` to a [Realtime voice](https://developers.openai.com/api/docs/guides/realtime-conversations). The [speech previews](https://developers.openai.com/api/docs/guides/text-to-speech) include three extra choices, fable, nova and onyx, which are unavailable in Realtime.
+
+The profile editor lets a maker opt in to showing a photo on visitor recaps. The recap can download a vCard or follow an Instagram link when consent permits it. Both actions check current consent and require a valid recap for that maker. A saved download cannot be revoked remotely.
+
 ## Endpoints
 
 | Method | Path                         | Auth   | Description                                                                                                        |

@@ -25,6 +25,11 @@ const envSchema = z.object({
     .default("false")
     .transform((value) => value === "true"),
   OPENAI_SESSION_MAX_SECONDS: z.coerce.number().int().min(1).max(300).default(300),
+  VAPID_PUBLIC_KEY: required.optional(),
+  VAPID_PRIVATE_KEY: required.optional(),
+  VAPID_SUBJECT: required.optional(),
+  RESEND_API_KEY: required.optional(),
+  RESEND_FROM: required.optional(),
   KIOSK_TOKEN: required.min(32, "must be at least 32 characters"),
   PUBLIC_RECAP_BASE_URL: z
     .url({ error: "must be a URL" })
