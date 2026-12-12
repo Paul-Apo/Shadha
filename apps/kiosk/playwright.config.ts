@@ -58,6 +58,10 @@ export default defineConfig({
       env: {
         PORT: String(API_PORT),
         LOG_LEVEL: "warn",
+        // Tests never use OpenAI: they must not spend credit or depend on a live model.
+        // A dummy key makes text chat fail fast, so the kiosk takes its offline fallbacks.
+        VOICE_ENABLED: "false",
+        OPENAI_API_KEY: "e2e-no-openai",
         // QR codes and recap links point at this test kiosk.
         PUBLIC_RECAP_BASE_URL: `http://localhost:${KIOSK_PORT}/r`,
       },

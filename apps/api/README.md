@@ -109,4 +109,11 @@ Set the dedicated OpenAI project's approved monthly spend limit in **Limits** an
 
 Usage logs contain the visit ID, channel, secret-mint count or token counts. Shada keeps audio and captions out of server logs and storage. Text requests use `store: false`. Check the project's OpenAI data controls before enabling public voice. [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data)
 
+### Checking voice
+
+- `GET /realtime/health` (kiosk token) checks the key, each model and the session settings against OpenAI, and says how to fix anything that fails. It never returns the key.
+- `pnpm voice:smoke` from the root mints a session with the real settings and tools, then asks one text question over the Realtime API. It costs a fraction of a cent.
+- On the kiosk, `/lab/voice` (development, or a paired screen) runs every step live: secure page, proxy and pairing, API settings, text chat, microphone, session, WebRTC call, audio and Realtime events.
+- When OpenAI refuses a request, the API logs `OpenAI request failed` with the status, error code and rejected field, never the message.
+
 Run `pnpm eval:smoke` from the root for 12 endpoint checks with mocked OpenAI and SAMPLE data. To run the four-case live subset, start a local API on the approved SAMPLE database and run `EVAL_API_URL=http://localhost:4001 pnpm eval:smoke --live`. The live command loads credentials from the API environment and checks the catalog before sending questions.
