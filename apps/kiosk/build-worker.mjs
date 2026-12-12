@@ -17,7 +17,7 @@ const entries = [
 ];
 await build({
   entryPoints: ["src/offline/worker.js"],
-  outfile: "public/sw.js",
+  outfile: dist === ".next-e2e" ? "public/sw-e2e.js" : "public/sw.js",
   bundle: true,
   minify: true,
   define: { "self.__SW_MANIFEST": JSON.stringify(entries) },

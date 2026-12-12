@@ -8,7 +8,9 @@ const interval = 15 * 60_000;
 
 export function startOffline(store: KioskStore) {
   if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
-    void navigator.serviceWorker.register("/sw.js").catch(() => undefined);
+    void navigator.serviceWorker
+      .register(process.env.NEXT_PUBLIC_E2E_WORKER === "1" ? "/sw-e2e.js" : "/sw.js")
+      .catch(() => undefined);
   }
   let stopped = false,
     refreshing = false,

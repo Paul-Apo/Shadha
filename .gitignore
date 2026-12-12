@@ -41,4 +41,5 @@ next-env.d.ts
 
 # Generated service worker and bundled illustration
 apps/kiosk/public/sw.js
+apps/kiosk/public/sw-e2e.js
 apps/kiosk/public/camel/camel-layered.svg

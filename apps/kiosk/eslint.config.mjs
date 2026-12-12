@@ -9,6 +9,7 @@ export default defineConfig([
     ".next/**",
     ".next-e2e/**",
     "public/sw.js",
+    "public/sw-e2e.js",
     "out/**",
     "build/**",
     "playwright-report/**",
