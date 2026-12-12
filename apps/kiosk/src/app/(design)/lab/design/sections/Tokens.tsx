@@ -3,9 +3,7 @@ import {
   COLOR_ROLES,
   CONTRAST_PAIRS,
   MOTION,
-  PALETTE_IDS,
-  PALETTE_NAMES,
-  PALETTES,
+  PALETTE,
   RADII,
   SPACE_STEPS,
   GRID,
@@ -16,25 +14,39 @@ import {
 
 function Swatches() {
   return (
-    <div className="grid grid-cols-2 gap-8">
-      {PALETTE_IDS.map((id) => (
-        <div key={id} className="flex flex-col gap-3">
-          <p className="type-h3 text-ink">{PALETTE_NAMES[id]}</p>
-          <div className="grid grid-cols-4 gap-2">
-            {COLOR_ROLES.map((role) => (
-              <div key={role} className="flex flex-col gap-1">
-                <span
-                  className="h-10 hairline border-line"
-                  style={{ backgroundColor: PALETTES[id][role] }}
-                />
-                <span className="type-body-strong text-ink">{role}</span>
-                <span className="type-caption text-ink-muted">{PALETTES[id][role]}</span>
-              </div>
-            ))}
+    <div className="flex flex-col gap-3">
+      <p className="type-h3 text-ink">Ivory</p>
+      <div className="grid grid-cols-6 gap-2">
+        {COLOR_ROLES.map((role) => (
+          <div key={role} className="flex flex-col gap-1">
+            <span
+              className="h-10 hairline border-line"
+              style={{ backgroundColor: PALETTE[role] }}
+            />
+            <span className="type-body-strong text-ink">{role}</span>
+            <span className="type-caption text-ink-muted">{PALETTE[role]}</span>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
+  );
+}
+
+function Ratio({
+  text,
+  on,
+  use,
+}: {
+  text: string;
+  on: string;
+  use: (typeof CONTRAST_PAIRS)[number]["use"];
+}) {
+  const ratio = contrastRatio(text, on);
+  const pass = ratio >= AA_MINIMUM[use];
+  return (
+    <td className={cx("px-2 py-1.5 type-body-strong", pass ? "text-ink" : "text-alert")}>
+      {ratio.toFixed(2)}:1 {use === "decorative" ? "· line only" : pass ? "· AA" : "· fails"}
+    </td>
   );
 }
 
@@ -43,7 +55,7 @@ function ContrastTable() {
     <table className="w-full border-collapse">
       <thead>
         <tr className="hairline-b border-gold">
-          {["Text / control", "On", "Used for", "Needs", "Ivory", "Dune"].map((head) => (
+          {["Text / control", "On", "Used for", "Needs", "Ratio"].map((head) => (
             <th key={head} className="px-2 py-1.5 text-start type-label text-ink-muted">
               {head}
             </th>
@@ -59,19 +71,7 @@ function ContrastTable() {
             <td className="px-2 py-1.5 type-caption text-ink-muted">
               {pair.use === "decorative" ? "decorative" : `${AA_MINIMUM[pair.use]}:1 (${pair.use})`}
             </td>
-            {PALETTE_IDS.map((id) => {
-              const ratio = contrastRatio(PALETTES[id][pair.text], PALETTES[id][pair.on]);
-              const pass = ratio >= AA_MINIMUM[pair.use];
-              return (
-                <td
-                  key={id}
-                  className={cx("px-2 py-1.5 type-body-strong", pass ? "text-ink" : "text-alert")}
-                >
-                  {ratio.toFixed(2)}:1{" "}
-                  {pair.use === "decorative" ? "· line only" : pass ? "· AA" : "· fails"}
-                </td>
-              );
-            })}
+            <Ratio text={PALETTE[pair.text]} on={PALETTE[pair.on]} use={pair.use} />
           </tr>
         ))}
       </tbody>

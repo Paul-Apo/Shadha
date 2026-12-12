@@ -1,55 +1,41 @@
-import { COLOR_ROLES, PALETTE_IDS, PALETTES } from "./tokens/palette.js";
+import { COLOR_ROLES, PALETTE } from "./tokens/palette.js";
 import { GRID, HAIRLINE, MOTION, RADII, SHADOWS, Z } from "./tokens/scale.js";
 import {
-  PAIRING_IDS,
-  PAIRINGS,
+  TYPEFACES,
   PRESETS,
   STYLE_SPECS,
   TYPE_SCALE,
   TYPE_STYLES,
-  type Pairing,
   type TypeStyle,
 } from "./tokens/type.js";
 
 const block = (selector: string, lines: string[]) =>
   `${selector} {\n${lines.map((line) => `  ${line}`).join("\n")}\n}`;
 
-function paletteBlocks(): string[] {
-  return PALETTE_IDS.map((id, index) =>
-    block(
-      index === 0 ? `:root,\n[data-palette="${id}"]` : `[data-palette="${id}"]`,
-      COLOR_ROLES.map((role) => `--ui-${role}: ${PALETTES[id][role].toLowerCase()};`),
-    ),
+function paletteBlock(): string {
+  return block(
+    ":root",
+    COLOR_ROLES.map((role) => `--ui-${role}: ${PALETTE[role].toLowerCase()};`),
   );
 }
 
-function stack(primary: string, secondary: string, generic: string) {
-  return `var(${primary}), var(${secondary}), ${generic}`;
+function stack(primary: string, secondary: string) {
+  return `var(${primary}), var(${secondary}), serif`;
 }
 
-function pairingLines(pairing: Pairing): string[] {
-  const textGeneric = pairing.id === "b" ? "sans-serif" : "serif";
-  return [
-    `--ui-latin-display: ${stack(pairing.latinDisplay.variable, pairing.arabicDisplay.variable, "serif")};`,
-    `--ui-latin-text: ${stack(pairing.latinText.variable, pairing.arabicText.variable, textGeneric)};`,
-    `--ui-arabic-display: ${stack(pairing.arabicDisplay.variable, pairing.latinDisplay.variable, "serif")};`,
-    `--ui-arabic-text: ${stack(pairing.arabicText.variable, pairing.latinText.variable, textGeneric)};`,
-    `--ui-display-weight: ${pairing.displayWeight};`,
-    `--ui-display-variation: ${pairing.displayOpticalSize === "auto" ? "normal" : `"opsz" ${pairing.displayOpticalSize}`};`,
-    `--ui-ar-display-scale: ${pairing.arabicDisplayScale};`,
-    `--ui-ar-text-scale: ${pairing.arabicTextScale};`,
-    `--ui-ar-display-leading: ${pairing.arabicDisplayLeading};`,
-    `--ui-ar-text-leading: ${pairing.arabicTextLeading};`,
-  ];
-}
-
-function pairingBlocks(): string[] {
-  return PAIRING_IDS.map((id, index) =>
-    block(
-      index === 0 ? `:root,\n[data-pairing="${id}"]` : `[data-pairing="${id}"]`,
-      pairingLines(PAIRINGS[id]),
-    ),
-  );
+function typefaceBlock(): string {
+  const t = TYPEFACES;
+  return block(":root", [
+    `--ui-latin-display: ${stack(t.latinDisplay.variable, t.arabicDisplay.variable)};`,
+    `--ui-latin-text: ${stack(t.latinText.variable, t.arabicText.variable)};`,
+    `--ui-arabic-display: ${stack(t.arabicDisplay.variable, t.latinDisplay.variable)};`,
+    `--ui-arabic-text: ${stack(t.arabicText.variable, t.latinText.variable)};`,
+    `--ui-display-weight: ${t.displayWeight};`,
+    `--ui-ar-display-scale: ${t.arabicDisplayScale};`,
+    `--ui-ar-text-scale: ${t.arabicTextScale};`,
+    `--ui-ar-display-leading: ${t.arabicDisplayLeading};`,
+    `--ui-ar-text-leading: ${t.arabicTextLeading};`,
+  ]);
 }
 
 function presetBlocks(): string[] {
@@ -76,7 +62,6 @@ function typeUtility(style: TypeStyle): string {
     `letter-spacing: ${spec.tracking}em;`,
     `text-transform: ${spec.uppercase ? "uppercase" : "none"};`,
     `font-variant-numeric: ${spec.figures ? "lining-nums tabular-nums" : "normal"};`,
-    `font-variation-settings: ${role === "display" ? "var(--ui-display-variation)" : "normal"};`,
   ];
   const arabic = [
     `font-family: var(--ui-arabic-${role});`,
@@ -198,8 +183,8 @@ export function themeCss(): string {
       "/* Generated from packages/ui/src/tokens by `pnpm --filter @shada/ui gen:css`. Do not edit by hand. */",
       themeBlock(),
       scaleBlock(),
-      ...paletteBlocks(),
-      ...pairingBlocks(),
+      paletteBlock(),
+      typefaceBlock(),
       ...presetBlocks(),
       ...TYPE_STYLES.map(typeUtility),
       helperUtilities(),

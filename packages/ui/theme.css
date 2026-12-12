@@ -85,8 +85,7 @@
   --ui-z-toast: 60;
 }
 
-:root,
-[data-palette="ivory"] {
+:root {
   --ui-canvas: #e9dfc9;
   --ui-surface: #f3ecdd;
   --ui-sunken: #ded2b7;
@@ -100,45 +99,16 @@
   --ui-alert: #8a2e22;
 }
 
-[data-palette="dune"] {
-  --ui-canvas: #f4e4bc;
-  --ui-surface: #faf1d9;
-  --ui-sunken: #e9d5a3;
-  --ui-ink: #3c2415;
-  --ui-ink-muted: #5c4231;
-  --ui-line: #d6bc85;
-  --ui-gold: #d4af37;
-  --ui-bronze: #9b5b3e;
-  --ui-bronze-ink: #7a4430;
-  --ui-on-bronze: #fbf6ec;
-  --ui-alert: #8a2e22;
-}
-
-:root,
-[data-pairing="a"] {
-  --ui-latin-display: var(--font-a-latin-display), var(--font-a-arabic-display), serif;
-  --ui-latin-text: var(--font-a-latin-text), var(--font-a-arabic-text), serif;
-  --ui-arabic-display: var(--font-a-arabic-display), var(--font-a-latin-display), serif;
-  --ui-arabic-text: var(--font-a-arabic-text), var(--font-a-latin-text), serif;
+:root {
+  --ui-latin-display: var(--font-latin-display), var(--font-arabic-display), serif;
+  --ui-latin-text: var(--font-latin-text), var(--font-arabic-text), serif;
+  --ui-arabic-display: var(--font-arabic-display), var(--font-latin-display), serif;
+  --ui-arabic-text: var(--font-arabic-text), var(--font-latin-text), serif;
   --ui-display-weight: 500;
-  --ui-display-variation: normal;
   --ui-ar-display-scale: 0.94;
   --ui-ar-text-scale: 1.02;
   --ui-ar-display-leading: 0.3;
   --ui-ar-text-leading: 0.25;
-}
-
-[data-pairing="b"] {
-  --ui-latin-display: var(--font-b-latin-display), var(--font-b-arabic-display), serif;
-  --ui-latin-text: var(--font-b-latin-text), var(--font-b-arabic-text), sans-serif;
-  --ui-arabic-display: var(--font-b-arabic-display), var(--font-b-latin-display), serif;
-  --ui-arabic-text: var(--font-b-arabic-text), var(--font-b-latin-text), sans-serif;
-  --ui-display-weight: 500;
-  --ui-display-variation: "opsz" 12;
-  --ui-ar-display-scale: 0.9;
-  --ui-ar-text-scale: 0.96;
-  --ui-ar-display-leading: 0.25;
-  --ui-ar-text-leading: 0.2;
 }
 
 :root,
@@ -213,7 +183,6 @@
   letter-spacing: -0.01em;
   text-transform: none;
   font-variant-numeric: normal;
-  font-variation-settings: var(--ui-display-variation);
   &:lang(ar) {
     font-family: var(--ui-arabic-display);
     font-size: calc(var(--ui-display-size) * var(--ui-ar-display-scale));
@@ -230,7 +199,6 @@
   letter-spacing: -0.005em;
   text-transform: none;
   font-variant-numeric: normal;
-  font-variation-settings: var(--ui-display-variation);
   &:lang(ar) {
     font-family: var(--ui-arabic-display);
     font-size: calc(var(--ui-h1-size) * var(--ui-ar-display-scale));
@@ -247,7 +215,6 @@
   letter-spacing: 0em;
   text-transform: none;
   font-variant-numeric: normal;
-  font-variation-settings: var(--ui-display-variation);
   &:lang(ar) {
     font-family: var(--ui-arabic-display);
     font-size: calc(var(--ui-h2-size) * var(--ui-ar-display-scale));
@@ -264,7 +231,6 @@
   letter-spacing: 0em;
   text-transform: none;
   font-variant-numeric: normal;
-  font-variation-settings: var(--ui-display-variation);
   &:lang(ar) {
     font-family: var(--ui-arabic-display);
     font-size: calc(var(--ui-h3-size) * var(--ui-ar-display-scale));
@@ -281,7 +247,6 @@
   letter-spacing: 0em;
   text-transform: none;
   font-variant-numeric: normal;
-  font-variation-settings: normal;
   &:lang(ar) {
     font-family: var(--ui-arabic-text);
     font-size: calc(var(--ui-body-size) * var(--ui-ar-text-scale));
@@ -298,7 +263,6 @@
   letter-spacing: 0em;
   text-transform: none;
   font-variant-numeric: normal;
-  font-variation-settings: normal;
   &:lang(ar) {
     font-family: var(--ui-arabic-text);
     font-size: calc(var(--ui-body-strong-size) * var(--ui-ar-text-scale));
@@ -315,7 +279,6 @@
   letter-spacing: 0.005em;
   text-transform: none;
   font-variant-numeric: normal;
-  font-variation-settings: normal;
   &:lang(ar) {
     font-family: var(--ui-arabic-text);
     font-size: calc(var(--ui-caption-size) * var(--ui-ar-text-scale));
@@ -332,7 +295,6 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
   font-variant-numeric: normal;
-  font-variation-settings: normal;
   &:lang(ar) {
     font-family: var(--ui-arabic-text);
     font-size: calc(var(--ui-label-size) * var(--ui-ar-text-scale));
@@ -349,7 +311,6 @@
   letter-spacing: 0.01em;
   text-transform: none;
   font-variant-numeric: lining-nums tabular-nums;
-  font-variation-settings: var(--ui-display-variation);
   &:lang(ar) {
     font-family: var(--ui-arabic-display);
     font-size: calc(var(--ui-price-size) * var(--ui-ar-display-scale));

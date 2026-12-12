@@ -1,6 +1,5 @@
 /**
- * Colour tokens. Two palettes share one set of roles, so components never name a colour,
- * only a role. Gold is for hairlines and ornaments only, never for text.
+ * Colour tokens. Components never name a colour, only a role. Gold is for hairlines and ornaments only, never for text.
  */
 export const COLOR_ROLES = [
   "canvas",
@@ -19,39 +18,20 @@ export const COLOR_ROLES = [
 export type ColorRole = (typeof COLOR_ROLES)[number];
 export type Palette = Record<ColorRole, string>;
 
-export const PALETTE_IDS = ["ivory", "dune"] as const;
-export type PaletteId = (typeof PALETTE_IDS)[number];
-
-const shared = {
+/** Ivory: unbleached sand with near-black ink. */
+export const PALETTE: Palette = {
+  canvas: "#E9DFC9",
+  surface: "#F3ECDD",
+  sunken: "#DED2B7",
+  ink: "#1F1C1A",
+  "ink-muted": "#4E463E",
+  line: "#C9BA98",
   gold: "#D4AF37",
   bronze: "#9B5B3E",
   "bronze-ink": "#7A4430",
   "on-bronze": "#FBF6EC",
   alert: "#8A2E22",
-} as const;
-
-export const PALETTES: Record<PaletteId, Palette> = {
-  ivory: {
-    canvas: "#E9DFC9",
-    surface: "#F3ECDD",
-    sunken: "#DED2B7",
-    ink: "#1F1C1A",
-    "ink-muted": "#4E463E",
-    line: "#C9BA98",
-    ...shared,
-  },
-  dune: {
-    canvas: "#F4E4BC",
-    surface: "#FAF1D9",
-    sunken: "#E9D5A3",
-    ink: "#3C2415",
-    "ink-muted": "#5C4231",
-    line: "#D6BC85",
-    ...shared,
-  },
 };
-
-export const PALETTE_NAMES: Record<PaletteId, string> = { ivory: "Ivory", dune: "Dune" };
 
 /** Every pair of text (or control) colour on background that the components use. */
 export const CONTRAST_PAIRS: readonly {
