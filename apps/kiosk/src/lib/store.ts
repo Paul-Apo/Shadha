@@ -5,6 +5,7 @@ import {
   type MakerProfile,
   type ProductSummary,
 } from "@shada/shared";
+import { LANGUAGE_LOCK, type LanguageSource } from "./language-choice";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { NO_FILTERS, type CatalogFilters, type SuggestionId } from "./catalog-filters";
 import { DEFAULT_LOCALE, type Locale } from "./locale";
@@ -36,6 +37,8 @@ export interface BasketLine {
 
 export interface KioskState {
   language: Locale;
+  /** Who set the language last in this visit; a visitor's tap stops auto-switching. */
+  languageSource: LanguageSource | null;
   sessionId: string | null;
   basket: BasketLine[];
   view: View;
@@ -50,7 +53,7 @@ export interface KioskState {
   /** True once the proxy says this screen isn't paired. */
   unpaired: boolean;
 
-  setLanguage(language: Locale): void;
+  setLanguage(language: Locale, source?: LanguageSource): void;
   setSessionId(sessionId: string | null): void;
   setView(view: View): void;
   setFilters(filters: CatalogFilters): void;
@@ -79,7 +82,8 @@ export type KioskStore = StoreApi<KioskState>;
  */
 export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
   const freshVisit = () => ({
-    language: DEFAULT_LOCALE,
+    language: LANGUAGE_LOCK ?? DEFAULT_LOCALE,
+    languageSource: null,
     sessionId: null,
     basket: [],
     view: { name: "attract" } as View,
@@ -90,12 +94,12 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
 
   return createStore<KioskState>()((set) => ({
     ...freshVisit(),
-    language: init.language ?? DEFAULT_LOCALE,
+    language: LANGUAGE_LOCK ?? init.language ?? DEFAULT_LOCALE,
     catalog: {},
     online: true,
     unpaired: false,
 
-    setLanguage: (language) => set({ language }),
+    setLanguage: (language, source = "manual") => set({ language, languageSource: source }),
     setSessionId: (sessionId) => set({ sessionId }),
     setView: (view) => set({ view }),
     setFilters: (filters) => set({ filters }),

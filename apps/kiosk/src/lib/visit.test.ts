@@ -203,3 +203,35 @@ describe("visit controller", () => {
     expect(store.getState().view.name).toBe("conversation");
   });
 });
+
+describe("language switching", () => {
+  async function visiting() {
+    const store = createKioskStore({ language: "en" });
+    const api = fakeApi();
+    const visit = createVisitController(store, api);
+    await visit.start();
+    return { store, api, visit };
+  }
+
+  it("switches to Arabic when detected and tells the API", async () => {
+    const { store, api, visit } = await visiting();
+    await visit.switchLanguage("ar", "auto");
+    expect(store.getState()).toMatchObject({ language: "ar", languageSource: "auto" });
+    expect(api.updateSession).toHaveBeenCalledWith(S1, "ar");
+  });
+
+  it("keeps the visitor's own choice over detection", async () => {
+    const { store, api, visit } = await visiting();
+    await visit.switchLanguage("en", "manual");
+    await visit.switchLanguage("ar", "auto");
+    expect(store.getState().language).toBe("en");
+    expect(api.updateSession).not.toHaveBeenCalled();
+  });
+
+  it("forgets the visitor's choice when the visit ends", async () => {
+    const { store, visit } = await visiting();
+    await visit.switchLanguage("ar", "manual");
+    visit.end();
+    expect(store.getState().languageSource).toBeNull();
+  });
+});

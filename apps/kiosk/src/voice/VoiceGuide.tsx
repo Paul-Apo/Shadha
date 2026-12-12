@@ -1,5 +1,6 @@
 "use client";
 
+import { detectArabic } from "@/lib/language-choice";
 import type { Emotion, VoiceMode } from "@shada/shared";
 import {
   createContext,
@@ -98,7 +99,9 @@ export function VoiceGuide({
         setMode("push_to_talk");
         setNotice(null);
         publish([]);
-      } else if (current.language !== previous.language) {
+      } else if (current.language !== previous.language && current.languageSource !== "auto") {
+        // A switch we detected from speech keeps the call going: the model already answers
+        // in the language it hears, and the next session starts in the new language.
         work.current?.abort();
         closeConnection();
         setStatus("off");
@@ -120,6 +123,9 @@ export function VoiceGuide({
         side === "heard"
           ? list.findIndex((turn) => turn.id === id)
           : list.findIndex((turn) => turn.outputId === id);
+      if (side === "heard" && final && detectArabic(text)) {
+        void visit.switchLanguage("ar", "auto");
+      }
       if (side === "heard" && at === -1) {
         publish([...list, { id, heard: clip(text), saying: "" }]);
         return;
@@ -138,7 +144,7 @@ export function VoiceGuide({
         ),
       );
     },
-    [publish],
+    [publish, visit],
   );
 
   const start = useCallback(async () => {
@@ -268,6 +274,7 @@ export function VoiceGuide({
   async function sendText(raw: string) {
     const text = clip(raw.trim());
     if (!text || work.current) return false;
+    if (detectArabic(text)) await visit.switchLanguage("ar", "auto");
     closeConnection();
     setStatus("text");
     setPhase("thinking");

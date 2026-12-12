@@ -15,6 +15,7 @@ import type { Db } from "../db/client.js";
 import { listApprovedProducts, writeToActiveSession } from "../db/repositories/index.js";
 import { HttpError, notFound, sessionEnded } from "../http/errors.js";
 import { checkVoiceHealth, type VoiceHealth } from "./health.js";
+import { transcriptionSettings } from "./transcription.js";
 
 const secretSchema = z.object({
   value: z.string().min(1),
@@ -59,7 +60,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
           max_output_tokens: 600,
           audio: {
             input: {
-              transcription: { model: config.transcriptionModel },
+              transcription: transcriptionSettings(language, config.transcriptionModel),
               noise_reduction: { type: "near_field" },
               turn_detection:
                 mode === "quiet"
