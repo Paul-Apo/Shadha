@@ -1,3 +1,6 @@
+import { operatorRouter } from "./routes/operator.js";
+import { adminRouter, type AdminConfig } from "./admin/router.js";
+import { orderSyncRouter } from "./routes/order-sync.js";
 import cors from "cors";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
@@ -45,6 +48,7 @@ export interface AppOptions {
   /** Request logger. Leave out in tests. */
   logger?: Logger;
   voice?: VoiceConfig;
+  admin?: AdminConfig;
 }
 
 function perMinute(limit: number) {
@@ -62,6 +66,7 @@ export function createApp({
   publicRateLimitPerMinute = PUBLIC_RATE_LIMIT_PER_MINUTE,
   logger,
   voice,
+  admin,
 }: AppOptions): express.Express {
   const app = express();
 
@@ -90,6 +95,20 @@ export function createApp({
     );
   }
   app.use(helmet());
+  if (admin) {
+    app.use(
+      "/admin",
+      cors({
+        origin: [...admin.origins],
+        methods: ["GET", "POST", "PATCH"],
+        allowedHeaders: ["authorization", "content-type"],
+      }),
+      perMinute(90),
+      express.json({ limit: JSON_BODY_LIMIT }),
+      adminRouter(admin),
+      notFoundHandler,
+    );
+  }
   app.use(
     cors({
       origin(origin, callback) {
@@ -128,6 +147,8 @@ export function createApp({
   kiosk.use(requireKioskToken(kioskToken));
   kiosk.use(catalogRouter(db));
   kiosk.use(makersRouter(db));
+  kiosk.use(orderSyncRouter(db));
+  kiosk.use(operatorRouter(db));
   kiosk.use(sessionsRouter(db));
   kiosk.use(checkoutRouter(db, recapBaseUrl));
   kiosk.use(eventsRouter(db));

@@ -17,6 +17,7 @@ import {
   type RecordEventRequest,
   type SessionResponse,
 } from "@shada/shared";
+import { cachedRead } from "@/offline/storage";
 import { z } from "zod";
 
 /**
@@ -49,6 +50,15 @@ export function createApi(options: { base?: string; fetch?: typeof fetch; hooks?
     schema: z.ZodType<T>,
     init: { method?: "GET" | "POST" | "PATCH"; body?: unknown } = {},
   ): Promise<ApiResult<T>> {
+    async function fallback(): Promise<ApiResult<T>> {
+      hooks.onReachability?.(false);
+      if (!init.method && typeof indexedDB !== "undefined") {
+        const parsed = schema.safeParse(await cachedRead(path).catch(() => undefined));
+        if (parsed.success) return { ok: true, data: parsed.data };
+      }
+      return { ok: false, error: { kind: "offline" } };
+    }
+    if (!options.fetch && typeof navigator !== "undefined" && !navigator.onLine) return fallback();
     let response: Response;
     try {
       response = await doFetch(`${base}${path}`, {
@@ -61,13 +71,11 @@ export function createApi(options: { base?: string; fetch?: typeof fetch; hooks?
         cache: "no-store",
       });
     } catch {
-      hooks.onReachability?.(false);
-      return { ok: false, error: { kind: "offline" } };
+      return fallback();
     }
 
     if (UNREACHABLE.has(response.status)) {
-      hooks.onReachability?.(false);
-      return { ok: false, error: { kind: "offline" } };
+      return fallback();
     }
     hooks.onReachability?.(true);
 

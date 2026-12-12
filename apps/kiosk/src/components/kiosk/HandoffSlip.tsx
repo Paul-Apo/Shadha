@@ -1,5 +1,6 @@
 "use client";
 
+import type { LocalSlip } from "@/offline/checkout";
 import type { CheckoutResponse } from "@shada/shared";
 import { Button, Masthead, Price, Rule, SaduBorder } from "@/components/ui";
 import { useT } from "@/i18n/use-t";
@@ -11,7 +12,7 @@ import { RecapQr } from "./RecapQr";
  * The order slip after checkout, styled as a newspaper notice. Everything on it
  * (order numbers, names, prices, totals) is what the server returned.
  */
-export function HandoffSlip({ checkout }: { checkout: CheckoutResponse }) {
+export function HandoffSlip({ checkout }: { checkout: CheckoutResponse | LocalSlip }) {
   const { visit } = useKiosk();
   const t = useT();
   const several = checkout.orders.length > 1;
@@ -71,8 +72,20 @@ export function HandoffSlip({ checkout }: { checkout: CheckoutResponse }) {
           ) : null}
         </section>
 
-        <aside className="flex w-[480px] shrink-0 flex-col items-center justify-center gap-10">
-          <RecapQr url={checkout.recapUrl} />
+        <aside className="flex w-[480px] shrink-0 flex-col items-center justify-safe-center gap-10 overflow-y-auto">
+          {checkout.recapUrl !== null ? (
+            <RecapQr url={checkout.recapUrl} />
+          ) : (
+            checkout.orders.map(({ maker }) => {
+              const url = checkout.links[maker.id];
+              return url ? (
+                <div key={maker.id} className="text-center text-lead">
+                  {maker.displayName}
+                  <RecapQr url={url} size={several ? 260 : 360} />
+                </div>
+              ) : null;
+            })
+          )}
           <Button className="min-h-24 w-full text-h3" onClick={() => visit.end()}>
             {t("handoff.done")}
           </Button>

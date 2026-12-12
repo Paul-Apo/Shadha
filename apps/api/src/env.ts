@@ -12,6 +12,7 @@ const envSchema = z.object({
       .filter(Boolean),
   ),
   SUPABASE_URL: z.url({ error: "must be a URL" }),
+  SUPABASE_ANON_KEY: required,
   SUPABASE_SERVICE_ROLE_KEY: required,
   OPENAI_API_KEY: required,
   OPENAI_REALTIME_MODEL: required,
