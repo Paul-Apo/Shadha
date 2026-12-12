@@ -36,6 +36,7 @@ const app = createApp({
     voice: env.OPENAI_TTS_VOICE,
     enabled: env.VOICE_ENABLED,
     maxSeconds: env.OPENAI_SESSION_MAX_SECONDS,
+    onUpstreamError: (detail) => logger.error({ openai: detail }, "OpenAI request failed"),
   },
 });
 
