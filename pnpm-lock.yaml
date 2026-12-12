@@ -346,6 +346,9 @@ importers:
 
   packages/camel:
     dependencies:
+      '@rive-app/react-canvas':
+        specifier: 4.41.0
+        version: 4.41.0(react@19.3.1)
       '@shada/shared':
         specifier: workspace:*
         version: link:../shared
@@ -1051,6 +1054,14 @@ packages:
     resolution: {integrity: sha512-YCNiTHPXCL7V3SOXfjAW27WcmwhqtInvsSbz8by1nRKZ7n6/GGgZfXtEx2ALLs+yUpiMptPFCT9V4HskTVw8Tg==}
     engines: {node: '>=20'}
     hasBin: true
+
+  '@rive-app/canvas@2.54.0':
+    resolution: {integrity: sha512-W1ZwZ7qj2r/aDBIt4ekXhmLL9vyRmj9D7UU29w5NcL0WlROSjxmm4qsZQzucRUqD1cPp6PRAwaO4dL2j8eQaiw==}
+
+  '@rive-app/react-canvas@4.41.0':
+    resolution: {integrity: sha512-djqBM8WV2NRD2GDxVb4l9eVNw+s88vD8FIuvH1f5Ro7qFvtWyw0sgibnIo8tBwMJTZS9a0A5QwQVQ4+YoVHJWg==}
+    peerDependencies:
+      react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     resolution: {integrity: sha512-XvouOmCwiV6erLhn4u3gtzT3RE/tXmtG+0HS4r7t1sbUmSLzK4ZUsi8/dexfb/jGEgmjdh+9vWjsOz6pjpHw0Q==}
@@ -4242,6 +4253,13 @@ snapshots:
   '@playwright/test@1.65.2':
     dependencies:
       playwright: 1.65.2
+
+  '@rive-app/canvas@2.54.0': {}
+
+  '@rive-app/react-canvas@4.41.0(react@19.3.1)':
+    dependencies:
+      '@rive-app/canvas': 2.54.0
+      react: 19.3.1
 
   '@rolldown/binding-android-arm-eabi@1.4.0':
     optional: true

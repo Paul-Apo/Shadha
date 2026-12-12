@@ -1,4 +1,7 @@
-export { Camel } from "./Camel.js";
+export { Camel, RiveCamelEngine } from "./Camel.js";
+export { MotionCamel } from "./motion/MotionCamel.js";
+export type { RiveCamelStatus } from "./rive/RiveCamel.js";
+export { RIVE_ASSETS } from "./rive/assets.js";
 export type { CamelHandle, CamelProps } from "./camel-props.js";
 export { CamelArt, type CamelArtProps } from "./CamelArt.js";
 export { CAMEL_PARTS, CAMEL_VIEWBOX, PART_PIVOTS, TASSEL_PARTS, type CamelPart } from "./parts.js";

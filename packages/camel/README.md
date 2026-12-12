@@ -22,7 +22,7 @@ camel.current?.hop();
 
 The ref has `greet()` (head bob and lip wiggle), `hop()` (a small jump with squash and stretch) and `bow()` (a slow goodbye bow). Triggers asked for while one plays are queued.
 
-Every engine keeps this API. `NEXT_PUBLIC_CAMEL_ENGINE` picks one: `motion` (the default) animates the SVG below in code with Motion; `rive` is reserved for the Rive camel and falls back to `motion` until it exists.
+Every engine keeps this API. `NEXT_PUBLIC_CAMEL_ENGINE` picks one: `motion` (the default) animates the SVG below in code with Motion; `rive` plays the same camel from a Rive file (see [The Rive camel](#the-rive-camel)) and shows the Motion camel whenever the Rive one can't load.
 
 ### How it moves
 
@@ -54,4 +54,27 @@ Pass `idPrefix` when more than one camel is on a page, so ids stay unique. Pass 
 pnpm --filter @shada/camel export:svg
 ```
 
-A test fails if the file is out of date. In development (or on a paired kiosk screen), `/lab/camel` on the kiosk shows the artwork at several sizes and on light and dark backgrounds.
+A test fails if the file is out of date. In development (or on a paired kiosk screen), `/lab/camel` on the kiosk shows both engines side by side, and the artwork at several sizes and on light and dark backgrounds.
+
+## The Rive camel
+
+The same camel, rigged and animated in Rive. Its source is `rive/camel.rml` (Rive Markup Language), edited with the [Rive CLI](https://rive.app/cli):
+
+```bash
+rive packages/camel/rive --verify       # compile and report problems
+rive packages/camel/rive                # live preview window
+rive packages/camel/rive --publish      # write the .riv (needs `rive login`)
+```
+
+- **Rig.** The art was imported from `assets/camel-layered.svg` with `rive svg`, keeping the part names. Bones: `neck-lower`, `neck-upper`, `head`, `jaw`, `lower-lip`, `upper-lip-left/right`, `ear-left/right`, `eyelid-left/right`, `brow-left/right`, and a two-bone chain per tassel (cord, then wool) for secondary motion. Each animated part has one zero-offset node per layer (`head@emo`, `head@listen`, `head@talk`, `head@life`, `head@trig`, …), so layers add up the way the Motion engine composes them.
+- **State machine `Camel_SM`.** Inputs: `emotion` (number: 0 idle, 1 happy, 2 laugh, 3 excited, 4 curious, 5 serious, 6 thinking), `isListening`, `isTalking`, `mouthOpen` (0–100), and the triggers `greet`, `hop`, `bow`. Layers: idle life (breathing, blinks and ear flicks, tail, tassel sway), a slow chew that pauses while talking, laughing or excited, the emotion, listening ears, the mouth (a blend on `mouthOpen`, only while talking) and the triggers.
+- **Component.** `RiveCamel` keeps the same controller as the Motion camel (minimum display time, return to idle, trigger queue) and writes its state into `Camel_SM` each frame, with `mouthOpen` smoothed. The Rive runtime (`@rive-app/react-canvas`) is only downloaded when the `rive` engine is used.
+- **Offline and fallback.** The WASM and the `.riv` are served by the kiosk from `apps/kiosk/public/camel/`, never from a CDN. If either is missing, broken or takes longer than 8 s, or the visitor prefers reduced motion, the Motion camel is shown instead.
+
+After publishing a new `.riv` (save it as `assets/camel.riv`) or changing the Rive runtime version, copy the files to the kiosk:
+
+```bash
+pnpm --filter @shada/camel sync:rive
+```
+
+A test fails if the served WASM doesn't match the installed runtime. `/lab/camel` shows the Motion and Rive camels side by side, driven by the same controls, and says when the Rive one is unavailable.
