@@ -264,8 +264,7 @@ function Dashboard({ token }: { token: string }) {
               {o.order_no} · {o.makers.display_name_en}
             </strong>
             <p>
-              {o.items.reduce((sum, i) => sum + i.quantity, 0)} items · AED {o.total_aed} ·{" "}
-              {o.status}
+              Qty {o.items.reduce((sum, i) => sum + i.quantity, 0)} · AED {o.total_aed} · {o.status}
             </p>
           </div>
           {o.status === "pending" && (

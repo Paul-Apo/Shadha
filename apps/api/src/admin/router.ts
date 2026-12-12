@@ -45,15 +45,15 @@ function validateImage(db: Db, makerId: string, url: string | null | undefined) 
 export function adminRouter(config: AdminConfig) {
   const routes = Router();
   const { url, anonKey, origins } = config;
+  if (!anonKey.startsWith("sb_publishable_")) {
+    const claims = JSON.parse(Buffer.from(anonKey.split(".")[1] ?? "", "base64url").toString());
+    z.object({ role: z.literal("anon") }).parse(claims);
+  }
   routes.use((_req, res, next) => {
     res.set("Cache-Control", "private, no-store");
     next();
   });
   routes.get("/auth", (_req, res) => {
-    if (!anonKey.startsWith("sb_publishable_")) {
-      const claims = JSON.parse(Buffer.from(anonKey.split(".")[1] ?? "", "base64url").toString());
-      z.object({ role: z.literal("anon") }).parse(claims);
-    }
     res.json({ url, anonKey });
   });
   routes.post("/login", rateLimit({ windowMs: 60000, limit: 5 }), async (req, res) => {

@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { makerSchema, makerContactSchema, contactChannelSchema } from "./maker.js";
-import { productSchema, productFaqSchema } from "./product.js";
+import { productSchema, productFaqSchema, strengthSchema } from "./product.js";
 
 export const adminCatalogSchema = z.object({
   makers: z.array(makerSchema),
@@ -34,7 +34,7 @@ export const productEdit = z.strictObject({
   price_aed: z.number().min(0).max(99999999.99).multipleOf(0.01),
   size_label: text,
   category: productSchema.shape.category,
-  strength: productSchema.shape.strength,
+  strength: strengthSchema.nullable(),
   occasions: fields,
   scent_notes: fields,
   in_stock: z.boolean(),

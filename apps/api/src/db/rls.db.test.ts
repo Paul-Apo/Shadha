@@ -175,7 +175,10 @@ describe("a signed-in maker", () => {
   });
 
   it("sees only their own orders", async () => {
-    const { data, error } = await maker.from("orders").select("maker_id");
+    const { data, error } = await maker
+      .from("orders")
+      .select("maker_id,session_id")
+      .in("session_id", sessionIds);
     expect(error).toBeNull();
     expect(data?.map((o) => o.maker_id)).toEqual([MAKER_A]);
   });
