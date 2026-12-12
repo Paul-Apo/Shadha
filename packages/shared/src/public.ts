@@ -25,6 +25,7 @@ export const publicProductSchema = z.object({
   featured: z.boolean().optional(),
   featured_note: z.string().max(140).nullish(),
   maker_name: z.string().optional(),
+  maker_story: z.string().optional(),
   in_stock: z.boolean(),
   image_url: z.url().nullable(),
   is_sample: z.boolean(),

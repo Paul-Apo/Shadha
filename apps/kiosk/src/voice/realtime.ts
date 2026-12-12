@@ -1,4 +1,11 @@
-import { hostResponse, type Language, type VoiceCall, type VoiceMode } from "@shada/shared";
+import {
+  detectLanguage,
+  performanceLine,
+  hostResponse,
+  type Language,
+  type VoiceCall,
+  type VoiceMode,
+} from "@shada/shared";
 import { z } from "zod";
 import { voiceApi } from "./api";
 import { createPushToTalk, type Phase } from "./push-to-talk";
@@ -70,12 +77,14 @@ export function connectRealtime(options: ConnectionOptions) {
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let draining: ReturnType<typeof setTimeout> | undefined;
+  let performance: string | null = null;
   let pendingTranscript: string | undefined;
   let transcriptTimer: ReturnType<typeof setTimeout> | undefined;
   function answer(text: string) {
     if (!pendingTranscript) return;
     pendingTranscript = undefined;
     clearTimeout(transcriptTimer);
+    performance = performanceLine(text, detectLanguage(text) ?? language);
     const caption = options.onTranscript(text);
     send(caption ? hostResponse(caption) : { type: "response.create" });
   }
@@ -229,7 +238,11 @@ export function connectRealtime(options: ConnectionOptions) {
           },
         });
       }
-      send({ type: "response.create" });
+      // A direct performance ends on the gesture. Leave no room for an unrelated sales pitch.
+      if (performance && calls[0]?.name === "express") {
+        send(hostResponse(performance));
+        performance = null;
+      } else send({ type: "response.create" });
       return;
     }
     handlingTools = false;

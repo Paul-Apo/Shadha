@@ -1,4 +1,6 @@
 import {
+  catalogAnswer,
+  privateRecipeReply,
   startTour,
   budgetReply,
   budgetRequest,
@@ -121,6 +123,13 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
     await touch(request.sessionId);
 
     const products = await listApprovedProducts(db, request.language);
+    const direct =
+      privateRecipeReply(request.text, request.language) ??
+      catalogAnswer(request.text, request.language, products);
+    if (direct) {
+      res.set("Cache-Control", "no-store").json({ reply: direct, clientToolCalls: [] });
+      return;
+    }
     if (pairingRequest(request.text)) {
       const reply = pairingReply(
         request.text,

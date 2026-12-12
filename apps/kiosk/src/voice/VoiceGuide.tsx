@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  catalogAnswer,
+  privateRecipeReply,
   budgetRequest,
   startTour,
   budgetReply,
@@ -246,6 +248,9 @@ export function VoiceGuide({
           onTranscript: (text) => {
             const s = store.getState();
             const lang = detectLanguage(text) ?? s.language;
+            const direct =
+              privateRecipeReply(text, lang) ?? catalogAnswer(text, lang, s.catalog[lang] ?? []);
+            if (direct) return direct;
             const reply = pairingReply(text, lang, s.catalog[lang] ?? [], s.pairingDiscussed);
             if (reply) store.setState({ pairingDiscussed: true });
             const budget = !reply && budgetRequest(text);
