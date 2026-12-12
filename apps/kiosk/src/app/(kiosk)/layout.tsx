@@ -3,8 +3,8 @@ import { cookies } from "next/headers";
 import type { ReactNode } from "react";
 import { KioskProvider } from "@/components/kiosk/KioskProvider";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, directionFor, isLocale } from "@/lib/locale";
-import { fontVariables } from "../fonts";
-import "../globals.css";
+import { uiFontVariables } from "../ui-fonts";
+import "./kiosk.css";
 
 export const metadata: Metadata = {
   title: "Shada · شذى",
@@ -17,8 +17,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const locale = isLocale(saved) ? saved : DEFAULT_LOCALE;
 
   return (
-    <html lang={locale} dir={directionFor(locale)} className={fontVariables}>
-      <body className="min-h-screen bg-newsprint text-ink antialiased">
+    <html lang={locale} dir={directionFor(locale)} data-preset="kiosk" className={uiFontVariables}>
+      <body className="min-h-screen bg-canvas type-body">
         <KioskProvider initialLanguage={locale}>{children}</KioskProvider>
       </body>
     </html>

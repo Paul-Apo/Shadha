@@ -1,5 +1,6 @@
 "use client";
 
+import { QrFrame } from "@shada/ui";
 import QRCode from "qrcode";
 import { useMemo } from "react";
 import { recapT } from "@/i18n/recap";
@@ -23,42 +24,43 @@ export function shortUrl(url: string): string {
 }
 
 /**
- * The recap QR for the handoff slip: black on white with a full quiet zone, so
- * phone cameras read it under stall lighting. The caption is always bilingual.
+ * The recap QR for the handoff slip: near-black on paper with a full quiet zone, so phone
+ * cameras read it under stall lighting. The caption is always bilingual.
  */
-export function RecapQr({ url, size = 360 }: { url: string; size?: number }) {
+export function RecapQr({ url, size = 320 }: { url: string; size?: number }) {
   const t = useRecapT();
   const qr = useMemo(() => qrPath(url), [url]);
   const direct = url.startsWith("https://wa.me/");
   const quiet = 4;
   const box = qr.size + quiet * 2;
   return (
-    <figure data-slot="recap-qr" className="flex flex-col items-center gap-4">
-      <svg
-        role="img"
-        aria-label={direct ? "WhatsApp" : t("qr.label")}
-        data-recap-url={url}
-        width={size}
-        height={size}
-        viewBox={`${-quiet} ${-quiet} ${box} ${box}`}
-        shapeRendering="crispEdges"
-        className="bg-white"
-      >
-        <rect x={-quiet} y={-quiet} width={box} height={box} fill="#fff" />
-        <path d={qr.path} fill="#000" />
-      </svg>
-      <figcaption className="flex flex-col items-center gap-1 text-center">
+    <figure data-slot="recap-qr" className="flex flex-col items-center gap-3">
+      <QrFrame>
+        <svg
+          role="img"
+          aria-label={direct ? "WhatsApp" : t("qr.label")}
+          data-recap-url={url}
+          width={size}
+          height={size}
+          viewBox={`${-quiet} ${-quiet} ${box} ${box}`}
+          shapeRendering="crispEdges"
+        >
+          <rect x={-quiet} y={-quiet} width={box} height={box} className="fill-surface" />
+          <path d={qr.path} className="fill-ink" />
+        </svg>
+      </QrFrame>
+      <figcaption className="flex flex-col items-center gap-0.5 text-center">
         {direct ? (
-          <span className="text-lead font-bold">WhatsApp</span>
+          <span className="type-body-strong text-ink">WhatsApp</span>
         ) : (
           <>
-            <span lang="en" className="text-lead font-bold">
+            <span lang="en" className="type-body-strong text-ink">
               {recapT("en", "qr.scan")}
             </span>
-            <span lang="ar" className="text-lead font-bold">
+            <span lang="ar" className="type-body-strong text-ink">
               {recapT("ar", "qr.scan")}
             </span>
-            <span dir="ltr" className="mt-1 text-[20px] break-all text-faded-ink">
+            <span dir="ltr" className="pt-1 type-caption break-all text-ink-muted">
               {shortUrl(url)}
             </span>
           </>

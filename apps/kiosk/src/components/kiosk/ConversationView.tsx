@@ -1,8 +1,8 @@
 "use client";
 
-import { scentPicks, guidePick, welcome } from "@shada/shared";
-import { Highlights } from "./Highlights";
-import { Button, Chip, Rule, SkeletonClipping } from "@/components/ui";
+import { scentPicks, guidePick, welcome, type ProductSummary } from "@shada/shared";
+import { Button, ChatBubble, Chip, Skeleton } from "@shada/ui";
+import { useEffect, useRef } from "react";
 import { useT } from "@/i18n/use-t";
 import {
   SUGGESTIONS,
@@ -12,26 +12,28 @@ import {
   type SuggestionId,
 } from "@/lib/catalog-filters";
 import { useVoiceGuide } from "@/voice/VoiceGuide";
-import { VoiceCaptions, VoiceControls } from "@/voice/VoicePanel";
+import { LiveCaption, VoiceControls } from "@/voice/VoicePanel";
 import { AskTheMaker } from "./AskTheMaker";
+import { Highlights, hostLine } from "./Highlights";
 import { useKiosk, useKioskStore } from "./KioskProvider";
-import { ProductClipping } from "./ProductClipping";
-import { ReasonLine } from "./ReasonLine";
+import { ProductTile } from "./ProductTile";
+import { reasonLine } from "./ReasonLine";
 import { useCatalog } from "./use-catalog";
-import { VisitLayout } from "./VisitLayout";
+import { CamelStage } from "./CamelStage";
+import { KioskHeader } from "./KioskHeader";
 
 function Recommendations({ suggestion }: { suggestion: SuggestionId }) {
   const catalog = useCatalog();
   const t = useT();
+  const language = useKioskStore((s) => s.language);
   const { store } = useKiosk();
   const filters: CatalogFilters = SUGGESTIONS[suggestion];
 
   if (catalog.status === "loading") {
     return (
-      <div className="grid grid-cols-3 gap-8">
-        <SkeletonClipping />
-        <SkeletonClipping />
-        <SkeletonClipping />
+      <div className="flex flex-col gap-6">
+        <Skeleton shape="card" />
+        <Skeleton shape="card" />
       </div>
     );
   }
@@ -39,29 +41,29 @@ function Recommendations({ suggestion }: { suggestion: SuggestionId }) {
 
   const matches = recommend(catalog.items, suggestion);
   const scents = scentPicks(matches);
-  const picks = [...scents, ...matches.filter((p) => !scents.includes(p))];
+  // Two at a time keeps the side calm; "See all" opens the rest.
+  const picks = [...scents, ...matches.filter((p) => !scents.includes(p))].slice(0, 2);
   return (
-    <section className="flex flex-col gap-6">
-      <h3 className="text-h3 font-bold">{t("recommend.title")}</h3>
+    <section className="flex flex-col gap-5">
+      <h3 className="type-label text-bronze-ink">{t("recommend.title")}</h3>
       {picks.length === 0 ? (
-        <p className="text-lead text-faded-ink">{t("recommend.none")}</p>
+        <p className="type-body text-ink-muted">{t("recommend.none")}</p>
       ) : (
-        <ul className="grid grid-cols-2 gap-8">
-          {picks.map((p, i) => (
+        <ul className="flex flex-col gap-6">
+          {picks.map((p) => (
             <li key={p.id}>
-              <ProductClipping
+              <ProductTile
                 product={p}
-                from={{ name: "conversation", suggestion }}
-                tilt={i % 2 ? "right" : "left"}
                 layout="row"
-                reason={<ReasonLine product={p} occasion={filters.occasion} />}
+                from={{ name: "conversation", suggestion }}
+                note={reasonLine(t, language, p, filters.occasion)}
               />
             </li>
           ))}
         </ul>
       )}
       <Button
-        variant="secondary"
+        variant="ghost"
         className="self-start"
         onClick={() => {
           store.getState().setFilters(SUGGESTIONS[suggestion]);
@@ -74,21 +76,78 @@ function Recommendations({ suggestion }: { suggestion: SuggestionId }) {
   );
 }
 
+/** The model sometimes marks names in **bold**; the screen shows plain text. */
+function plain(text: string): string {
+  return text.replace(/\*\*(.+?)\*\*/g, "$1");
+}
+
+type Line = { id: string; from: "camel" | "visitor"; text: string; lead?: boolean };
+
 /**
- * The camel on its stage and, beside it, the newspaper panel: the caption as a
- * headline and suggested questions.
+ * The conversation so far, newest at the bottom. The camel's opening line (its welcome, or its
+ * pitch for the question the visitor tapped) is the page's heading; every turn after it is the
+ * same size, for the camel and the visitor alike.
+ */
+function Transcript({
+  lines,
+  thinking,
+  after,
+}: {
+  lines: Line[];
+  thinking: boolean;
+  after?: React.ReactNode;
+}) {
+  const t = useT();
+  const box = useRef<HTMLDivElement>(null);
+  const count = lines.length;
+  useEffect(() => {
+    const el = box.current;
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+  }, [count, thinking]);
+  return (
+    <div ref={box} className="min-h-0 flex-1 overflow-y-auto overscroll-contain mask-t-from-85%">
+      <div aria-live="polite" className="flex min-h-full flex-col justify-end gap-3 pb-2">
+        {lines.map((line) => (
+          <ChatBubble
+            key={line.id}
+            size="compact"
+            from={line.from}
+            label={line.from === "camel" ? t("voice.shada") : t("voice.you")}
+          >
+            {line.lead ? (
+              <h2>
+                <bdi>{line.text}</bdi>
+              </h2>
+            ) : (
+              <bdi>{line.text}</bdi>
+            )}
+          </ChatBubble>
+        ))}
+        {after}
+        {thinking ? (
+          <ChatBubble size="compact" from="camel" label={t("voice.shada")} pending />
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * The camel on its stage, the conversation beside it, and the pieces it is talking about
+ * beside that, with the questions a visitor can tap.
  */
 export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) {
   const { store } = useKiosk();
   const t = useT();
-
   const guide = useVoiceGuide();
   const language = useKioskStore((s) => s.language);
   const items = useKioskStore((s) => s.catalog[s.language]);
   const online = useKioskStore((s) => s.online);
-  const options = items && suggestion ? scentPicks(recommend(items, suggestion)) : [];
+  const hostStep = useKioskStore((s) => s.hostStep);
+  const hostStopped = useKioskStore((s) => s.hostStopped);
+  const options: ProductSummary[] =
+    items && suggestion ? scentPicks(recommend(items, suggestion)) : [];
   const pitch = options[0] ? guidePick(options[0], language, options[1]) : null;
-  const answering = !suggestion && guide?.exchanges.some((turn) => turn.heard || turn.saying);
   const askOffline = (id: SuggestionId) => {
     const s = store.getState();
     if (id === "everything") {
@@ -99,51 +158,73 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
     }
   };
 
+  const lead = suggestion
+    ? (pitch ?? t(`suggestion.${suggestion}`))
+    : items?.length
+      ? welcome(items, language).reply
+      : t("conversation.greeting");
+  const lines: Line[] = [];
+  if (suggestion) lines.push({ id: "asked", from: "visitor", text: t(`suggestion.${suggestion}`) });
+  lines.push({ id: "lead", from: "camel", text: lead, lead: true });
+  const host = !suggestion ? hostLine(items ?? null, language, hostStep, hostStopped) : null;
+  if (host) lines.push({ id: "host", from: "camel", text: host.reply });
+  const said = new Set(lines.map((line) => line.text));
+  for (const turn of guide?.exchanges ?? []) {
+    if (turn.heard) {
+      lines.push({
+        id: `${turn.id}-heard`,
+        from: "visitor",
+        text: turn.heard === "…" ? t("voice.unclear") : turn.heard,
+      });
+    }
+    // The camel's spoken lines that repeat what is already on screen aren't shown twice.
+    if (turn.saying && (turn.heard || !said.has(turn.saying))) {
+      lines.push({ id: `${turn.id}-saying`, from: "camel", text: plain(turn.saying) });
+    }
+  }
+  if (!online) lines.push({ id: "offline", from: "camel", text: t("offline.caption") });
+
   return (
-    <VisitLayout stage={suggestion ? "narrow" : "wide"}>
-      <div className="flex flex-col gap-8">
-        {answering ? (
-          <VoiceCaptions compact />
-        ) : (
-          <h2 aria-live="polite" className="text-h2 font-bold">
-            {suggestion
-              ? (pitch ?? t(`suggestion.${suggestion}`))
-              : items?.length
-                ? welcome(items, language).reply
-                : t("conversation.greeting")}
-          </h2>
-        )}
-        <Rule />
-        {pitch && options.length > 0 && (
-          <div className="flex flex-wrap gap-4">
-            {options.slice(0, 2).map((item) => (
-              <Button
-                key={item.id}
-                variant="secondary"
-                onClick={() => {
-                  store.getState().setView({
-                    name: "product",
-                    productId: item.id,
-                    from: { name: "conversation", suggestion },
-                  });
-                  const line = guidePick(item, language);
-                  if (line) guide?.announce(line, false);
-                }}
-              >
-                {language === "ar" ? "اكتشف" : "Explore"} {item.name}
-              </Button>
-            ))}
-          </div>
-        )}
-        {!suggestion && <Highlights />}
-        <div className="flex flex-col gap-4">
-          {!suggestion && !answering ? (
-            <p className="text-lead text-faded-ink">{t("conversation.prompt")}</p>
-          ) : null}
-          <div className="flex flex-wrap gap-4">
+    <div className="flex size-full flex-col">
+      <KioskHeader />
+      {/* The camel in the middle, the conversation on one side, its picks on the other. */}
+      <div className="grid min-h-0 flex-1 grid-cols-[5fr_4fr_5fr] gap-10 px-12 pb-8">
+        <div className="flex min-h-0 flex-col gap-4 pt-2">
+          <Transcript
+            lines={lines}
+            thinking={guide?.phase === "thinking"}
+            after={
+              pitch && options.length > 0 ? (
+                <div className="flex flex-wrap gap-2 ps-3">
+                  {options.slice(0, 2).map((item) => (
+                    <Chip
+                      key={item.id}
+                      size="compact"
+                      className="min-h-6"
+                      onClick={() => {
+                        store.getState().setView({
+                          name: "product",
+                          productId: item.id,
+                          from: { name: "conversation", suggestion },
+                        });
+                        const line = guidePick(item, language);
+                        if (line) guide?.announce(line, false);
+                      }}
+                    >
+                      {t("conversation.explore", { name: item.name })}
+                    </Chip>
+                  ))}
+                </div>
+              ) : null
+            }
+          />
+          {/* Questions to tap, as quick replies under the camel's line. */}
+          <div className="flex flex-wrap gap-2">
             {SUGGESTION_IDS.map((id) => (
               <Chip
                 key={id}
+                size="compact"
+                className="min-h-6"
                 selected={id === suggestion}
                 onClick={() => {
                   askOffline(id);
@@ -158,15 +239,22 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
               </Chip>
             ))}
           </div>
+          <LiveCaption />
         </div>
 
-        {suggestion && <VoiceCaptions compact />}
-        {suggestion && suggestion !== "everything" ? (
-          <Recommendations suggestion={suggestion} />
-        ) : null}
-        {!online && <p className="text-lead">{t("offline.caption")}</p>}
-        <VoiceControls />
+        <div className="flex min-h-0 flex-col gap-4">
+          <CamelStage size="full" className="min-h-0 flex-1" />
+          <VoiceControls />
+        </div>
+
+        <aside className="flex min-h-0 flex-col justify-center-safe gap-8 overflow-y-auto overscroll-contain pt-2 pb-4">
+          {suggestion && suggestion !== "everything" ? (
+            <Recommendations suggestion={suggestion} />
+          ) : (
+            <Highlights />
+          )}
+        </aside>
       </div>
-    </VisitLayout>
+    </div>
   );
 }

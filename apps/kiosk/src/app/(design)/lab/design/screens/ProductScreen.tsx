@@ -1,6 +1,6 @@
 import { Button, MakerCard, ProductDetail, type Lang } from "@shada/ui";
 import { CamelFrame } from "../CamelFrame";
-import { SampleArt } from "../sample-art";
+import { StillLife as SampleArt } from "@/components/kiosk/ProductArt";
 import { COPY, MAKER, PRODUCTS } from "../sample-data";
 import { KioskTopLine } from "./KioskCanvas";
 

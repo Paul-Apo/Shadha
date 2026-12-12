@@ -73,7 +73,7 @@ export function DemoReset() {
       <div
         aria-hidden
         data-testid="demo-reset-corner"
-        className="fixed left-0 top-0 z-50 size-24"
+        className="layer-toast fixed top-0 left-0 size-12"
         onPointerDown={() => {
           release();
           hold.current = setTimeout(() => void reset(), DEMO_RESET_HOLD_MS);
@@ -86,9 +86,9 @@ export function DemoReset() {
         <div
           role="status"
           data-testid="demo-reset-report"
-          className="fixed bottom-8 left-8 z-50 rounded-sm bg-ink px-6 py-4 text-[18px] text-aged-paper shadow-lg"
+          className="layer-toast fixed bottom-4 left-4 rounded-card bg-ink px-3 py-2 type-caption text-on-bronze shadow-lift"
         >
-          <p className="font-semibold">{busy ? "Resetting for the next demo…" : "Demo reset"}</p>
+          <p className="type-body-strong">{busy ? "Resetting for the next demo…" : "Demo reset"}</p>
           {report?.map((step) => (
             <p key={step.name}>
               {step.ok ? "✓" : "✗"} {step.name}

@@ -147,7 +147,7 @@ function Panel({ setOpen }: Pick<PanelProps, "setOpen">) {
 function Light({ name, ok }: { name: string; ok: boolean | null }) {
   return (
     <span>
-      <b style={{ color: ok === null ? "#74510a" : ok ? "#385c2a" : "#8e2a22" }}>●</b> {name} ·{" "}
+      <b className={ok === null ? "text-gold" : ok ? "text-bronze" : "text-alert"}>●</b> {name} ·{" "}
       {ok === null ? "Checking" : ok ? "Ready" : "Unavailable"}
     </span>
   );

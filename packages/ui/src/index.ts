@@ -14,7 +14,7 @@ export { Divider, type DividerProps } from "./components/Divider.js";
 export { Eyebrow } from "./components/Eyebrow.js";
 export { FormRow, type FormRowProps } from "./components/FormRow.js";
 export { Input, type InputProps } from "./components/Input.js";
-export { MakerCard, type MakerCardProps } from "./components/MakerCard.js";
+export { MakerCard, type MakerCardProps, type MakerContact } from "./components/MakerCard.js";
 export { Modal, type ModalProps } from "./components/Modal.js";
 export { OrderSlip, type OrderSlipProps } from "./components/OrderSlip.js";
 export { Price, formatAmount, type PriceProps } from "./components/Price.js";

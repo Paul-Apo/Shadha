@@ -1,7 +1,7 @@
 "use client";
 
+import { Button } from "@shada/ui";
 import { useKioskStore } from "@/components/kiosk/KioskProvider";
-import { Button } from "@/components/ui";
 import { useT } from "@/i18n/use-t";
 
 const layouts = {
@@ -9,7 +9,15 @@ const layouts = {
   ar: ["١٢٣٤٥٦٧٨٩٠", "ضصثقفغعهخحج", "شسيبلاتنمك", "ظطذدزروةىء؟"],
 };
 
-export function TouchKeyboard({ insert, erase }: { insert(text: string): void; erase(): void }) {
+export function TouchKeyboard({
+  insert,
+  erase,
+  close,
+}: {
+  insert(text: string): void;
+  erase(): void;
+  close?(): void;
+}) {
   const language = useKioskStore((s) => s.language);
   const t = useT();
   return (
@@ -19,9 +27,8 @@ export function TouchKeyboard({ insert, erase }: { insert(text: string): void; e
           {Array.from(row, (key) => (
             <Button
               key={key}
-              type="button"
               variant="secondary"
-              className="size-touch px-0"
+              className="size-10 px-0 normal-case"
               onClick={() => insert(key)}
             >
               {key}
@@ -30,12 +37,17 @@ export function TouchKeyboard({ insert, erase }: { insert(text: string): void; e
         </div>
       ))}
       <div className="flex gap-2">
-        <Button type="button" variant="secondary" className="min-w-48" onClick={() => insert(" ")}>
+        <Button variant="secondary" className="min-w-60" onClick={() => insert(" ")}>
           {t("voice.space")}
         </Button>
-        <Button type="button" variant="secondary" onClick={erase}>
+        <Button variant="secondary" onClick={erase}>
           {t("voice.delete")}
         </Button>
+        {close ? (
+          <Button variant="ghost" onClick={close}>
+            {t("basket.close")}
+          </Button>
+        ) : null}
       </div>
     </div>
   );

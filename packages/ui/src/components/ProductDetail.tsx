@@ -15,8 +15,17 @@ export interface ProductDetailProps {
   description: string;
   details?: { label: string; value: string }[];
   maker: ReactNode;
-  image?: { src?: string; alt?: string; placeholder?: ReactNode };
+  image?: {
+    src?: string;
+    alt?: string;
+    placeholder?: ReactNode;
+    ratio?: "portrait" | "square" | "landscape";
+  };
   actions?: ReactNode;
+  /** Further sections in the maker's words (story, how to use, questions), under the facts. */
+  children?: ReactNode;
+  /** A quiet mark on the photo, such as "SAMPLE". */
+  badge?: string;
   lang?: Lang;
   className?: string;
 }
@@ -32,19 +41,21 @@ export function ProductDetail({
   maker,
   image,
   actions,
+  children,
+  badge,
   lang = "en",
   className,
 }: ProductDetailProps) {
   return (
     <article className={cx("grid grid-cols-[4fr_6fr] items-start gap-12", className)}>
       <div className="flex flex-col gap-4">
-        <ProductImage {...image} className="animate-fade" />
+        <ProductImage {...image} badge={badge} className="animate-fade" />
         <div className="animate-fade">{maker}</div>
       </div>
       <div className="flex flex-col gap-4 animate-rise">
         <div className="flex flex-col gap-2">
           <Eyebrow>{category}</Eyebrow>
-          <h1 className="type-h1 text-ink">{name}</h1>
+          <h2 className="type-h1 text-ink">{name}</h2>
           {altName && (
             <p
               lang={altName.lang}
@@ -56,6 +67,8 @@ export function ProductDetail({
           )}
         </div>
         <Price amount={price} lang={lang} />
+        {/* The actions sit by the price, in reach without scrolling on the kiosk. */}
+        {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
         <Divider variant="sadu" draw />
         <p className="type-body text-ink">{description}</p>
         {details.length > 0 && (
@@ -66,12 +79,14 @@ export function ProductDetail({
                 className="flex items-baseline justify-between gap-3 hairline-b border-line py-1.5"
               >
                 <dt className="type-label text-ink-muted">{row.label}</dt>
-                <dd className="type-body text-ink text-end">{row.value}</dd>
+                <dd dir="auto" className="type-body text-ink">
+                  {row.value}
+                </dd>
               </div>
             ))}
           </dl>
         )}
-        {actions && <div className="flex flex-wrap gap-3 pt-1">{actions}</div>}
+        {children}
       </div>
     </article>
   );

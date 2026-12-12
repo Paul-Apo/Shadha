@@ -23,7 +23,7 @@ import {
   type Lang,
 } from "@shada/ui";
 import { useState } from "react";
-import { SampleArt } from "../sample-art";
+import { StillLife as SampleArt } from "@/components/kiosk/ProductArt";
 import { COPY, MAKER, ORDER, PRODUCTS, RECAP_URL } from "../sample-data";
 import { SampleQr } from "../SampleQr";
 import { Specimen } from "./Section";

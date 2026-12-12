@@ -1,11 +1,10 @@
 import {
-  PAIRINGS,
   PRESETS,
   STYLE_SPECS,
   TYPE_SCALE,
   TYPE_STYLES,
+  TYPEFACES,
   cx,
-  type PairingId,
   type Preset,
   type TypeStyle,
 } from "@shada/ui";
@@ -47,8 +46,8 @@ const PRESET_NOTES: Record<Preset, string> = {
   desktop: "Desktop · the maker admin",
 };
 
-export function TypeSpecimens({ pairing }: { pairing: PairingId }) {
-  const fonts = PAIRINGS[pairing];
+export function TypeSpecimens() {
+  const fonts = TYPEFACES;
   return (
     <div className="flex flex-col gap-16">
       <div className="grid grid-cols-4 gap-6">

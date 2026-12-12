@@ -26,6 +26,11 @@ import { dispatchVoiceTool } from "./dispatcher";
 import { createPushToTalk, PTT_KEY, type Phase } from "./push-to-talk";
 import { connectRealtime } from "./realtime";
 
+/** Turns kept on screen during a visit. */
+const SHOWN_TURNS = 30;
+/** Earlier turns sent with a typed question, as before. */
+const CONTEXT_TURNS = 3;
+
 export function microphoneAllowed(): boolean {
   return window.isSecureContext && typeof navigator.mediaDevices?.getUserMedia === "function";
 }
@@ -88,7 +93,8 @@ export function VoiceGuide({
   const budgetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const history = useRef<Exchange[]>([]);
   const publish = useCallback((next: Exchange[]) => {
-    history.current = next.slice(-3);
+    // The whole visit stays on screen; only the last few turns go back to the model.
+    history.current = next.slice(-SHOWN_TURNS);
     setExchanges(history.current);
   }, []);
 
@@ -358,9 +364,11 @@ export function VoiceGuide({
     const operation = new AbortController();
     work.current = operation;
     const id = crypto.randomUUID();
-    const previous = history.current.flatMap((turn) =>
-      turn.heard.trim() && turn.saying.trim() ? [{ heard: turn.heard, reply: turn.saying }] : [],
-    );
+    const previous = history.current
+      .slice(-CONTEXT_TURNS)
+      .flatMap((turn) =>
+        turn.heard.trim() && turn.saying.trim() ? [{ heard: turn.heard, reply: turn.saying }] : [],
+      );
     publish([...history.current, { id, heard: text, saying: "" }]);
     try {
       const sessionId = await visit.ensureSession();

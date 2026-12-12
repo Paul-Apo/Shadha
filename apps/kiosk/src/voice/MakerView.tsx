@@ -1,39 +1,43 @@
 "use client";
 
 import type { MakerProfile } from "@shada/shared";
+import { Button, Divider, MakerCard } from "@shada/ui";
 import { useKiosk } from "@/components/kiosk/KioskProvider";
 import { VisitLayout } from "@/components/kiosk/VisitLayout";
-import { Button, Rule } from "@/components/ui";
 import { useT } from "@/i18n/use-t";
 
+/** The maker, opened by the voice guide: their approved bio, story and screen contacts. */
 export function VoiceMakerView({ maker }: { maker: MakerProfile }) {
   const { store } = useKiosk();
   const t = useT();
   return (
     <VisitLayout stage="narrow">
-      <article className="flex flex-col gap-6">
+      <article className="flex max-w-180 flex-col gap-6 animate-rise">
         <Button
-          variant="quiet"
+          variant="ghost"
           className="self-start"
           onClick={() => store.getState().setView({ name: "conversation" })}
         >
           {t("voice.back")}
         </Button>
-        <h2 className="font-headline text-h1 font-bold">{maker.display_name}</h2>
-        <p className="text-lead">{maker.stall_label}</p>
-        <Rule />
-        <p className="text-body">{maker.bio}</p>
-        <p className="text-body">{maker.story}</p>
+        <h2 className="type-h1 text-ink">{maker.display_name}</h2>
+        <p className="type-h3 text-ink-muted">{maker.stall_label}</p>
+        <Divider variant="sadu" draw />
+        {maker.bio ? <p className="type-body text-ink">{maker.bio}</p> : null}
+        {maker.story ? <p className="type-body text-ink">“{maker.story}”</p> : null}
         {maker.contacts.length > 0 && (
-          <section>
-            <h3 className="text-h3 font-bold">{t("voice.contacts")}</h3>
-            <ul className="text-body">
-              {maker.contacts.map((contact, index) => (
-                <li key={`${contact.channel}-${index}`}>
-                  {contact.label} <bdi>{contact.value}</bdi>
-                </li>
-              ))}
-            </ul>
+          <section className="flex flex-col gap-2 hairline-t border-line pt-4">
+            <h3 className="type-label text-bronze-ink">{t("voice.contacts")}</h3>
+            <MakerCard
+              name={maker.display_name}
+              photo={
+                maker.photo_url ? { src: maker.photo_url, alt: maker.display_name } : undefined
+              }
+              contacts={maker.contacts.map((contact) => ({
+                label: contact.label,
+                value: contact.value,
+              }))}
+            />
           </section>
         )}
       </article>

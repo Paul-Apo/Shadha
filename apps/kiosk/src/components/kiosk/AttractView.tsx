@@ -1,10 +1,11 @@
 "use client";
 
-import { Showcase } from "./Highlights";
-import { Masthead, SaduBorder } from "@/components/ui";
+import { Button } from "@shada/ui";
 import { translate } from "@/i18n";
 import { useT } from "@/i18n/use-t";
 import { CamelStage } from "./CamelStage";
+import { Showcase } from "./Highlights";
+import { TopLine } from "./KioskHeader";
 import { useKiosk } from "./KioskProvider";
 import { LanguageToggle } from "./LanguageToggle";
 
@@ -18,34 +19,34 @@ export function AttractView() {
   const start = () => void visit.start();
 
   return (
-    <div className="flex size-full flex-col" onClick={start}>
-      <Masthead />
-      <div className="flex min-h-0 flex-1">
-        <CamelStage size="wide" />
-        <div className="relative flex flex-1 flex-col items-center justify-center gap-8 px-12">
-          <div className="absolute end-12 top-8" onClick={(e) => e.stopPropagation()}>
+    <div className="relative flex size-full flex-col" onClick={start}>
+      <TopLine
+        aside={
+          <div onClick={(e) => e.stopPropagation()}>
             <LanguageToggle />
           </div>
-          <button
-            type="button"
+        }
+      />
+      <div className="grid min-h-0 flex-1 grid-cols-[7fr_8fr_4fr] gap-16 ps-12 pe-16 pb-12">
+        <CamelStage size="full" />
+        <div className="flex flex-col justify-center gap-8">
+          <h1 className="type-display text-ink animate-rise">{t("attract.title")}</h1>
+          <Button
+            className="min-h-14 self-start px-10"
             onClick={(e) => {
               e.stopPropagation();
               start();
             }}
-            className="flex animate-pulse-ring flex-col items-center gap-4 rounded-full bg-sadu-red px-20 py-12 text-aged-paper transition active:scale-95"
           >
-            <span lang="en" className="font-headline text-h1 leading-none font-bold">
-              {translate("en", "attract.tap")}
+            <span lang="en">{translate("en", "attract.tap")}</span>
+            <span aria-hidden="true" className="px-2 text-on-bronze/60">
+              ·
             </span>
-            <span lang="ar" className="text-h1 leading-none font-bold">
-              {translate("ar", "attract.tap")}
-            </span>
-          </button>
-          <Showcase />
-          <p className="text-lead text-faded-ink">{t("attract.hint")}</p>
+            <span lang="ar">{translate("ar", "attract.tap")}</span>
+          </Button>
         </div>
+        <Showcase className="justify-center" />
       </div>
-      <SaduBorder />
     </div>
   );
 }

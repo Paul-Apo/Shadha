@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Price, Rule } from "@/components/ui";
+import { Button } from "@shada/ui";
 import { useT } from "@/i18n/use-t";
 import { MAX_QTY, displayTotal } from "@/lib/store";
 import { AskTheMaker } from "./AskTheMaker";
+import { KioskPrice } from "./KioskPrice";
 import { useKiosk, useKioskStore } from "./KioskProvider";
 import { useCatalogLookup } from "./use-catalog";
 
@@ -25,7 +26,7 @@ function QtyButton({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex size-touch items-center justify-center rounded-full border-2 border-ink text-h3 leading-none transition active:scale-90 active:bg-dune-sand disabled:opacity-30"
+      className="grid size-8 place-items-center rounded-round hairline border-bronze type-h3 text-bronze-ink transition motion-quick active:scale-95 active:bg-sunken disabled:opacity-30"
     >
       {children}
     </button>
@@ -60,11 +61,11 @@ export function BasketDrawer() {
   }
 
   return (
-    <div className="absolute inset-0 z-30 flex">
+    <div className="layer-overlay absolute inset-0 flex">
       <button
         type="button"
         aria-label={t("basket.close")}
-        className="flex-1 animate-fade bg-ink/40"
+        className="flex-1 animate-fade bg-ink/30"
         onClick={close}
       />
       <aside
@@ -77,32 +78,34 @@ export function BasketDrawer() {
           if (e.key === "Escape") close();
         }}
         aria-label={t("basket.title")}
-        className="flex w-[760px] animate-rise flex-col gap-6 outline-none border-s-[5px] border-double border-ink bg-aged-paper p-10 shadow-2xl"
+        className="relative flex w-95 animate-rise flex-col gap-6 bg-surface px-10 py-8 shadow-lift outline-none hairline-s border-gold"
       >
-        <div className="flex items-center justify-between">
-          <h2 className="text-h2 font-bold">{t("basket.title")}</h2>
-          <Button variant="quiet" onClick={close}>
+        <div className="flex items-end justify-between">
+          <h2 className="type-h2 text-ink">{t("basket.title")}</h2>
+          <Button variant="ghost" onClick={close}>
             {t("basket.close")}
           </Button>
         </div>
-        <Rule />
 
         {basket.length === 0 ? (
-          <p className="text-lead text-faded-ink">{t("basket.empty")}</p>
+          <p className="type-body text-ink-muted">{t("basket.empty")}</p>
         ) : (
-          <ul className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
+          <ul className="flex min-h-0 flex-1 flex-col overflow-y-auto hairline-t border-line">
             {basket.map((line) => {
               const product = lookup.get(line.productId);
               const name = product?.name ?? "…";
               return (
                 <li
                   key={line.productId}
-                  className="flex flex-col gap-3 border-b border-faded-ink/30 pb-6"
+                  className="flex flex-col gap-2 hairline-b border-line py-4"
                 >
                   <div className="flex items-baseline justify-between gap-4">
-                    <span className="text-lead font-bold">{name}</span>
+                    <span className="type-h3 text-ink">{name}</span>
                     {product ? (
-                      <Price amount={(Math.round(product.price_aed * 100) * line.qty) / 100} />
+                      <KioskPrice
+                        size="body"
+                        amount={(Math.round(product.price_aed * 100) * line.qty) / 100}
+                      />
                     ) : null}
                   </div>
                   <div className="flex items-center gap-4">
@@ -113,7 +116,7 @@ export function BasketDrawer() {
                     >
                       −
                     </QtyButton>
-                    <span aria-live="polite" className="w-12 text-center text-h3 tabular-nums">
+                    <span aria-live="polite" className="w-8 text-center type-h3 lining-nums">
                       {line.qty}
                     </span>
                     <QtyButton
@@ -124,7 +127,7 @@ export function BasketDrawer() {
                       +
                     </QtyButton>
                     <Button
-                      variant="quiet"
+                      variant="ghost"
                       className="ms-auto"
                       onClick={() => store.getState().removeFromBasket(line.productId)}
                     >
@@ -140,15 +143,16 @@ export function BasketDrawer() {
         {state === "error" ? <AskTheMaker /> : null}
 
         {basket.length > 0 ? (
-          <div className="mt-auto flex flex-col gap-4">
-            <Rule />
+          <div className="mt-auto flex flex-col gap-3">
             <div className="flex items-baseline justify-between">
-              <span className="text-h3 font-bold">{t("basket.total")}</span>
-              <Price amount={displayTotal(basket, catalog)} className="text-h2" />
+              <span className="type-label text-ink-muted">{t("basket.total")}</span>
+              <span data-testid="basket-total">
+                <KioskPrice amount={displayTotal(basket, catalog)} />
+              </span>
             </div>
-            <p className="text-body text-faded-ink">{t("basket.totalNote")}</p>
+            <p className="type-caption text-ink-muted">{t("basket.totalNote")}</p>
             <Button
-              className="min-h-24 text-h3"
+              className="min-h-12"
               disabled={state === "busy"}
               onClick={() => void checkout()}
             >

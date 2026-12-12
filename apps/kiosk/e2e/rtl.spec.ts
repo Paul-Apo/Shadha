@@ -52,9 +52,10 @@ test("every main screen lays out right-to-left in Arabic", async ({ page }) => {
       // The back arrow points the reading direction; the camel art is not mirrored.
       const arrow = page
         .getByRole("button", { name: k.t("product.back") })
-        .locator("span")
-        .first();
-      expect(await arrow.evaluate((el) => getComputedStyle(el).rotate)).toBe("180deg");
+        .getByTestId("back-arrow");
+      // The icon's wrapper is mirrored in right-to-left pages.
+      const mirror = await arrow.evaluate((el) => getComputedStyle(el.parentElement!).scale);
+      expect(mirror.replaceAll("%", "").split(" ").map(Number)[0]).toBeLessThan(0);
     }
 
     if (screen === "slip") {

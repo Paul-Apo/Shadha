@@ -1,9 +1,4 @@
-"use client";
-
-import { useKioskStore } from "@/components/kiosk/KioskProvider";
-import { useT } from "@/i18n/use-t";
-import type { Locale } from "@/lib/locale";
-import { cx } from "./cx";
+import type { Locale } from "./locale";
 
 /**
  * Arabic screens show Western digits (85 درهم) unless NEXT_PUBLIC_ARABIC_DIGITS=true,
@@ -22,15 +17,4 @@ export function formatAed(
   arabicDigits = ARABIC_DIGITS,
 ): string {
   return (locale === "ar" && arabicDigits ? arabicIndic : western).format(amount);
-}
-
-/** A price in AED, with tabular figures so columns of prices line up. */
-export function Price({ amount, className }: { amount: number; className?: string }) {
-  const t = useT();
-  const language = useKioskStore((s) => s.language);
-  return (
-    <bdi className={cx("font-bold whitespace-nowrap text-desert-ochre tabular-nums", className)}>
-      {t("price.aed", { amount: formatAed(amount, language) })}
-    </bdi>
-  );
 }

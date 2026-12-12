@@ -1,50 +1,76 @@
 "use client";
 import { useEffect, useEffectEvent, useState } from "react";
 import { highlight, welcome, type ProductSummary } from "@shada/shared";
-import { Clipping, Price } from "@/components/ui";
+import { Eyebrow, cx } from "@shada/ui";
+import { useT } from "@/i18n/use-t";
+import type { Locale } from "@/lib/locale";
 import { showPicks } from "@/voice/dispatcher";
 import { useVoiceGuide } from "@/voice/VoiceGuide";
 import { useKiosk, useKioskStore } from "./KioskProvider";
-import { ProductImage } from "./ProductImage";
+import { KioskProductCard } from "./ProductTile";
 import { useCatalog } from "./use-catalog";
 
-function Caption({ item }: { item: ProductSummary }) {
+const SHOWCASE_MS = 7000;
+
+/** What the attract screen shows: the maker's featured pieces, else the first approved ones. */
+export function showcaseItems(items: ProductSummary[]): ProductSummary[] {
+  const available = items.filter((p) => p.in_stock);
+  const featured = available.filter((p) => p.featured);
+  return featured.length ? featured : available.slice(0, 4);
+}
+
+/** The attract screen's slow, silent turn through the featured pieces: captions only, no audio. */
+export function Showcase({ className }: { className?: string }) {
+  const catalog = useCatalog();
+  const [at, setAt] = useState(0);
+  const picks = catalog.status === "ready" ? showcaseItems(catalog.items) : [];
+  useEffect(() => {
+    if (picks.length < 2) return;
+    const timer = setInterval(() => setAt((n) => n + 1), SHOWCASE_MS);
+    return () => clearInterval(timer);
+  }, [picks.length]);
+  const index = picks.length ? at % picks.length : 0;
+  const item = picks[index];
+  if (!item) return null;
   return (
-    <Clipping className="flex h-full animate-rise items-center gap-4 p-4">
-      <div className="w-28 shrink-0">
-        <ProductImage src={item.image_url} category={item.category} alt="" />
-      </div>
-      <div className="min-w-0 text-start">
-        <strong className="block text-lead">{item.name}</strong>
-        {item.featured_note && <span className="block text-body">{item.featured_note}</span>}
-        <Price amount={item.price_aed} className="text-body" />
-      </div>
-    </Clipping>
+    <aside data-testid="showcase" className={cx("flex flex-col gap-4", className)}>
+      <KioskProductCard key={item.id} product={item} note={null} />
+      {picks.length > 1 ? (
+        <div aria-hidden="true" className="flex gap-2">
+          {picks.map((p, i) => (
+            <span
+              key={p.id}
+              className={cx(
+                "h-px w-6 transition motion-slow",
+                i === index ? "bg-bronze" : "bg-line",
+              )}
+            />
+          ))}
+        </div>
+      ) : null}
+    </aside>
   );
 }
 
-export function Showcase() {
-  const catalog = useCatalog();
-  const [at, setAt] = useState(0);
-  const picks =
-    catalog.status === "ready" ? catalog.items.filter((p) => p.featured && p.in_stock) : [];
-  useEffect(() => {
-    if (picks.length < 2) return;
-    const timer = setInterval(() => setAt((n) => n + 1), 7000);
-    return () => clearInterval(timer);
-  }, [picks.length]);
-  const item = picks.length ? picks[at % picks.length] : undefined;
-  return item ? (
-    <div data-testid="showcase" className="w-full max-w-xl">
-      <Caption key={item.id} item={item} />
-    </div>
-  ) : null;
+/** The line the camel is saying about the spotlit pick, while the visitor hasn't stepped in. */
+export function hostLine(
+  items: ProductSummary[] | null,
+  language: Locale,
+  hostStep: number,
+  hostStopped: boolean,
+) {
+  return items && hostStep > 0 && !hostStopped ? highlight(items, language, hostStep - 1) : null;
 }
 
+/**
+ * The two picks the camel introduces when a visit starts, then spotlights one by one while
+ * the visitor stays quiet. Any touch, key or speech stops the tour.
+ */
 export function Highlights() {
   const { store } = useKiosk();
   const catalog = useCatalog();
   const guide = useVoiceGuide();
+  const t = useT();
   const { language, hostStep, hostStopped, picks, basketOpen, view } = useKioskStore((s) => s);
   const items = catalog.status === "ready" ? catalog.items : null;
   const phase = guide?.phase;
@@ -73,33 +99,27 @@ export function Highlights() {
     events.forEach((e) => window.addEventListener(e, stop, true));
     return () => events.forEach((e) => window.removeEventListener(e, stop, true));
   }, [store, guide?.phase]);
-  const line = items && hostStep > 0 ? highlight(items, language, hostStep - 1) : null;
   if (!items || !picks.length) return null;
+  const shown = picks
+    .map((id) => items.find((p) => p.id === id && p.in_stock))
+    .filter((p): p is ProductSummary => Boolean(p));
   return (
-    <div data-testid="highlights">
-      {line && !hostStopped && (
-        <p aria-live="polite" className="mb-3 text-lead">
-          {line.reply}
-        </p>
-      )}
-      <div className="grid grid-cols-2 gap-4">
-        {picks.map((id) => {
-          const item = items.find((p) => p.id === id && p.in_stock);
-          return item ? (
-            <button
-              key={id}
-              type="button"
-              onClick={() =>
-                store
-                  .getState()
-                  .setView({ name: "product", productId: id, from: { name: "conversation" } })
-              }
-            >
-              <Caption item={item} />
-            </button>
-          ) : null;
-        })}
+    <section data-testid="highlights" className="flex flex-col gap-4">
+      <Eyebrow>{t("conversation.picks")}</Eyebrow>
+      <div className="flex flex-col gap-4">
+        {shown.map((item) => (
+          <KioskProductCard
+            key={item.id}
+            product={item}
+            layout="row"
+            onSelect={() =>
+              store
+                .getState()
+                .setView({ name: "product", productId: item.id, from: { name: "conversation" } })
+            }
+          />
+        ))}
       </div>
-    </div>
+    </section>
   );
 }

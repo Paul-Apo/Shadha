@@ -1,5 +1,5 @@
 import type { Lang } from "@shada/ui";
-import type { ArtKind } from "./sample-art";
+import type { ArtKind } from "@/components/kiosk/ProductArt";
 
 /** SAMPLE content for the mock screens. No real maker, product or number. */
 

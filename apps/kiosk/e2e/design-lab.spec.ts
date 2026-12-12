@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 /**
- * The design system review page (/lab/design): its switches, and the five SAMPLE mock screens
+ * The design system review page (/lab/design): its language switch, and the five SAMPLE mock screens
  * in both languages. Set DESIGN_SHOTS=<folder> to also save screenshots of every screen.
  */
 const SCREENS = ["attract", "conversation", "product", "slip", "recap"] as const;
@@ -14,20 +14,11 @@ async function settle(page: Page) {
   await page.waitForTimeout(1500);
 }
 
-test("the review page switches type pairing, palette and language", async ({ page }) => {
+test("the review page uses the Ivory palette and switches language", async ({ page }) => {
   await page.goto("/lab/design");
   const lab = page.getByTestId("design-lab");
-  await expect(lab).toHaveAttribute("data-pairing", "a");
-  await expect(lab).toHaveAttribute("data-palette", "ivory");
-
-  await page.getByRole("group", { name: "Type" }).getByRole("button", { name: /^B/ }).click();
-  await page.getByRole("group", { name: "Palette" }).getByRole("button", { name: "Dune" }).click();
-  await expect(lab).toHaveAttribute("data-pairing", "b");
-  await expect(lab).toHaveAttribute("data-palette", "dune");
-  await expect(page).toHaveURL(/pairing=b/);
-  await expect(page).toHaveURL(/palette=dune/);
   const canvas = await lab.evaluate((el) => getComputedStyle(el).backgroundColor);
-  expect(canvas).toBe("rgb(244, 228, 188)");
+  expect(canvas).toBe("rgb(233, 223, 201)");
 
   await page
     .getByRole("group", { name: "Language" })

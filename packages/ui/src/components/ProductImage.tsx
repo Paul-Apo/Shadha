@@ -7,6 +7,8 @@ export interface ProductImageProps {
   /** Shown when there is no photo yet. */
   placeholder?: ReactNode;
   ratio?: "portrait" | "square" | "landscape";
+  /** A quiet mark in the corner, such as "SAMPLE". */
+  badge?: string;
   className?: string;
 }
 
@@ -25,6 +27,7 @@ export function ProductImage({
   alt = "",
   placeholder,
   ratio = "portrait",
+  badge,
   className,
 }: ProductImageProps) {
   return (
@@ -44,6 +47,11 @@ export function ProductImage({
         aria-hidden="true"
         className="pointer-events-none absolute inset-2 hairline border-gold/60"
       />
+      {badge && (
+        <span className="absolute end-4 top-4 bg-surface/90 px-1.5 type-label text-ink-muted">
+          {badge}
+        </span>
+      )}
     </figure>
   );
 }

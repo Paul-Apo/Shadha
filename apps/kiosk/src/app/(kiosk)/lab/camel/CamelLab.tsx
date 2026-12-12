@@ -31,7 +31,7 @@ function Toggle({
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className="min-h-12 rounded-full border-2 border-ink px-5 text-[20px] capitalize aria-pressed:bg-ink aria-pressed:text-aged-paper"
+      className="min-h-6 rounded-round hairline border-ink px-2.5 type-body capitalize aria-pressed:bg-ink aria-pressed:text-on-bronze"
     >
       {children}
     </button>
@@ -40,11 +40,9 @@ function Toggle({
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <fieldset className="flex flex-col gap-3">
-      <legend className="mb-2 text-[18px] font-semibold uppercase tracking-[0.2em] opacity-70">
-        {title}
-      </legend>
-      <div className="flex flex-wrap gap-3">{children}</div>
+    <fieldset className="flex flex-col gap-1.5">
+      <legend className="mb-1 type-label text-ink-muted">{title}</legend>
+      <div className="flex flex-wrap gap-1.5">{children}</div>
     </fieldset>
   );
 }
@@ -104,13 +102,13 @@ function Stage({
   children: ReactNode;
 }) {
   return (
-    <figure className="flex flex-col gap-2">
-      <figcaption className="text-[18px] font-semibold uppercase tracking-[0.2em] opacity-70">
+    <figure className="flex flex-col gap-1">
+      <figcaption className="type-label text-ink-muted">
         {label}
-        {status ? <span className="ms-3 normal-case tracking-normal">({status})</span> : null}
+        {status ? <span className="ms-1.5 type-caption">({status})</span> : null}
       </figcaption>
       <div
-        className="relative flex h-[760px] items-end justify-center overflow-hidden bg-aged-paper ring-1 ring-ink/20"
+        className="relative flex h-95 items-end justify-center overflow-hidden bg-surface hairline border-line"
         data-testid={testId}
       >
         {children}
@@ -165,8 +163,8 @@ export function CamelLab() {
 
   return (
     <CamelRandom.Provider value={random}>
-      <section className="flex flex-col gap-8">
-        <div className="grid grid-cols-2 gap-6">
+      <section className="flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <Stage label="Motion" testId="live-camel">
             <MotionCamel ref={motion} {...camelProps} />
           </Stage>
@@ -180,7 +178,7 @@ export function CamelLab() {
             </div>
           </Stage>
         </div>
-        <div className="grid grid-cols-2 gap-8">
+        <div className="grid grid-cols-2 gap-4">
           <Group title="Emotion">
             {EMOTIONS.map((e) => (
               <Toggle key={e} on={emotion === e} onClick={() => setEmotion(e)}>
@@ -211,7 +209,7 @@ export function CamelLab() {
             </Toggle>
           </Group>
           <Group title="Mouth">
-            <label className="flex w-full items-center gap-4 text-[20px]">
+            <label className="flex w-full items-center gap-2 type-body">
               mouthOpen
               <input
                 type="range"
@@ -220,9 +218,9 @@ export function CamelLab() {
                 value={mouthOpen}
                 disabled={source !== "slider"}
                 onChange={(e) => setSlider(Number(e.target.value))}
-                className="flex-1 accent-ink"
+                className="flex-1 accent-bronze"
               />
-              <output className="w-12 text-end tabular-nums">{mouthOpen}</output>
+              <output className="w-6 text-end lining-nums">{mouthOpen}</output>
             </label>
             <Toggle
               on={source === "fake"}

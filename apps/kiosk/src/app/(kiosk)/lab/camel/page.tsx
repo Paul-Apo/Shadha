@@ -2,7 +2,7 @@ import { CAMEL_PARTS, CamelArt } from "@shada/camel";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { PaperGrain, SaduBorder } from "@/components/ui";
+import { Divider, cx } from "@shada/ui";
 import { canOpenLab } from "@/lib/server/lab-access";
 import { CamelLab } from "./CamelLab";
 
@@ -19,8 +19,8 @@ function Panel({
   children: ReactNode;
 }) {
   return (
-    <figure className={`relative flex flex-col overflow-hidden rounded-sm ${className}`}>
-      <figcaption className="relative z-10 px-6 pt-4 text-[20px] font-semibold uppercase tracking-[0.2em] opacity-70">
+    <figure className={cx("relative flex flex-col overflow-hidden rounded-card", className)}>
+      <figcaption className="layer-raised relative px-3 pt-2 type-label opacity-80">
         {label}
       </figcaption>
       <div className="relative flex flex-1 items-end justify-center">{children}</div>
@@ -32,37 +32,36 @@ function Panel({
 export default async function CamelLabPage() {
   if (!(await canOpenLab())) notFound();
   return (
-    <main className="min-h-screen bg-aged-paper p-8 text-ink" data-testid="camel-lab">
-      <h1 className="mb-6 font-headline text-h3">Camel lab</h1>
+    <main
+      data-preset="desktop"
+      className="min-h-screen bg-canvas p-4 text-ink"
+      data-testid="camel-lab"
+    >
+      <h1 className="mb-3 type-h2">Camel lab</h1>
       <CamelLab />
-      <h2 className="mb-6 mt-12 font-headline text-h3">Artwork</h2>
-      <div className="grid grid-cols-[2fr_1fr_1fr] gap-6">
+      <h2 className="mt-6 mb-3 type-h2">Artwork</h2>
+      <div className="grid grid-cols-[2fr_1fr_1fr] gap-3">
         <Panel
-          label="Kiosk size, newsprint"
-          className="row-span-2 h-[1040px] bg-aged-paper ring-1 ring-ink/20"
+          label="Kiosk size, canvas"
+          className="row-span-2 h-130 bg-canvas hairline border-line"
         >
-          <PaperGrain />
-          <CamelArt idPrefix="lg-" title="The camel guide" className="relative h-[960px] w-auto" />
+          <CamelArt idPrefix="lg-" title="The camel guide" className="relative h-120 w-auto" />
         </Panel>
-        <Panel label="Dark" className="h-[508px] bg-[#14100d] text-aged-paper">
-          <CamelArt idPrefix="dk-" className="h-[440px] w-auto" />
+        <Panel label="Dark" className="h-63.5 bg-ink text-on-bronze">
+          <CamelArt idPrefix="dk-" className="h-55 w-auto" />
         </Panel>
-        <Panel label="Sand" className="h-[508px] bg-[#d8b98a]">
-          <CamelArt idPrefix="sd-" className="h-[440px] w-auto" />
+        <Panel label="Sand" className="h-63.5 bg-sunken">
+          <CamelArt idPrefix="sd-" className="h-55 w-auto" />
         </Panel>
-        <Panel label="Small sizes" className="h-[508px] bg-aged-paper ring-1 ring-ink/20">
-          <PaperGrain />
-          <div className="relative flex items-end gap-8 pb-6">
-            <CamelArt idPrefix="s1-" className="h-[200px] w-auto" />
-            <CamelArt idPrefix="s2-" className="h-[120px] w-auto" />
-            <CamelArt idPrefix="s3-" className="h-[64px] w-auto" />
+        <Panel label="Small sizes" className="h-63.5 bg-surface hairline border-line">
+          <div className="relative flex items-end gap-4 pb-3">
+            <CamelArt idPrefix="s1-" className="h-25 w-auto" />
+            <CamelArt idPrefix="s2-" className="h-15 w-auto" />
+            <CamelArt idPrefix="s3-" className="h-8 w-auto" />
           </div>
         </Panel>
-        <Panel label="Parts" className="h-[508px] bg-aged-paper p-0 ring-1 ring-ink/20">
-          <ul
-            className="absolute inset-x-6 top-0 columns-2 text-[18px] leading-8"
-            data-testid="camel-parts"
-          >
+        <Panel label="Parts" className="h-63.5 bg-surface p-0 hairline border-line">
+          <ul className="absolute inset-x-3 top-0 columns-2 type-caption" data-testid="camel-parts">
             {CAMEL_PARTS.map((part) => (
               <li key={part}>
                 <code>{part}</code>
@@ -71,7 +70,7 @@ export default async function CamelLabPage() {
           </ul>
         </Panel>
       </div>
-      <SaduBorder className="mt-8" />
+      <Divider variant="mashrabiya" className="mt-4" />
     </main>
   );
 }

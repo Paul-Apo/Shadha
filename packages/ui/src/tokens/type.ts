@@ -1,7 +1,7 @@
 /**
  * The type system. Components use only these named styles (`type-body`, `type-h2`…).
  * Sizes come from the preset: the kiosk is read from 2–3 m, the recap on a phone,
- * the admin on a desktop. Arabic gets its own size factor and extra leading per pairing.
+ * the admin on a desktop. Arabic gets its own size factor and extra leading.
  */
 export const TYPE_STYLES = [
   "display",
@@ -23,7 +23,7 @@ type Role = "display" | "text";
 
 export interface StyleSpec {
   role: Role;
-  /** "display" takes the pairing's display weight. */
+  /** "display" takes the display face's weight. */
   weight: number | "display";
   /** Latin letter spacing in em. Arabic is never tracked: it breaks the joins. */
   tracking: number;
@@ -90,17 +90,13 @@ export const TYPE_SCALE: Record<Preset, Record<TypeStyle, readonly [number, numb
   },
 };
 
-export const PAIRING_IDS = ["a", "b"] as const;
-export type PairingId = (typeof PAIRING_IDS)[number];
-
 export interface FontSpec {
   family: string;
   /** The CSS variable the app sets with next/font. */
   variable: string;
 }
 
-export interface Pairing {
-  id: PairingId;
+export interface Typefaces {
   name: string;
   summary: string;
   latinDisplay: FontSpec;
@@ -108,11 +104,6 @@ export interface Pairing {
   arabicDisplay: FontSpec;
   arabicText: FontSpec;
   displayWeight: number;
-  /**
-   * The optical size the display face is drawn at. Didones drawn at their largest optical size
-   * lose their hairlines on a screen seen from 2–3 m, so it is pinned lower.
-   */
-  displayOpticalSize: number | "auto";
   /** Arabic size relative to the Latin size, matched by eye on x-height and mass. */
   arabicDisplayScale: number;
   arabicTextScale: number;
@@ -121,36 +112,17 @@ export interface Pairing {
   arabicTextLeading: number;
 }
 
-export const PAIRINGS: Record<PairingId, Pairing> = {
-  a: {
-    id: "a",
-    name: "A · Garamond & Naskh",
-    summary: "Book-like and classical: an old-style serif with a calligraphic Naskh.",
-    latinDisplay: { family: "Cormorant Garamond", variable: "--font-a-latin-display" },
-    latinText: { family: "Source Serif 4", variable: "--font-a-latin-text" },
-    arabicDisplay: { family: "Amiri", variable: "--font-a-arabic-display" },
-    arabicText: { family: "Noto Naskh Arabic", variable: "--font-a-arabic-text" },
-    displayWeight: 500,
-    displayOpticalSize: "auto",
-    arabicDisplayScale: 0.94,
-    arabicTextScale: 1.02,
-    arabicDisplayLeading: 0.3,
-    arabicTextLeading: 0.25,
-  },
-  b: {
-    id: "b",
-    name: "B · Bodoni & Messiri",
-    summary:
-      "Couture and modern: a high-contrast Didone with a clean sans, Messiri and Plex Arabic.",
-    latinDisplay: { family: "Bodoni Moda", variable: "--font-b-latin-display" },
-    latinText: { family: "Jost", variable: "--font-b-latin-text" },
-    arabicDisplay: { family: "El Messiri", variable: "--font-b-arabic-display" },
-    arabicText: { family: "IBM Plex Sans Arabic", variable: "--font-b-arabic-text" },
-    displayWeight: 500,
-    displayOpticalSize: 12,
-    arabicDisplayScale: 0.9,
-    arabicTextScale: 0.96,
-    arabicDisplayLeading: 0.25,
-    arabicTextLeading: 0.2,
-  },
+/** The typefaces: an old-style serif with a calligraphic Naskh. */
+export const TYPEFACES: Typefaces = {
+  name: "Garamond & Naskh",
+  summary: "Book-like and classical: an old-style serif with a calligraphic Naskh.",
+  latinDisplay: { family: "Cormorant Garamond", variable: "--font-latin-display" },
+  latinText: { family: "Source Serif 4", variable: "--font-latin-text" },
+  arabicDisplay: { family: "Amiri", variable: "--font-arabic-display" },
+  arabicText: { family: "Noto Naskh Arabic", variable: "--font-arabic-text" },
+  displayWeight: 500,
+  arabicDisplayScale: 0.94,
+  arabicTextScale: 1.02,
+  arabicDisplayLeading: 0.3,
+  arabicTextLeading: 0.25,
 };

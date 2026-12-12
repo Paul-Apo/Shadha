@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAed } from "./Price";
+import { formatAed } from "./price";
 
 describe("formatAed", () => {
   it("uses Western digits by default, in both languages", () => {
