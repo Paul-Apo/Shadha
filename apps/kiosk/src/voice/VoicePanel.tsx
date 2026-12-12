@@ -75,7 +75,8 @@ function TalkButton() {
     <Button
       data-talk
       aria-pressed={listening}
-      className="min-h-12 touch-none overflow-hidden px-10 select-none"
+      size="compact"
+      className="touch-none overflow-hidden px-6 select-none"
       disabled={guide.mode === "quiet" && guide.status === "connected"}
       onPointerDown={(event) => {
         if (event.button !== 0 || blocked) return;
@@ -129,66 +130,75 @@ export function VoiceControls({ className }: { className?: string }) {
       ? t("voice.loud")
       : null;
   return (
-    <section className={cx("flex flex-col gap-3", className)}>
+    // One slim row at the foot of the screen, so the camel keeps the room.
+    <section className={cx("flex flex-col items-center gap-1", className)}>
       {notice && (
         <p role="status" className="hairline-s border-bronze ps-3 type-caption text-ink">
           {notice}
         </p>
       )}
-      {guide.status !== "text" && (
-        <div className="flex flex-wrap items-center gap-3">
-          <TalkButton />
-          <Chip
-            size="compact"
-            selected={guide.mode === "push_to_talk"}
-            onClick={() => guide.selectMode("push_to_talk")}
-          >
-            {t("voice.souq")}
-          </Chip>
-          <Chip
-            size="compact"
-            selected={guide.mode === "quiet"}
-            onClick={() => guide.selectMode("quiet")}
-          >
-            {t("voice.quiet")}
-          </Chip>
-        </div>
-      )}
-      <form
-        className="flex flex-wrap items-stretch gap-2"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void guide.sendText(input).then((sent) => {
-            if (sent) setInput("");
-          });
-        }}
-      >
-        <label className="sr-only" htmlFor="guide-question">
-          {t("voice.type")}
-        </label>
-        <Input
-          id="guide-question"
-          dir="auto"
-          className="basis-full"
-          type="text"
-          placeholder={t("voice.type")}
-          autoComplete="off"
-          maxLength={1200}
-          value={input}
-          onChange={(event) => setInput(event.target.value)}
-        />
-        <Button
-          type="submit"
-          variant="secondary"
-          className="px-4"
-          disabled={(guide.status === "text" && blocked) || !input.trim()}
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        {guide.status !== "text" && (
+          <>
+            <TalkButton />
+            <Chip
+              size="compact"
+              selected={guide.mode === "push_to_talk"}
+              onClick={() => guide.selectMode("push_to_talk")}
+            >
+              {t("voice.souq")}
+            </Chip>
+            <Chip
+              size="compact"
+              selected={guide.mode === "quiet"}
+              onClick={() => guide.selectMode("quiet")}
+            >
+              {t("voice.quiet")}
+            </Chip>
+          </>
+        )}
+        <form
+          className="flex items-center gap-2"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void guide.sendText(input).then((sent) => {
+              if (sent) setInput("");
+            });
+          }}
         >
-          {t("voice.send")}
-        </Button>
-        <Chip selected={keyboard} onClick={() => setKeyboard((open) => !open)}>
-          {t("voice.keyboard")}
-        </Chip>
-      </form>
+          <label className="sr-only" htmlFor="guide-question">
+            {t("voice.type")}
+          </label>
+          <Input
+            id="guide-question"
+            dir="auto"
+            size="compact"
+            className="w-100!"
+            type="text"
+            placeholder={t("voice.type")}
+            autoComplete="off"
+            maxLength={1200}
+            value={input}
+            onChange={(event) => setInput(event.target.value)}
+          />
+          <Button
+            type="submit"
+            variant="secondary"
+            size="compact"
+            disabled={(guide.status === "text" && blocked) || !input.trim()}
+          >
+            {t("voice.send")}
+          </Button>
+          <Chip
+            size="compact"
+            className="whitespace-nowrap"
+            selected={keyboard}
+            onClick={() => setKeyboard((open) => !open)}
+          >
+            {t("voice.keyboard")}
+          </Chip>
+        </form>
+      </div>
       {guide.status !== "text" && (
         <p className="type-caption text-ink-muted">
           {guide.mode === "push_to_talk" ? `${t("voice.keys")} ` : ""}
