@@ -14,7 +14,7 @@ const WIDTHS = { wide: "w-[38%]", medium: "w-[28%]", narrow: "w-[22%]", full: "w
  * to the right in Arabic; the camel's artwork isn't mirrored, only its lean (which follows the
  * page direction).
  */
-export function CamelStage({ size }: { size: keyof typeof WIDTHS }) {
+export function CamelStage({ size, className }: { size: keyof typeof WIDTHS; className?: string }) {
   const t = useT();
   const director = useCamelDirection();
   const attach = director?.attach;
@@ -29,7 +29,7 @@ export function CamelStage({ size }: { size: keyof typeof WIDTHS }) {
   return (
     <section
       aria-label={t("camel.label")}
-      className={cx("relative shrink-0 transition-[width] motion-slow", WIDTHS[size])}
+      className={cx("relative shrink-0 transition-[width] motion-slow", WIDTHS[size], className)}
     >
       <div aria-hidden="true" className="absolute inset-x-4 top-2 bottom-0">
         <div className="absolute inset-0 rounded-t-round bg-surface/70" />

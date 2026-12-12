@@ -8,6 +8,8 @@ export interface ChatBubbleProps {
   children?: ReactNode;
   /** Shows three soft dots while the camel is thinking. */
   pending?: boolean;
+  /** "kiosk" reads from across the stall; "compact" (28 px) keeps a long conversation in view. */
+  size?: "kiosk" | "compact";
   className?: string;
 }
 
@@ -16,7 +18,14 @@ export interface ChatBubbleProps {
  * tone and label: the camel speaks from the start side as open text beside a gold rule,
  * the visitor answers from the end side in a sand box.
  */
-export function ChatBubble({ from, label, children, pending, className }: ChatBubbleProps) {
+export function ChatBubble({
+  from,
+  label,
+  children,
+  pending,
+  size = "kiosk",
+  className,
+}: ChatBubbleProps) {
   const camel = from === "camel";
   return (
     <div
@@ -31,7 +40,8 @@ export function ChatBubble({ from, label, children, pending, className }: ChatBu
       </span>
       <div
         className={cx(
-          "type-body text-ink",
+          size === "kiosk" ? "type-body" : "type-caption",
+          "text-ink",
           camel ? "hairline-s border-gold py-0.5 ps-3" : "rounded-card bg-sunken px-3 py-1.5",
         )}
       >

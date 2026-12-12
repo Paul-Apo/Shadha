@@ -34,9 +34,10 @@ export function KioskFrame({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <div className="h-dvh w-dvw overflow-hidden bg-canvas">
+    <div className="relative h-dvh w-dvw overflow-hidden bg-canvas">
+      {/* Pinned to the physical top left, so Arabic (right to left) scales from the same corner. */}
       <div
-        className="relative isolate flex origin-top-left flex-col overflow-hidden bg-canvas text-ink"
+        className="absolute top-0 left-0 isolate flex origin-top-left flex-col overflow-hidden bg-canvas text-ink"
         style={{
           width: stage.width,
           height: stage.height,

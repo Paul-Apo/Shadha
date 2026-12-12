@@ -19,7 +19,8 @@ import { useKiosk, useKioskStore } from "./KioskProvider";
 import { ProductTile } from "./ProductTile";
 import { reasonLine } from "./ReasonLine";
 import { useCatalog } from "./use-catalog";
-import { VisitLayout } from "./VisitLayout";
+import { CamelStage } from "./CamelStage";
+import { KioskHeader } from "./KioskHeader";
 
 function Recommendations({ suggestion }: { suggestion: SuggestionId }) {
   const catalog = useCatalog();
@@ -75,6 +76,11 @@ function Recommendations({ suggestion }: { suggestion: SuggestionId }) {
   );
 }
 
+/** The model sometimes marks names in **bold**; the screen shows plain text. */
+function plain(text: string): string {
+  return text.replace(/\*\*(.+?)\*\*/g, "$1");
+}
+
 type Line = { id: string; from: "camel" | "visitor"; text: string; lead?: boolean };
 
 /**
@@ -104,6 +110,7 @@ function Transcript({
         {lines.map((line) => (
           <ChatBubble
             key={line.id}
+            size="compact"
             from={line.from}
             label={line.from === "camel" ? t("voice.shada") : t("voice.you")}
           >
@@ -117,7 +124,9 @@ function Transcript({
           </ChatBubble>
         ))}
         {after}
-        {thinking ? <ChatBubble from="camel" label={t("voice.shada")} pending /> : null}
+        {thinking ? (
+          <ChatBubble size="compact" from="camel" label={t("voice.shada")} pending />
+        ) : null}
       </div>
     </div>
   );
@@ -170,15 +179,17 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
     }
     // The camel's spoken lines that repeat what is already on screen aren't shown twice.
     if (turn.saying && (turn.heard || !said.has(turn.saying))) {
-      lines.push({ id: `${turn.id}-saying`, from: "camel", text: turn.saying });
+      lines.push({ id: `${turn.id}-saying`, from: "camel", text: plain(turn.saying) });
     }
   }
   if (!online) lines.push({ id: "offline", from: "camel", text: t("offline.caption") });
 
   return (
-    <VisitLayout stage="narrow" scroll={false}>
-      <div className="grid min-h-0 flex-1 grid-cols-[3fr_2fr] gap-16">
-        <div className="flex min-h-0 flex-col gap-4">
+    <div className="flex size-full flex-col">
+      <KioskHeader />
+      {/* The camel in the middle, the conversation on one side, its picks on the other. */}
+      <div className="grid min-h-0 flex-1 grid-cols-[5fr_4fr_5fr] gap-10 px-12 pb-8">
+        <div className="flex min-h-0 flex-col gap-4 pt-2">
           <Transcript
             lines={lines}
             thinking={guide?.phase === "thinking"}
@@ -188,6 +199,8 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
                   {options.slice(0, 2).map((item) => (
                     <Chip
                       key={item.id}
+                      size="compact"
+                      className="min-h-6"
                       onClick={() => {
                         store.getState().setView({
                           name: "product",
@@ -210,6 +223,8 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
             {SUGGESTION_IDS.map((id) => (
               <Chip
                 key={id}
+                size="compact"
+                className="min-h-6"
                 selected={id === suggestion}
                 onClick={() => {
                   askOffline(id);
@@ -225,10 +240,14 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
             ))}
           </div>
           <LiveCaption />
+        </div>
+
+        <div className="flex min-h-0 flex-col gap-4">
+          <CamelStage size="full" className="min-h-0 flex-1" />
           <VoiceControls />
         </div>
 
-        <aside className="flex min-h-0 flex-col justify-center-safe gap-8 overflow-y-auto overscroll-contain pb-4">
+        <aside className="flex min-h-0 flex-col justify-center-safe gap-8 overflow-y-auto overscroll-contain pt-2 pb-4">
           {suggestion && suggestion !== "everything" ? (
             <Recommendations suggestion={suggestion} />
           ) : (
@@ -236,6 +255,6 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
           )}
         </aside>
       </div>
-    </VisitLayout>
+    </div>
   );
 }
