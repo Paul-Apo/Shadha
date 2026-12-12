@@ -1,6 +1,13 @@
 "use client";
 
-import { detectLanguage, looksLikeGlossaryEcho } from "@shada/shared";
+import {
+  budgetRequest,
+  budgetReply,
+  pairingRequest,
+  pairingReply,
+  detectLanguage,
+  looksLikeGlossaryEcho,
+} from "@shada/shared";
 import type { Emotion, VoiceMode } from "@shada/shared";
 import {
   createContext,
@@ -45,6 +52,7 @@ interface Guide {
   press(source: string): void;
   release(source: string): void;
   selectMode(mode: VoiceMode): void;
+  announce(reply: string, opening: boolean): void;
   sendText(text: string): Promise<boolean>;
 }
 
@@ -158,73 +166,94 @@ export function VoiceGuide({
     [publish, visit],
   );
 
-  const start = useCallback(async () => {
-    if (work.current || connection.current || status === "text") return;
-    if (budgetUntil.current !== null && performance.now() >= budgetUntil.current) {
-      expire();
-      return;
-    }
-    const operation = new AbortController();
-    work.current = operation;
-    setStatus("connecting");
-    setNotice(null);
-    try {
-      if (store.getState().view.name === "attract") await visit.start();
-      const sessionId = await visit.ensureSession();
-      if (operation.signal.aborted) return;
-      if (!sessionId) throw new Error("Visit unavailable");
-      // Browsers only give the microphone to https pages and localhost. The visit still
-      // starts, so the visitor can type instead.
-      if (!microphoneAllowed()) {
-        setStatus("text");
-        setNotice("insecure");
+  const start = useCallback(
+    async (opening?: string) => {
+      if (work.current || connection.current || status === "text") return;
+      if (budgetUntil.current !== null && performance.now() >= budgetUntil.current) {
+        expire();
         return;
       }
-      const language = store.getState().language;
-      connection.current = connectRealtime({
-        sessionId,
-        language,
-        mode,
-        ptt,
-        onPhase: (next) => {
-          setPhase(next);
-          if (next === "listening" || next === "speaking") {
-            window.dispatchEvent(new Event(VOICE_ACTIVITY_EVENT));
-          }
-        },
-        onStream: setStream,
-        onMic: setMic,
-        onLimit: (seconds) => {
-          if (budgetUntil.current !== null) return;
-          budgetUntil.current = performance.now() + seconds * 1000;
-          budgetTimer.current = setTimeout(expire, seconds * 1000);
-        },
-        onReady: () => setStatus("connected"),
-        onCaption,
-        onTurn: (id) => {
-          if (!history.current.some((turn) => turn.id === id)) {
-            publish([...history.current, { id, heard: "", saying: "" }]);
-          }
-        },
-        onFailure: (error) => {
-          connection.current = null;
-          setPhase("ready");
+      const operation = new AbortController();
+      work.current = operation;
+      setStatus("connecting");
+      setNotice(null);
+      try {
+        if (store.getState().view.name === "attract") await visit.start();
+        const sessionId = await visit.ensureSession();
+        if (operation.signal.aborted) return;
+        if (!sessionId) throw new Error("Visit unavailable");
+        // Browsers only give the microphone to https pages and localhost. The visit still
+        // starts, so the visitor can type instead.
+        if (!microphoneAllowed()) {
           setStatus("text");
-          if (!(error instanceof VoiceRequestError && error.code === "voice_disabled"))
-            setNotice("unavailable");
-        },
-        onExpire: expire,
-        onTool: (call, signal) => dispatchVoiceTool(kiosk, sessionId, call, signal, express),
-      });
-    } catch {
-      if (!operation.signal.aborted) {
-        setStatus("text");
-        setNotice("unavailable");
+          setNotice("insecure");
+          return;
+        }
+        const language = store.getState().language;
+        connection.current = connectRealtime({
+          sessionId,
+          language,
+          mode,
+          ptt,
+          onPhase: (next) => {
+            setPhase(next);
+            if (next === "listening" || next === "speaking") {
+              window.dispatchEvent(new Event(VOICE_ACTIVITY_EVENT));
+            }
+          },
+          onStream: setStream,
+          onMic: setMic,
+          onLimit: (seconds) => {
+            if (budgetUntil.current !== null) return;
+            budgetUntil.current = performance.now() + seconds * 1000;
+            budgetTimer.current = setTimeout(expire, seconds * 1000);
+          },
+          onReady: () => {
+            setStatus("connected");
+            if (opening && !store.getState().hostStopped) connection.current?.announce(opening);
+          },
+          onCaption,
+          onTranscript: (text) => {
+            const s = store.getState();
+            const lang = detectLanguage(text) ?? s.language;
+            const reply = pairingReply(text, lang, s.catalog[lang] ?? [], s.pairingDiscussed);
+            if (reply) store.setState({ pairingDiscussed: true });
+            const budget = !reply && budgetRequest(text);
+            if (budget) {
+              const offer = budgetReply(budget, lang, s.catalog[lang] ?? []);
+              if (offer) {
+                void dispatchVoiceTool(kiosk, sessionId, offer.show, operation.signal, express);
+                return offer.reply;
+              }
+            }
+            return reply;
+          },
+          onTurn: (id) => {
+            if (!history.current.some((turn) => turn.id === id)) {
+              publish([...history.current, { id, heard: "", saying: "" }]);
+            }
+          },
+          onFailure: (error) => {
+            connection.current = null;
+            setPhase("ready");
+            setStatus("text");
+            if (!(error instanceof VoiceRequestError && error.code === "voice_disabled"))
+              setNotice("unavailable");
+          },
+          onExpire: expire,
+          onTool: (call, signal) => dispatchVoiceTool(kiosk, sessionId, call, signal, express),
+        });
+      } catch {
+        if (!operation.signal.aborted) {
+          setStatus("text");
+          setNotice("unavailable");
+        }
+      } finally {
+        if (work.current === operation) work.current = null;
       }
-    } finally {
-      if (work.current === operation) work.current = null;
-    }
-  }, [status, expire, store, visit, mode, ptt, onCaption, publish, kiosk, express]);
+    },
+    [status, expire, store, visit, mode, ptt, onCaption, publish, kiosk, express],
+  );
 
   const press = useCallback(
     (source: string) => {
@@ -285,7 +314,14 @@ export function VoiceGuide({
 
   async function sendText(raw: string) {
     const text = clip(raw.trim());
-    if (!text || work.current) return false;
+    if (!text) return false;
+    // A typed question takes priority over a pending microphone prompt or welcome.
+    if (status === "connecting") {
+      work.current?.abort();
+      work.current = null;
+    }
+    if (work.current) return false;
+    store.setState({ hostStopped: true });
     const typed = detectLanguage(text);
     if (typed) await visit.switchLanguage(typed, "auto");
     closeConnection();
@@ -302,11 +338,14 @@ export function VoiceGuide({
     try {
       const sessionId = await visit.ensureSession();
       if (!sessionId || operation.signal.aborted) throw new Error("Visit unavailable");
+      const pairingDiscussed = store.getState().pairingDiscussed;
+      if (pairingRequest(text)) store.setState({ pairingDiscussed: true });
       const response = await voiceApi.text(
         {
           sessionId,
           language: store.getState().language,
           text,
+          pairingDiscussed,
           history: previous,
         },
         operation.signal,
@@ -362,6 +401,10 @@ export function VoiceGuide({
         press,
         release,
         selectMode,
+        announce: (reply, opening) => {
+          if (connection.current) connection.current.announce(reply);
+          else if (opening) void start(reply);
+        },
         sendText,
       }}
     >

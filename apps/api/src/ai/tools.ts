@@ -12,7 +12,7 @@ import { HttpError } from "../http/errors.js";
 
 const descriptions = {
   search_products:
-    "Search approved products by text, category, strength, occasion or maximum AED price.",
+    "Search approved products by text, category, strength, occasion or price. Use under_price for an exclusive budget, max_price for an inclusive one.",
   get_product: "Get approved product details, price, usage, story and FAQ by catalog ID.",
   get_maker:
     "Get a maker's approved profile and contacts consented for the kiosk screen by maker ID.",
@@ -20,7 +20,7 @@ const descriptions = {
     "Add an approved product to this visit's basket only on the visitor's explicit request.",
   remove_from_basket:
     "Remove a product from this visit's basket only on the visitor's explicit request.",
-  show: "Show the product grid, a product, a maker, or the basket on screen.",
+  show: "Use view picks with ids for 1–3 product clippings. Or show the product grid, a product, a maker, or the basket on screen.",
   express: "Set the camel's expression briefly.",
   checkout:
     "Hand off the current basket to the counter only when the visitor explicitly requests checkout.",
@@ -50,13 +50,20 @@ export async function runServerTool(db: Db, language: Language, name: string, ar
   switch (name) {
     case "search_products": {
       const { query, filters } = serverVoiceTools.search_products.parse(args);
-      const products = await listApprovedProducts(db, language, {
+      const matches = await listApprovedProducts(db, language, {
         ...(query && { q: query }),
         ...(filters?.category && { category: filters.category }),
         ...(filters?.strength && { strength: filters.strength }),
         ...(filters?.occasion && { occasion: filters.occasion }),
         ...(filters?.max_price !== undefined && { maxPriceAed: filters.max_price }),
       });
+      const limit = filters?.under_price;
+      const products = matches.filter(
+        (p) => p.in_stock && (limit === undefined || p.price_aed < limit),
+      );
+      const makers = await Promise.all(
+        [...new Set(products.map((p) => p.maker_id))].map((id) => getMaker(db, id, language)),
+      );
       return products.map(
         ({
           id,
@@ -68,6 +75,8 @@ export async function runServerTool(db: Db, language: Language, name: string, ar
           price_aed,
           in_stock,
           description,
+          story,
+          scent_notes,
         }) => ({
           id,
           name,
@@ -77,7 +86,10 @@ export async function runServerTool(db: Db, language: Language, name: string, ar
           maker_id,
           price_aed,
           in_stock,
+          maker_story: makers.find((m) => m?.id === maker_id)?.story,
           summary: shorten(description),
+          story,
+          scent_notes,
         }),
       );
     }

@@ -1,4 +1,8 @@
 import {
+  budgetReply,
+  budgetRequest,
+  pairingReply,
+  pairingRequest,
   realtimeRequestSchema,
   textChatRequestSchema,
   voiceToolRequestSchema,
@@ -12,7 +16,7 @@ import { textChat } from "../ai/text.js";
 import { runServerTool, voiceTools } from "../ai/tools.js";
 import { SESSION_INACTIVITY_LIMIT_MS } from "../config.js";
 import type { Db } from "../db/client.js";
-import { listApprovedProducts, writeToActiveSession } from "../db/repositories/index.js";
+import { getMaker, listApprovedProducts, writeToActiveSession } from "../db/repositories/index.js";
 import { HttpError, notFound, sessionEnded } from "../http/errors.js";
 import { checkVoiceHealth, type VoiceHealth } from "./health.js";
 import { transcriptionSettings } from "./transcription.js";
@@ -25,6 +29,19 @@ const secretSchema = z.object({
 export function voiceRouter(db: Db, config?: VoiceConfig): Router {
   const router = Router();
 
+  async function instructions(language: "en" | "ar") {
+    const products = await listApprovedProducts(db, language);
+    const makers = await Promise.all(
+      [...new Set(products.map((p) => p.maker_id))].map((id) => getMaker(db, id, language)),
+    );
+    return voiceInstructions(
+      language,
+      products,
+      makers.flatMap((m) =>
+        m ? [{ id: m.id, display_name: m.display_name, story: m.story }] : [],
+      ),
+    );
+  }
   async function touch(sessionId: string) {
     const visit = await writeToActiveSession(db, sessionId, {}, SESSION_INACTIVITY_LIMIT_MS);
     if (visit.status === "not_found") throw notFound("Session not found");
@@ -46,7 +63,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
       throw new HttpError(503, "voice_disabled", "Voice is off. Use text chat.");
     const { sessionId, language, mode } = realtimeRequestSchema.parse(req.body);
     await touch(sessionId);
-    const catalog = await listApprovedProducts(db, language);
+
     const secret = await openAi(
       config,
       "realtime/client_secrets",
@@ -55,7 +72,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
         session: {
           type: "realtime",
           model: config.realtimeModel,
-          instructions: voiceInstructions(language, catalog),
+          instructions: await instructions(language),
           tools: voiceTools,
           max_output_tokens: 600,
           audio: {
@@ -64,7 +81,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
               noise_reduction: { type: "near_field" },
               turn_detection:
                 mode === "quiet"
-                  ? { type: "server_vad", create_response: true, interrupt_response: false }
+                  ? { type: "server_vad", create_response: false, interrupt_response: false }
                   : null,
             },
             output: { voice: config.voice },
@@ -98,12 +115,36 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
     if (!config) throw new HttpError(503, "text_unavailable", "Text chat is unavailable.");
     const request = textChatRequestSchema.parse(req.body);
     await touch(request.sessionId);
-    const catalog = await listApprovedProducts(db, request.language);
+
+    if (pairingRequest(request.text)) {
+      const reply = pairingReply(
+        request.text,
+        request.language,
+        await listApprovedProducts(db, request.language),
+        !!request.pairingDiscussed || request.history.some((t) => pairingRequest(t.heard)),
+      );
+      res.set("Cache-Control", "no-store").json({ reply, clientToolCalls: [] });
+      return;
+    }
+    const budget = budgetRequest(request.text);
+    if (budget) {
+      const offer = budgetReply(
+        budget,
+        request.language,
+        await listApprovedProducts(db, request.language),
+      );
+      if (offer) {
+        res
+          .set("Cache-Control", "no-store")
+          .json({ reply: offer.reply, clientToolCalls: [offer.show] });
+        return;
+      }
+    }
     const { usage, ...reply } = await textChat(
       db,
       config,
       request,
-      voiceInstructions(request.language, catalog),
+      await instructions(request.language),
     );
     req.log?.info({ sessionId: request.sessionId, channel: "text", ...usage }, "voice usage");
     res.set("Cache-Control", "no-store").json(reply);

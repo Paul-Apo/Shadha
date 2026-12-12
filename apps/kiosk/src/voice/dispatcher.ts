@@ -1,4 +1,10 @@
-import { clientVoiceTools, serverVoiceTools, type Emotion, type VoiceCall } from "@shada/shared";
+import {
+  shownPicks,
+  clientVoiceTools,
+  serverVoiceTools,
+  type Emotion,
+  type VoiceCall,
+} from "@shada/shared";
 import type { KioskContextValue } from "@/components/kiosk/KioskProvider";
 import { voiceApi } from "./api";
 
@@ -10,6 +16,19 @@ const unknownProduct = {
 const unknownMaker = {
   error: "That maker could not be found. Please find a maker from the approved catalog.",
 };
+
+/** Proactive captions and requested recommendations share the same show action.
+ * Only visitor requests should leave the current view or stop the silent timer. */
+export function showPicks(store: KioskContextValue["store"], ids: string[], hostStep?: number) {
+  const state = store.getState();
+  const items = state.catalog[state.language] ?? [];
+  if (ids.some((id) => !items.some((p) => p.id === id && p.in_stock))) return false;
+  const picks = [...new Set(ids)];
+  if (hostStep === undefined)
+    store.setState({ picks, hostStopped: true, view: { name: "conversation" } });
+  else store.setState({ picks, hostStep });
+  return true;
+}
 
 export async function dispatchVoiceTool(
   kiosk: KioskContextValue,
@@ -71,7 +90,10 @@ export async function dispatchVoiceTool(
       const parsed = clientVoiceTools.show.safeParse(args);
       if (!parsed.success) return invalid;
       const view = parsed.data;
-      if (view.view === "grid") {
+      if (view.view === "picks") {
+        if (!showPicks(store, view.ids)) return unknownProduct;
+        return { ok: true, shown: shownPicks(view.ids, state.catalog[state.language] ?? []) };
+      } else if (view.view === "grid") {
         state.setFilters({});
         state.setView({ name: "grid" });
       } else if (view.view === "basket") {

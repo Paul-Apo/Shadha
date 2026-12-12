@@ -53,6 +53,10 @@ export interface KioskState {
   /** False after a request fails to reach the API; drives the offline banner. */
   online: boolean;
   pending: number;
+  pairingDiscussed: boolean;
+  hostStep: number;
+  hostStopped: boolean;
+  picks: string[];
   voiceEnabled: boolean;
   operatorMode: VoiceMode;
   /** True once the proxy says this screen isn't paired. */
@@ -89,6 +93,10 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
   const freshVisit = () => ({
     languageSource: null as LanguageSource | null,
     sessionId: null,
+    pairingDiscussed: false,
+    hostStep: -1,
+    hostStopped: false,
+    picks: [],
     basket: [],
     view: { name: "attract" } as View,
     filters: NO_FILTERS,

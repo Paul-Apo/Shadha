@@ -103,6 +103,8 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
     }
     await admin.getByRole("button", { name: "Products", exact: true }).click();
     await admin.getByLabel("Product name · EN").fill(name);
+    await admin.getByLabel("Feature on the kiosk").check();
+    await admin.getByLabel("Featured note · EN").fill("Sample highlight");
     await admin.getByRole("button", { name: "Save product" }).click();
     await expect(admin.getByRole("status").filter({ hasText: "Changes saved" })).toBeVisible();
     admin.once("dialog", (dialog) => dialog.accept());
@@ -112,6 +114,7 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
     const k = kiosk(page, "en");
     await page.goto("/");
     await k.attract().tap();
+    await expect(page.getByTestId("highlights")).toContainText("Sample highlight");
     await k.button(k.t("suggestion.everything")).tap();
     await k.openProduct({ en: name, ar: "قطعة" });
     await admin.getByRole("button", { name: "Sign out" }).click();

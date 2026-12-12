@@ -153,7 +153,11 @@ export function VoiceControls() {
           value={input}
           onChange={(event) => setInput(event.target.value)}
         />
-        <Button type="submit" variant="secondary" disabled={blocked || !input.trim()}>
+        <Button
+          type="submit"
+          variant="secondary"
+          disabled={(guide.status === "text" && blocked) || !input.trim()}
+        >
           {t("voice.send")}
         </Button>
         <Chip selected={keyboard} onClick={() => setKeyboard((open) => !open)}>

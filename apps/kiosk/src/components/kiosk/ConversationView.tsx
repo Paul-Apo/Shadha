@@ -1,5 +1,7 @@
 "use client";
 
+import { welcome } from "@shada/shared";
+import { Highlights } from "./Highlights";
 import { Button, Chip, Rule, SkeletonClipping } from "@/components/ui";
 import { useT } from "@/i18n/use-t";
 import {
@@ -79,6 +81,8 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
   const t = useT();
 
   const guide = useVoiceGuide();
+  const language = useKioskStore((s) => s.language);
+  const items = useKioskStore((s) => s.catalog[s.language]);
   const online = useKioskStore((s) => s.online);
   const askOffline = (id: SuggestionId) => {
     const s = store.getState();
@@ -93,10 +97,15 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
   return (
     <VisitLayout stage={suggestion ? "narrow" : "wide"}>
       <div className="flex flex-col gap-8">
-        <h2 aria-live="polite" className="text-h1 font-bold">
-          {suggestion ? t(`suggestion.${suggestion}`) : t("conversation.greeting")}
+        <h2 aria-live="polite" className="text-h2 font-bold">
+          {suggestion
+            ? t(`suggestion.${suggestion}`)
+            : items?.length
+              ? welcome(items, language).reply
+              : t("conversation.greeting")}
         </h2>
         <Rule />
+        {!suggestion && <Highlights />}
         <div className="flex flex-col gap-4">
           {!suggestion ? (
             <p className="text-lead text-faded-ink">{t("conversation.prompt")}</p>
