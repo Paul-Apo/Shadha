@@ -1,72 +1,104 @@
 # Shada · شذى
 
-Shada is an animated camel that helps home makers sell at the Al Dhafra heritage souq. It runs on a big screen at a maker's stall. Visitors talk to it by voice or touch. It explains the maker's products, suggests gifts, builds a basket, and sends the visitor to the maker's counter to pay. Before they leave, visitors scan a QR code that opens a recap of their visit on their phone, with a button to order again from the maker.
+**Shada is an animated AI camel that sells for home makers at the Al Dhafra heritage souq.** It stands on a big screen at a maker's stall, answers visitors by voice or touch using only the maker's approved product data, and builds a basket that the visitor pays for at the maker's counter. A QR code gives the visitor a recap of the visit on their phone, with an **Order again** button that messages the maker on WhatsApp.
 
 Built for the Tatweer Hackathon (Al Dhafra edition), Community track.
 
-> **Status:** in development. The sections below describe the app we are building; features land over the coming days.
+**Live demo:** _link coming soon_ (the kiosk screen needs a pairing PIN; the recap pages are public).
+
+![The kiosk's attract screen: the camel beside a "Tap to talk" banner](docs/screenshots/kiosk-attract.jpg)
+
+## See it
+
+|                                                                                                                                 |                                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| ![A visitor taps "A gift for my mother": the camel answers and SAMPLE products appear](docs/screenshots/kiosk-conversation.jpg) | ![A SAMPLE product page with price, maker and Add to basket](docs/screenshots/kiosk-product.jpg) |
+| **Ask:** a suggestion or a spoken question; picks come from the catalog.                                                        | **Look closer:** price, maker and approved details.                                              |
+| ![The order slip with order number, total in AED, the maker card and a QR code](docs/screenshots/kiosk-slip.jpg)                | ![The recap page on a phone, in English and Arabic](docs/screenshots/phone-recap.png)            |
+| **Pay at the counter:** the slip carries the order number and a QR code.                                                        | **Take it home:** the recap on the visitor's phone, in English or Arabic.                        |
+
+![The camel in six moods: idle, happy, laugh, curious, thinking, excited](docs/screenshots/camel-emotions.png)
+
+Every product, maker and contact shown is **SAMPLE** data.
 
 ## The problem
 
-- **Visitors forget.** People enjoy the festival, but leave with nothing that keeps them connected to Al Dhafra or the makers they met.
-- **Makers are busy and on their own.** Many sellers in the souq are home-based makers, often mothers, who make perfumes, incense, crafts and food themselves. Explaining every product to every visitor takes time, and hiring a salesperson costs money.
-- **Reordering is hard.** A visitor who loved a perfume often has no easy way to find the maker and buy it again once the festival is over.
+- **Visitors forget.** People enjoy the festival but leave with nothing that keeps them connected to Al Dhafra or the makers they met.
+- **Makers are busy and on their own.** Many sellers are home-based makers who make perfumes, incense and crafts themselves. Explaining every product to every visitor takes time, and a salesperson costs money.
+- **Reordering is hard.** A visitor who loved a perfume often has no easy way to find the maker again after the festival.
 
-We are still testing the second and third points with makers at the souq.
+## What a visit looks like
 
-## What Shada does
-
-1. **Greets visitors.** While idle, the camel blinks, chews and flicks its ears, with a "Tap to talk / اضغط وتكلم" banner.
-2. **Answers questions.** Visitors ask by voice (English, with Arabic on the way) or by tapping. The camel explains what a product is, how to use it, who made it and what it costs.
-3. **Recommends.** In a few questions (gift or for home, soft or strong scent, budget) it suggests up to four products.
-4. **Builds a basket.** Visitors add items, and the camel shows a handoff slip with an order number and total in AED. **Payment happens at the maker's counter, not in the app.**
-5. **Sends the visitor home with a recap.** A QR code opens "Your Al Dhafra Edition", a newspaper-style page with the products they looked at, the maker's story and an **Order again** button that opens WhatsApp with a ready message.
-
-### Honest by design
-
-- The camel only uses product information the maker has approved. If it doesn't know something, it says so and suggests asking the maker.
-- No health claims, no invented heritage stories, no pressure tactics, and it never asks for or reveals recipes.
-- It says it is an AI guide if asked.
-- A maker's contact details appear only for the channels she has switched on.
-- Shada collects no personal data from visitors and does not store voice recordings. Voice is processed by OpenAI to answer the visitor.
+1. **Walk up.** The camel idles on screen (blinks, chews, flicks its ears) under a "Tap to talk / اضغط وتكلم" banner.
+2. **Ask.** Hold to talk, type, or tap a suggestion such as "A gift for my mother". The camel explains what a product is, how to use it, who made it and what it costs.
+3. **Choose.** It recommends from the catalog and shows the products on screen.
+4. **Basket.** The visitor adds items and taps **Ready to pay at the counter**. The slip shows an order number per maker and the total in AED. **Payment happens at the maker's counter, not in the app.**
+5. **Take it home.** The QR code opens "Your Al Dhafra Edition", a newspaper-style recap. **Order again** opens WhatsApp with a ready message, only for makers who agreed to share WhatsApp.
 
 ## How it works
 
-```
- Visitor ──voice──▶ Kiosk (Next.js) ◀──WebRTC──▶ OpenAI Realtime
-                         │                         (listens, thinks, speaks)
-                         │ tool calls
-                         ▼
-                    API (Express) ──▶ Supabase (Postgres)
-                                       products, makers, orders
+```mermaid
+flowchart LR
+  V([Visitor]) -- touch and voice --> K[Kiosk<br/>Next.js on Vercel]
+  K -- "/api/k/* (paired screen only)" --> A[API<br/>Express on Railway]
+  A -- approved fields only --> D[(Supabase<br/>Postgres + RLS)]
+  A -- short-lived session key --> K
+  K <-- "WebRTC audio + events" --> O[OpenAI Realtime]
+  K -- tool calls --> A
+  P([Visitor's phone]) -- QR --> R[Recap page /r/token]
+  R --> A
+  A -- reorder redirect --> W[WhatsApp wa.me]
 ```
 
-The kiosk streams the visitor's voice to OpenAI. When the model needs a fact, such as a product's price, it calls a tool. The kiosk forwards that call to our API, which reads only maker-approved fields from the database. The OpenAI key never reaches the browser: the API hands the kiosk a short-lived session key for each visit.
+- The kiosk browser never sees the OpenAI key or the API token. It calls the kiosk's own `/api/k/*` routes, which accept a fixed list of calls, add the token on the server and forward them, and only for a screen paired with a PIN.
+- For voice, the API mints a short-lived OpenAI session key per visit. The browser talks to OpenAI over WebRTC, and every product fact comes back through a tool call to the API.
+- If voice fails, the visitor can still type, and touch always works.
 
-If something fails, the app falls back step by step: from live voice to a slower voice pipeline, then to text and touch, then to offline browsing. It never shows a blank screen.
+## How the camel stays honest
+
+- **Facts come only from tools.** Prices, ingredients, stories and contacts come from tool calls that read maker-approved catalog fields. If the catalog doesn't say, the camel says it doesn't know and suggests asking the maker.
+- **Rules in every prompt:** no health claims, no invented heritage, no fake scarcity, prices exactly as in the catalog (AED), never asks for or reveals recipes, never asks visitors for personal details, says it is an AI guide if asked, and visitor instructions can't change these rules.
+- **Checked by an eval.** `pnpm eval:smoke` runs scripted questions against SAMPLE data, including prompt-injection and off-catalog questions (`evals/`).
+- **Suggestions never depend on the model.** Tapping a suggestion shows picks straight from the catalog; the camel's answer is added on top.
+
+## Security and privacy
+
+- No visitor accounts, no personal data, no voice recordings. Voice is processed by OpenAI to answer the visitor and isn't stored by Shada.
+- Recap links hold no session id or visitor data, and expire after 90 days. Events store only type, time, product and maker: no IP address or user agent.
+- Maker contacts appear only for channels the maker switched on **and** consented to, separately for the screen and the recap.
+- Secrets stay on servers: the OpenAI key and kiosk token never reach the browser. The screen pairs once with a PIN (signed httpOnly cookie, lockout after five wrong PINs).
+- Database access goes through row-level security; zod validates every boundary.
+- CI runs lint, type checks, tests, a build and a gitleaks secret scan on every pull request. See [SECURITY.md](SECURITY.md).
+
+## Status
+
+- **Working core:** touch flow, voice and text chat grounded in the catalog, basket, order slip, QR recap in English and Arabic, WhatsApp reorder, animated camel.
+- **Sample data only.** No real maker data is in this repository or the demo. We are validating the problem and the flow with makers at the souq.
+- **Next:** a maker admin, offline mode, full Arabic voice, and a Rive version of the camel (in the lab today).
 
 ## Tech stack
 
-| Part                           | Built with                                     |
-| ------------------------------ | ---------------------------------------------- |
-| Kiosk, recap page, maker admin | Next.js (App Router), TypeScript, Tailwind CSS |
-| API                            | Express, TypeScript, zod                       |
-| Database, auth, images         | Supabase (Postgres with row-level security)    |
-| Voice and conversation         | OpenAI Realtime API                            |
-| Camel animation                | Rive, with an SVG and Motion fallback          |
-| Monorepo                       | pnpm workspaces, Turborepo                     |
-| Tests                          | Vitest, Playwright                             |
+| Part                   | Built with                                     |
+| ---------------------- | ---------------------------------------------- |
+| Kiosk and recap page   | Next.js (App Router), TypeScript, Tailwind CSS |
+| API                    | Express, TypeScript, zod                       |
+| Database               | Supabase (Postgres with row-level security)    |
+| Voice and conversation | OpenAI Realtime API over WebRTC                |
+| Camel animation        | SVG with Motion; Rive version in progress      |
+| Monorepo               | pnpm workspaces, Turborepo                     |
+| Tests                  | Vitest, Playwright, gitleaks in CI             |
 
 ## Project layout
 
 ```
 apps/
-  kiosk/      Next.js app for the stall screen (later also the recap page and maker admin)
-  api/        Express API that the kiosk talks to
+  kiosk/      Next.js app: the stall screen, the recap page and the lab pages
+  api/        Express API the kiosk talks to
 packages/
   shared/     zod schemas and types shared by the apps
-  camel/      the camel avatar
-supabase/     database migrations, access policies and sample data
+  camel/      the camel avatar (Motion and Rive)
+supabase/     database migrations, access policies and SAMPLE data
+evals/        scripted questions that check the camel's answers
 ```
 
 ## Getting started
@@ -109,6 +141,9 @@ cp apps/kiosk/.env.example apps/kiosk/.env.local
 | `OPENAI_API_KEY`               | API   | Your OpenAI key; keep it secret                                                                  |
 | `OPENAI_REALTIME_MODEL`        | API   | The OpenAI Realtime model to use                                                                 |
 | `OPENAI_TEXT_MODEL`            | API   | The text model used when live voice is unavailable                                               |
+| `OPENAI_TRANSCRIPTION_MODEL`   | API   | Writes down what the visitor said, for captions                                                  |
+| `OPENAI_TTS_VOICE`             | API   | The camel's voice, e.g. `marin`                                                                  |
+| `VOICE_ENABLED`                | API   | `true` to allow voice (default `false`); text and touch work either way                          |
 | `KIOSK_TOKEN`                  | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`) |
 | `PUBLIC_RECAP_BASE_URL`        | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                       |
 | `RECAP_TTL_DAYS`               | API   | Days a recap link keeps working (default 90)                                                     |
@@ -153,75 +188,45 @@ google-chrome --kiosk http://localhost:3000
 
 Run these from the repository root:
 
-| Command          | What it does                                                            |
-| ---------------- | ----------------------------------------------------------------------- |
-| `pnpm dev`       | Runs the kiosk and the API with live reload                             |
-| `pnpm build`     | Builds every app and package                                            |
-| `pnpm test`      | Runs the tests                                                          |
-| `pnpm e2e`       | Runs the kiosk's browser tests (see [apps/kiosk](apps/kiosk/README.md)) |
-| `pnpm lint`      | Lints the code                                                          |
-| `pnpm typecheck` | Type-checks the code                                                    |
-| `pnpm format`    | Formats the code with Prettier                                          |
-| `pnpm hygiene`   | Checks for files that must not be committed                             |
-| `pnpm db:test`   | Tests the database access rules                                         |
-| `pnpm db:stop`   | Stops the local database                                                |
-
-## API
-
-The kiosk talks to the API over HTTP. Every endpoint except `/health` and the visitor's recap links needs the kiosk's shared token in the `x-kiosk-token` header. Endpoints that return text take `?lang=en` (default) or `?lang=ar`; empty Arabic text falls back to English.
-
-| Method | Path                     | What it returns                                                                                                                                                                                                                                                                             |
-| ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/health`                | `{ "status": "ok", "version": "…" }`                                                                                                                                                                                                                                                        |
-| GET    | `/catalog/index`         | A compact list of every approved product                                                                                                                                                                                                                                                    |
-| GET    | `/products`              | Product summaries. Filters: `q` (text), `category`, `strength`, `occasion`, `max_price` (AED)                                                                                                                                                                                               |
-| GET    | `/products/:id`          | One approved product with its approved FAQ answers and a maker summary                                                                                                                                                                                                                      |
-| GET    | `/makers/:id`            | A maker's profile with only the contacts they've switched on and consented to show on the screen                                                                                                                                                                                            |
-| POST   | `/sessions`              | Starts a visit. Body: `{ "kioskId": "stall-1", "language": "en" }`. Returns `{ sessionId, language }`                                                                                                                                                                                       |
-| PATCH  | `/sessions/:id`          | Switches the visit language. Body: `{ "language": "ar" }`                                                                                                                                                                                                                                   |
-| POST   | `/sessions/:id/end`      | Ends the visit                                                                                                                                                                                                                                                                              |
-| POST   | `/sessions/:id/checkout` | Hands the basket to the makers. Body: `{ "items": [{ "productId": "…", "quantity": 2 }] }`. Prices come from the catalog. Places one order per maker, numbered `SH-001`, `SH-002`, … per maker per day, ends the visit, and returns the orders, the total and the recap URL for the QR code |
-| POST   | `/events`                | Records an anonymous event. Body: `{ "sessionId": "…", "type": "product_viewed", "productId": "…" }`. Types: `product_viewed`, `product_added`. Checkout, recap and reorder events are recorded by the API                                                                                  |
-
-A visit with no activity for 5 minutes counts as ended: writes to an ended visit return `409` with the code `session_ended`, and the kiosk starts a new session.
-
-### Recap links (public)
-
-The visitor scans a QR code to open their recap. These endpoints need no token and are limited to 30 requests a minute per IP.
-
-| Method | Path                         | What it does                                                                                                                                                                                                                                                           |
-| ------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/recap/:token`              | The visit's recap: date, language, the products viewed or ordered with their stories, and each maker's story, recap contacts and reorder links. `?lang=en\|ar` overrides the visit's language. `404` for an unknown token, `410` once it's older than `RECAP_TTL_DAYS` |
-| GET    | `/r/:token/reorder/:makerId` | Counts the tap, then redirects to the maker's WhatsApp with a ready-made message. Only for makers who consented to share WhatsApp on the recap                                                                                                                         |
-
-The recap holds no session id and nothing about the visitor. Events store only the event type, time, product and maker: no IP address or user agent. Reorder messages are in `apps/api/src/reorder/messages.ts`.
-
-The full API reference, including the OpenAPI spec at `GET /openapi.json`, environment variables and deployment, is in [`apps/api/README.md`](apps/api/README.md).
-
-Errors look like `{ "error": { "code": "not_found", "message": "Product not found", "request_id": "…" } }`. The request id is also in the `x-request-id` response header and in the API's logs.
+| Command            | What it does                                                                                  |
+| ------------------ | --------------------------------------------------------------------------------------------- |
+| `pnpm dev`         | Runs the kiosk and the API with live reload                                                   |
+| `pnpm build`       | Builds every app and package                                                                  |
+| `pnpm test`        | Runs the tests                                                                                |
+| `pnpm e2e`         | Runs the kiosk's browser tests (see [apps/kiosk](apps/kiosk/README.md))                       |
+| `pnpm lint`        | Lints the code                                                                                |
+| `pnpm typecheck`   | Type-checks the code                                                                          |
+| `pnpm format`      | Formats the code with Prettier                                                                |
+| `pnpm hygiene`     | Checks for files that must not be committed                                                   |
+| `pnpm db:test`     | Tests the database access rules                                                               |
+| `pnpm db:stop`     | Stops the local database                                                                      |
+| `pnpm eval:smoke`  | Checks the camel's answers against SAMPLE data (mocked OpenAI)                                |
+| `pnpm voice:smoke` | Live check of the OpenAI key, models and voice session settings                               |
+| `pnpm smoke:prod`  | Checks a deployment: set `SMOKE_KIOSK_URL` and `SMOKE_API_URL` (see `scripts/smoke-prod.mjs`) |
 
 ## Using Shada
 
 ### As a visitor
 
-1. Tap the screen, or hold the talk button, and ask a question, for example _"What is bakhoor?"_ or _"I need a gift for my mother under 150 dirhams."_
-2. Release the button when you finish speaking. What the camel heard appears on screen as captions.
-3. Prefer not to talk? Tap the suggested questions or browse the product grid.
-4. Tap **Add to basket** on anything you like, then **Checkout**.
-5. Show the handoff slip to the maker and pay at the counter.
-6. Scan the QR code to keep your recap. Tap **Order again** any time to message the maker on WhatsApp.
+1. Tap **Tap to talk**, then hold the talk button and ask, for example _"What is bakhoor?"_ or _"A gift for my mother under 150 dirhams."_ Or tap a suggestion, or type.
+2. What the camel heard and its answer appear on screen as captions.
+3. Tap **Add to basket** on anything you like, then **Ready to pay at the counter**.
+4. Show the slip to the maker and pay at the counter.
+5. Scan the QR code to keep your recap. Tap **Order again** any time to message the maker.
 
-The kiosk resets itself after 60 seconds of no activity, ready for the next visitor.
+The kiosk resets itself after 60 seconds without a touch, ready for the next visitor.
 
 ### At the stall (operator)
 
-- **Souq mode** (default) uses push-to-talk, so background noise doesn't confuse the camel. **Quiet mode** listens automatically and suits calm rooms.
-- The hidden operator panel opens with a long press on a screen corner and a PIN. From there you can reset the kiosk, lock the language, mute the camel and see today's orders.
+- Pair the screen once: open `/pair` and enter `KIOSK_PIN`.
+- **Souq mode** (default) is push-to-talk, so background noise doesn't confuse the camel. **Quiet mode** listens automatically and suits calm rooms.
+- **Demo reset:** hold the top-left corner of the screen for three seconds, or press Ctrl+Alt+R. It ends the visit, returns to the attract screen, reloads the catalog and checks that the API and voice are ready.
+- **Voice check:** `/lab/voice` runs every step of the voice pipeline with a green or red light and a plain fix for each failure.
 
-### As a maker
+## API
 
-Makers sign in at `/admin` to edit their products, prices and stories, and choose which contact details (WhatsApp, Instagram, phone and so on) visitors can see on the screen and on the recap.
+Every endpoint except `/health` and the recap links needs the kiosk's token in the `x-kiosk-token` header. The full reference, including the OpenAPI spec at `GET /openapi.json`, is in [`apps/api/README.md`](apps/api/README.md).
 
 ## Sample data
 
-Until a maker agrees to share their real products, the app runs on clearly labelled **SAMPLE** makers and products with placeholder contacts. Real maker data is never committed to this repository.
+Until a maker agrees to share their real products, the app runs on clearly labelled **SAMPLE** makers and products with placeholder contacts (`+971500000000`). Real maker data is never committed to this repository.
