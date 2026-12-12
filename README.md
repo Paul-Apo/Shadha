@@ -97,6 +97,7 @@ apps/
 packages/
   shared/     zod schemas and types shared by the apps
   camel/      the camel avatar (Motion and Rive)
+  ui/         the design system: tokens, type scale and components
 supabase/     database migrations, access policies and SAMPLE data
 evals/        scripted questions that check the camel's answers
 ```
@@ -184,6 +185,12 @@ For a stall or a big screen, open the kiosk in Chrome's kiosk mode:
 ```bash
 google-chrome --kiosk http://localhost:3000
 ```
+
+### Design system
+
+`packages/ui` (`@shada/ui`) holds the design tokens (two palettes, an 8 px spacing grid, hairlines, motion and layers), a strict type scale with presets for the kiosk, the phone recap and the admin, and the components built on them. Components may use only the named styles (`type-body`, `type-h2`…) and colour roles (`text-ink`, `bg-canvas`…): the `shada-ui/no-raw-style` lint rule fails on raw font sizes and hex colours. `theme.css` is generated from the tokens with `pnpm --filter @shada/ui gen:css`, and a test fails if it is out of date.
+
+Open <http://localhost:3000/lab/design> (in development, or on a paired screen) to review the system: token tables with WCAG contrast for every text pair, type specimens in English and Arabic at real size, every component, and five mock screens with SAMPLE data. The switches at the top change the type pairing (A or B), the palette (Ivory or Dune) and the language. `?screen=attract&lang=ar&pairing=b&palette=dune` shows one screen alone at full size.
 
 ### Test and other commands
 

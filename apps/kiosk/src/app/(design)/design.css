@@ -1,0 +1,14 @@
+/* The design system review page. Only @shada/ui tokens exist here: none of the kiosk theme. */
+@import "tailwindcss" source(none);
+@import "@shada/ui/theme.css";
+
+@source "./";
+@source "../../../../../packages/ui/src";
+
+@layer base {
+  body {
+    background-color: var(--ui-canvas);
+    color: var(--ui-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+}
