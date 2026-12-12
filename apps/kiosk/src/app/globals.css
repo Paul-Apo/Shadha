@@ -123,6 +123,40 @@
     font-family: var(--font-arabic);
   }
 
+  /*
+   * Amiri reads smaller than the Latin faces at the same size and its marks need room,
+   * so Arabic text gets a larger scale and looser lines. English inside an Arabic page
+   * (lang="en") keeps the Latin scale.
+   */
+  [lang="ar"] {
+    --text-body: 32px;
+    --text-body--line-height: 1.75;
+    --text-lead: 38px;
+    --text-lead--line-height: 1.7;
+    --text-h3: 48px;
+    --text-h3--line-height: 1.45;
+    --text-h2: 60px;
+    --text-h2--line-height: 1.4;
+    --text-h1: 76px;
+    --text-h1--line-height: 1.35;
+  }
+  [lang="en"] {
+    --text-body: 28px;
+    --text-body--line-height: 1.45;
+    --text-lead: 34px;
+    --text-lead--line-height: 1.4;
+    --text-h3: 44px;
+    --text-h3--line-height: 1.2;
+    --text-h2: 56px;
+    --text-h2--line-height: 1.15;
+    --text-h1: 72px;
+    --text-h1--line-height: 1.1;
+  }
+  :lang(ar) body {
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+  }
+
   input {
     user-select: text;
     -webkit-user-select: text;

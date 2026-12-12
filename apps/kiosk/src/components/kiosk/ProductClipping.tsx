@@ -7,7 +7,7 @@ import { cx } from "@/components/ui/cx";
 import { useT } from "@/i18n/use-t";
 import type { ProductOrigin } from "@/lib/store";
 import { AddToBasketButton } from "./AddToBasketButton";
-import { useKiosk } from "./KioskProvider";
+import { useKiosk, useKioskStore } from "./KioskProvider";
 import { ProductImage } from "./ProductImage";
 
 /** A product as a newspaper cutting: tap the picture or name to open it, or add it straight away. */
@@ -28,6 +28,9 @@ export function ProductClipping({
 }) {
   const { store } = useKiosk();
   const t = useT();
+  // The name in the other script, when that catalog is loaded (it loads in the background).
+  const other = useKioskStore((s) => (s.language === "ar" ? "en" : "ar"));
+  const otherName = useKioskStore((s) => s.catalog[other]?.find((p) => p.id === product.id)?.name);
   return (
     <Clipping
       tilt={tilt}
@@ -51,7 +54,14 @@ export function ProductClipping({
             <SampleStamp className={cx("absolute end-3 top-3", layout === "row" && "scale-75")} />
           ) : null}
         </div>
-        <h3 className="text-h3 leading-tight font-bold">{product.name}</h3>
+        <div>
+          <h3 className="text-h3 leading-tight font-bold">{product.name}</h3>
+          {otherName ? (
+            <p lang={other} className="text-body text-faded-ink">
+              {otherName}
+            </p>
+          ) : null}
+        </div>
         {reason ?? <Price amount={product.price_aed} className="text-lead" />}
       </button>
       {product.in_stock ? (

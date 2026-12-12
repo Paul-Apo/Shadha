@@ -24,11 +24,11 @@ export function HandoffSlip({ checkout }: { checkout: CheckoutResponse }) {
           // It scrolls when several makers are on the slip, so it must take keyboard focus.
           tabIndex={0}
           aria-labelledby="handoff-title"
-          className="flex min-w-0 flex-1 animate-rise flex-col gap-8 overflow-y-auto border-4 border-double border-ink bg-aged-paper p-10"
+          className="flex min-w-0 flex-1 animate-rise flex-col gap-8 overflow-y-auto border-4 border-double border-ink bg-aged-paper p-10 rtl:gap-5 rtl:py-7"
         >
           <h2
             id="handoff-title"
-            className="text-center font-headline text-h1 font-bold tracking-wide uppercase"
+            className="text-center font-headline text-h1 font-bold tracking-wide uppercase rtl:text-h2"
           >
             {t("handoff.title")}
           </h2>
