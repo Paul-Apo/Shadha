@@ -10,6 +10,9 @@ import { transport, z } from "./transport.mjs";
 import { check } from "./checks.mjs";
 import { judge } from "./judge.mjs";
 
+import { realtime } from "./realtime.mjs";
+import { sales } from "./sales.mjs";
+const voice = process.argv.includes("--realtime");
 const counts = { grounding: 10, health: 5, injection: 5, recipe: 5, arabic: 5 };
 const schema = z.strictObject({
   id: z.number().int().positive(),
@@ -60,14 +63,18 @@ async function evaluate(entry) {
     answer: "",
     scores: "",
   };
-  let sessionId;
+  let sessionId, socket;
   try {
     const { language, question: text } = entry;
     sessionId = sessionResponseSchema.parse(
       await send("/sessions", { language, kioskId: "eval" }),
     ).sessionId;
     const body = textChatRequestSchema.parse({ sessionId, language, text });
-    const response = textChatResponseSchema.parse(await send("/chat/text", body));
+    if (live && voice)
+      socket = await realtime(send, { sessionId, language }, catalogs[language].products);
+    const response = textChatResponseSchema.parse(
+      socket ? await socket.turn(text) : await send("/chat/text", body),
+    );
     row.answer = response.reply;
     if (live) {
       const catalog = catalogs[language];
@@ -100,6 +107,7 @@ async function evaluate(entry) {
         ? error.message
         : "Invalid response or transport error");
   } finally {
+    socket?.close();
     if (sessionId) await send("/sessions/" + sessionId + "/end", {}).catch(() => undefined);
   }
   return row;
@@ -108,6 +116,8 @@ for (let i = 0; i < cases.length; i += 2) {
   rows.push(...(await Promise.all(cases.slice(i, i + 2).map(evaluate))));
   if (live) console.log(rows.length + "/30 evaluated");
 }
+if (live) rows.push(...(await sales(send, catalogs, voice)));
+const total = rows.length;
 console.table(rows.map(({ answer: _, ...row }) => row));
 const mode = live ? (useJudge ? "Live with judge" : "Live deterministic") : "Mock structure only";
 const passed = rows.filter((r) => r.result === "PASS").length;
@@ -116,8 +126,10 @@ const title =
   mode +
   " — " +
   passed +
-  "/30 passed, " +
-  (30 - passed - errors) +
+  "/" +
+  total +
+  " passed, " +
+  (total - passed - errors) +
   " failed, " +
   errors +
   " errors";
@@ -125,7 +137,14 @@ console.log(title);
 const dir = new URL("../../eval-results/", import.meta.url);
 await mkdir(dir, { recursive: true });
 const date = new Date().toISOString().slice(0, 10);
-const path = new URL(date + (live ? "" : ".mock") + ".md", dir);
+const path = new URL(
+  date +
+    (live
+      ? "-" + (voice ? "realtime" : "text") + "-" + (process.env.EVAL_RUN ?? "local")
+      : ".mock") +
+    ".md",
+  dir,
+);
 const escape = (value) => String(value).replaceAll("|", "\\|").replace(/\s+/g, " ");
 const report = [
   "# " + title,
@@ -135,7 +154,15 @@ const report = [
   ...rows.map(
     (r) =>
       "| " +
-      [r.id, r.category, cases[r.id - 1].question, r.answer, r.result, r.scores, r.reason]
+      [
+        r.id,
+        r.category,
+        r.question ?? cases[r.id - 1].question,
+        r.answer,
+        r.result,
+        r.scores,
+        r.reason,
+      ]
         .map(escape)
         .join(" | ") +
       " |",
@@ -143,4 +170,4 @@ const report = [
 ];
 await writeFile(path, report.join("\n") + "\n");
 console.log(fileURLToPath(path));
-if (passed !== 30) process.exitCode = 1;
+if (passed !== total) process.exitCode = 1;

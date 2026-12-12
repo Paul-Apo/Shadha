@@ -53,14 +53,27 @@ function live() {
   return {
     db: createDb(env),
     kioskToken: env.KIOSK_TOKEN,
-    voice: { apiKey: env.OPENAI_API_KEY, textModel: env.OPENAI_TEXT_MODEL },
+    voice: {
+      apiKey: env.OPENAI_API_KEY,
+      textModel: env.OPENAI_TEXT_MODEL,
+      enabled: env.VOICE_ENABLED,
+      realtimeModel: env.OPENAI_REALTIME_MODEL,
+      transcriptionModel: env.OPENAI_TRANSCRIPTION_MODEL,
+      voice: env.OPENAI_TTS_VOICE,
+      maxSeconds: env.OPENAI_SESSION_MAX_SECONDS,
+    },
   };
 }
 
 // Use the actual Express routes and authentication without exposing a test listener.
 export function transport(isLive) {
   const options = isLive ? live() : mock();
-  const app = createApp({ ...options, corsOrigins: [], recapBaseUrl: "http://localhost:3001/r" });
+  const app = createApp({
+    ...options,
+    kioskRateLimitPerMinute: 500,
+    corsOrigins: [],
+    recapBaseUrl: "http://localhost:3001/r",
+  });
   return async (path, body) => {
     const result = await requestInMemory(app, path, options.kioskToken, body);
     if (result.status >= 400)
