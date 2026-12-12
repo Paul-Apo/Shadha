@@ -29,13 +29,14 @@ export function shortUrl(url: string): string {
 export function RecapQr({ url, size = 360 }: { url: string; size?: number }) {
   const t = useRecapT();
   const qr = useMemo(() => qrPath(url), [url]);
+  const direct = url.startsWith("https://wa.me/");
   const quiet = 4;
   const box = qr.size + quiet * 2;
   return (
     <figure data-slot="recap-qr" className="flex flex-col items-center gap-4">
       <svg
         role="img"
-        aria-label={t("qr.label")}
+        aria-label={direct ? "WhatsApp" : t("qr.label")}
         data-recap-url={url}
         width={size}
         height={size}
@@ -47,15 +48,21 @@ export function RecapQr({ url, size = 360 }: { url: string; size?: number }) {
         <path d={qr.path} fill="#000" />
       </svg>
       <figcaption className="flex flex-col items-center gap-1 text-center">
-        <span lang="en" className="text-lead font-bold">
-          {recapT("en", "qr.scan")}
-        </span>
-        <span lang="ar" className="text-lead font-bold">
-          {recapT("ar", "qr.scan")}
-        </span>
-        <span dir="ltr" className="mt-1 text-[20px] break-all text-faded-ink">
-          {shortUrl(url)}
-        </span>
+        {direct ? (
+          <span className="text-lead font-bold">WhatsApp</span>
+        ) : (
+          <>
+            <span lang="en" className="text-lead font-bold">
+              {recapT("en", "qr.scan")}
+            </span>
+            <span lang="ar" className="text-lead font-bold">
+              {recapT("ar", "qr.scan")}
+            </span>
+            <span dir="ltr" className="mt-1 text-[20px] break-all text-faded-ink">
+              {shortUrl(url)}
+            </span>
+          </>
+        )}
       </figcaption>
     </figure>
   );

@@ -75,7 +75,7 @@
   "error.askMaker.title": "ضلّت هذه الصفحة طريقها",
   "error.askMaker.body": "يُرجى السؤال عند طاولة الحرفي.",
   "error.retry": "حاول مرة أخرى",
-  "offline.banner": "انقطع الاتصال. ما زال بإمكان الحرفي عند الطاولة مساعدتك.",
+  "offline.banner": "وضع عدم الاتصال",
   "pair.title": "ربط هذه الشاشة",
   "pair.instructions": "أدخل الرقم السري للكشك لربط هذه الشاشة.",
   "pair.pin": "الرقم السري",
@@ -148,5 +148,7 @@
     "meet.loading": "جارٍ جلب قصة الصانع…",
     "meet.unavailable": "اسأل الصانع عند الطاولة.",
     "meet.photo": "صورة {name}"
-  }
+  },
+  "offline.caption": "أنا غير متصل، لكن يمكنني عرض كل شيء لك!",
+  "offline.pending": "طلبات بانتظار المزامنة · {count}"
 }

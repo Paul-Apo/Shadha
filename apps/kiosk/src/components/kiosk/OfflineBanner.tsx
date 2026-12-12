@@ -7,13 +7,12 @@ import { useKioskStore } from "./KioskProvider";
 export function OfflineBanner() {
   const online = useKioskStore((s) => s.online);
   const t = useT();
-  if (online) return null;
+  const pending = useKioskStore((s) => s.pending);
+  if (online && !pending) return null;
   return (
-    <div
-      role="status"
-      className="absolute inset-x-0 top-0 z-40 bg-ink px-12 py-2 text-center text-body text-aged-paper"
-    >
-      {t("offline.banner")}
+    <div role="status" className="shrink-0 bg-ink px-12 py-1 text-center text-2xl text-aged-paper">
+      {!online && t("offline.banner")} {!online && pending > 0 && " · "}{" "}
+      {pending > 0 && t("offline.pending", { count: pending })}
     </div>
   );
 }

@@ -12,7 +12,7 @@ import {
 import { useVoiceGuide } from "@/voice/VoiceGuide";
 import { VoiceCaptions, VoiceControls } from "@/voice/VoicePanel";
 import { AskTheMaker } from "./AskTheMaker";
-import { useKiosk } from "./KioskProvider";
+import { useKiosk, useKioskStore } from "./KioskProvider";
 import { ProductClipping } from "./ProductClipping";
 import { ReasonLine } from "./ReasonLine";
 import { useCatalog } from "./use-catalog";
@@ -79,6 +79,7 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
   const t = useT();
 
   const guide = useVoiceGuide();
+  const online = useKioskStore((s) => s.online);
   const askOffline = (id: SuggestionId) => {
     const s = store.getState();
     if (id === "everything") {
@@ -119,7 +120,7 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
             ))}
           </div>
         </div>
-        <VoiceCaptions />
+        {online ? <VoiceCaptions /> : <p className="text-lead">{t("offline.caption")}</p>}
         <VoiceControls />
         {suggestion && suggestion !== "everything" ? (
           <Recommendations suggestion={suggestion} />

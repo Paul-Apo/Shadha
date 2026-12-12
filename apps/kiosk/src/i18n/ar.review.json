@@ -78,6 +78,8 @@
     "error.askMaker.body",
     "error.retry",
     "offline.banner",
+    "offline.caption",
+    "offline.pending",
     "pair.title",
     "pair.instructions",
     "pair.pin",

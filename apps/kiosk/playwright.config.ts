@@ -70,10 +70,11 @@ export default defineConfig({
     },
     {
       name: "kiosk",
-      command: `pnpm exec next build && pnpm exec next start --port ${KIOSK_PORT}`,
+      command: `pnpm build && pnpm exec next start --port ${KIOSK_PORT}`,
       url: `http://localhost:${KIOSK_PORT}/pair`,
       env: {
         NEXT_DIST_DIR: ".next-e2e",
+        NEXT_PUBLIC_E2E_WORKER: "1",
         API_URL: `http://localhost:${API_PORT}`,
         KIOSK_TOKEN: apiKioskToken(),
         KIOSK_PIN: E2E_PIN,

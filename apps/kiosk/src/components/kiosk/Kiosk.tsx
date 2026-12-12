@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { startOffline } from "@/offline/runtime";
 import type { View } from "@/lib/store";
 import { VoiceMakerView } from "@/voice/MakerView";
 import { VoiceGuide } from "@/voice/VoiceGuide";
@@ -11,7 +13,7 @@ import { DemoReset } from "./DemoReset";
 import { GridView } from "./GridView";
 import { HandoffSlip } from "./HandoffSlip";
 import { KioskFrame } from "./KioskFrame";
-import { useKioskStore } from "./KioskProvider";
+import { useKiosk, useKioskStore } from "./KioskProvider";
 import { OfflineBanner } from "./OfflineBanner";
 import { ProductView } from "./ProductView";
 import { CamelDirectorContext, useCamelDirector } from "./use-camel-director";
@@ -40,17 +42,23 @@ export function Kiosk() {
   useIdleReset();
   const camel = useCamelDirector();
 
+  const { store } = useKiosk();
+  const online = useKioskStore((s) => s.online);
+  useEffect(() => {
+    if (typeof indexedDB !== "undefined") return startOffline(store);
+  }, [store]);
+  const frame = (
+    <KioskFrame>
+      <OfflineBanner />
+      <Screen view={view} />
+      <BasketDrawer />
+      <AddedToast />
+      <DemoReset />
+    </KioskFrame>
+  );
   return (
     <CamelDirectorContext.Provider value={camel}>
-      <VoiceGuide express={camel.express}>
-        <KioskFrame>
-          <OfflineBanner />
-          <Screen view={view} />
-          <BasketDrawer />
-          <AddedToast />
-          <DemoReset />
-        </KioskFrame>
-      </VoiceGuide>
+      {online ? <VoiceGuide express={camel.express}>{frame}</VoiceGuide> : frame}
     </CamelDirectorContext.Provider>
   );
 }

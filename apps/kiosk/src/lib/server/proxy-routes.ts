@@ -1,4 +1,5 @@
 import {
+  syncOrderSchema,
   checkoutRequestSchema,
   realtimeRequestSchema,
   textChatRequestSchema,
@@ -31,6 +32,13 @@ const LANG = ["lang"] as const;
 export const startSessionBodySchema = z.object({ language: languageSchema }).strict();
 
 export const PROXY_ROUTES: readonly ProxyRoute[] = [
+  { method: "GET", pattern: /^offline\/catalog$/, query: LANG },
+  {
+    method: "POST",
+    pattern: /^orders\/sync$/,
+    body: syncOrderSchema,
+    enrich: (body, { kioskId }) => ({ ...(body as object), kioskId }),
+  },
   { method: "GET", pattern: /^catalog\/index$/, query: LANG },
   {
     method: "GET",
