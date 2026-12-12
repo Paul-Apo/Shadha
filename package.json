@@ -23,6 +23,7 @@
     "db:push": "supabase db push",
     "e2e": "pnpm --filter @shada/kiosk e2e",
     "voice:smoke": "pnpm --filter @shada/shared build && pnpm --filter @shada/api build && pnpm --filter @shada/api voice:smoke",
+    "smoke:prod": "node scripts/smoke-prod.mjs",
     "eval:smoke": "pnpm --filter @shada/shared build && pnpm --filter @shada/api build && pnpm --filter @shada/api exec node scripts/eval-smoke.mjs"
   },
   "devDependencies": {

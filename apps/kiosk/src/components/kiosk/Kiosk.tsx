@@ -7,6 +7,7 @@ import { AddedToast } from "./AddedToast";
 import { AttractView } from "./AttractView";
 import { BasketDrawer } from "./BasketDrawer";
 import { ConversationView } from "./ConversationView";
+import { DemoReset } from "./DemoReset";
 import { GridView } from "./GridView";
 import { HandoffSlip } from "./HandoffSlip";
 import { KioskFrame } from "./KioskFrame";
@@ -47,6 +48,7 @@ export function Kiosk() {
           <Screen view={view} />
           <BasketDrawer />
           <AddedToast />
+          <DemoReset />
         </KioskFrame>
       </VoiceGuide>
     </CamelDirectorContext.Provider>
