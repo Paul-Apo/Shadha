@@ -147,12 +147,6 @@ export function VoiceGuide({
       expire();
       return;
     }
-    // Browsers only give the microphone to https pages and localhost.
-    if (!microphoneAllowed()) {
-      setStatus("text");
-      setNotice("insecure");
-      return;
-    }
     const operation = new AbortController();
     work.current = operation;
     setStatus("connecting");
@@ -162,6 +156,13 @@ export function VoiceGuide({
       const sessionId = await visit.ensureSession();
       if (operation.signal.aborted) return;
       if (!sessionId) throw new Error("Visit unavailable");
+      // Browsers only give the microphone to https pages and localhost. The visit still
+      // starts, so the visitor can type instead.
+      if (!microphoneAllowed()) {
+        setStatus("text");
+        setNotice("insecure");
+        return;
+      }
       const language = store.getState().language;
       connection.current = connectRealtime({
         sessionId,
