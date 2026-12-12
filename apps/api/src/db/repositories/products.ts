@@ -1,5 +1,6 @@
 import {
   localise,
+  makerSchema,
   productSchema,
   type Language,
   type Product,
@@ -57,6 +58,10 @@ export function toPublicProduct(product: ApprovedProduct, lang: Language): Publi
     strength: product.strength,
     occasions: product.occasions,
     price_aed: product.price_aed,
+    featured: product.featured ?? false,
+    featured_note: product.featured
+      ? localise(product.featured_note_en ?? "", product.featured_note_ar ?? "", lang) || null
+      : null,
     size_label: product.size_label,
     in_stock: product.in_stock,
     image_url: product.image_url,
@@ -70,7 +75,11 @@ export async function listApprovedProducts(
   lang: Language,
   filters: ProductFilters = {},
 ): Promise<PublicProduct[]> {
-  let query = db.from(TABLE).select("*").not("approved_at", "is", null).order("name_en");
+  let query = db
+    .from(TABLE)
+    .select("*, makers(display_name_en,display_name_ar)")
+    .not("approved_at", "is", null)
+    .order("name_en");
   if (filters.makerId) query = query.eq("maker_id", filters.makerId);
   if (filters.category) query = query.eq("category", filters.category);
   if (filters.strength) query = query.eq("strength", filters.strength);
@@ -85,10 +94,22 @@ export async function listApprovedProducts(
   const { data, error } = await query;
   assertNoError(TABLE, error);
   const q = filters.q?.trim();
-  return parseRows(TABLE, productSchema, data)
-    .filter(isApproved)
+  const rows = parseRows(
+    TABLE,
+    productSchema.extend({
+      makers: makerSchema.pick({ display_name_en: true, display_name_ar: true }).optional(),
+    }),
+    data,
+  );
+  return rows
+    .filter((p): p is typeof p & ApprovedProduct => isApproved(p))
     .filter((product) => !q || matchesText(product, q))
-    .map((product) => toPublicProduct(product, lang));
+    .map((product) => ({
+      ...toPublicProduct(product, lang),
+      ...(product.makers && {
+        maker_name: localise(product.makers.display_name_en, product.makers.display_name_ar, lang),
+      }),
+    }));
 }
 
 /** One approved product, localised, or null if it doesn't exist or isn't approved. */

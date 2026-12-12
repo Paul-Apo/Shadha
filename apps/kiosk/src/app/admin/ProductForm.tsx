@@ -112,6 +112,28 @@ export function ProductForm({
         url={p.image_url}
         set={(image_url) => change({ image_url })}
       />
+      <label>
+        <input
+          type="checkbox"
+          checked={p.featured ?? false}
+          onChange={(e) => change({ featured: e.target.checked })}
+        />{" "}
+        Feature on the kiosk
+      </label>
+      <div className="studio-pair">
+        {(["en", "ar"] as const).map((lang) => (
+          <label key={lang}>
+            Featured note · {lang.toUpperCase()}
+            <input
+              lang={lang}
+              dir={lang === "ar" ? "rtl" : "ltr"}
+              maxLength={140}
+              value={p[`featured_note_${lang}`] ?? ""}
+              onChange={(e) => change({ [`featured_note_${lang}`]: e.target.value || null })}
+            />
+          </label>
+        ))}
+      </div>
       <button>Save product</button>
     </form>
   );

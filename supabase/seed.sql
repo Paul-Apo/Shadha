@@ -101,3 +101,12 @@ values
   ('00000000-0000-4000-b000-000000000004',
    'SAMPLE — placeholder question?', 'عينة — سؤال تجريبي؟',
    'SAMPLE — placeholder answer (not yet approved).', 'عينة — إجابة تجريبية (غير معتمدة).', null);
+
+-- SAMPLE highlights only. Keep existing maker edits on repeat runs.
+update public.products p
+set featured = true, featured_note_en = sample.en, featured_note_ar = sample.ar
+from (values
+ ('00000000-0000-4000-b000-000000000002'::uuid, 'SAMPLE — A soft scent for gifting', 'عينة — عطر ناعم للإهداء'),
+ ('00000000-0000-4000-b000-000000000003'::uuid, 'SAMPLE — Strong bakhoor for the home', 'عينة — بخور قوي للبيت')
+) as sample(id, en, ar)
+where p.id = sample.id and p.is_sample and p.featured_note_en is null and p.featured_note_ar is null;

@@ -19,21 +19,21 @@ On a paired kiosk hold the upper-left corner for three seconds and enter `KIOSK_
 
 ## Endpoints
 
-| Method | Path                         | Auth   | Description                                                                                |
-| ------ | ---------------------------- | ------ | ------------------------------------------------------------------------------------------ |
-| GET    | `/health`                    | public | `{ status, version }`; used by the host's health check                                     |
-| GET    | `/openapi.json`              | public | OpenAPI 3.1 spec                                                                           |
-| GET    | `/catalog/index`             | kiosk  | Compact list of every approved product                                                     |
-| GET    | `/products`                  | kiosk  | Search approved products: `q`, `category`, `strength`, `occasion`, `max_price`             |
-| GET    | `/products/:id`              | kiosk  | One approved product with approved FAQ answers and a maker summary                         |
-| GET    | `/makers/:id`                | kiosk  | Maker profile with contacts consented for the screen                                       |
-| POST   | `/sessions`                  | kiosk  | Start a visit: `{ kioskId, language }` → `{ sessionId, language }`                         |
-| PATCH  | `/sessions/:id`              | kiosk  | Switch language: `{ language }`                                                            |
-| POST   | `/sessions/:id/end`          | kiosk  | End the visit                                                                              |
-| POST   | `/sessions/:id/checkout`     | kiosk  | `{ items: [{ productId, quantity }] }` → one order per maker (`SH-001`…) and the recap URL |
-| POST   | `/events`                    | kiosk  | Anonymous event: `{ sessionId, type, productId }`; `product_viewed` or `product_added`     |
-| GET    | `/recap/:token`              | public | The visitor's recap; `?lang=en\|ar`. `404` unknown, `410` expired                          |
-| GET    | `/r/:token/reorder/:makerId` | public | Counts the tap and redirects (`302`) to the maker's consented WhatsApp                     |
+| Method | Path                         | Auth   | Description                                                                                                        |
+| ------ | ---------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------ |
+| GET    | `/health`                    | public | `{ status, version }`; used by the host's health check                                                             |
+| GET    | `/openapi.json`              | public | OpenAPI 3.1 spec                                                                                                   |
+| GET    | `/catalog/index`             | kiosk  | Approved products. Add `?summary=true` for items plus localized makers, counts, AED range and available highlights |
+| GET    | `/products`                  | kiosk  | Search approved products: `q`, `category`, `strength`, `occasion`, `max_price`                                     |
+| GET    | `/products/:id`              | kiosk  | One approved product with approved FAQ answers and a maker summary                                                 |
+| GET    | `/makers/:id`                | kiosk  | Maker profile with contacts consented for the screen                                                               |
+| POST   | `/sessions`                  | kiosk  | Start a visit: `{ kioskId, language }` → `{ sessionId, language }`                                                 |
+| PATCH  | `/sessions/:id`              | kiosk  | Switch language: `{ language }`                                                                                    |
+| POST   | `/sessions/:id/end`          | kiosk  | End the visit                                                                                                      |
+| POST   | `/sessions/:id/checkout`     | kiosk  | `{ items: [{ productId, quantity }] }` → one order per maker (`SH-001`…) and the recap URL                         |
+| POST   | `/events`                    | kiosk  | Anonymous event: `{ sessionId, type, productId }`; `product_viewed` or `product_added`                             |
+| GET    | `/recap/:token`              | public | The visitor's recap; `?lang=en\|ar`. `404` unknown, `410` expired                                                  |
+| GET    | `/r/:token/reorder/:makerId` | public | Counts the tap and redirects (`302`) to the maker's consented WhatsApp                                             |
 
 Text endpoints take `?lang=en` (default) or `?lang=ar`. Prices are in AED and always come from the catalog.
 

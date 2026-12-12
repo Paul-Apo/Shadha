@@ -1,5 +1,8 @@
 import {
   idParamsSchema,
+  stallSummary,
+  catalogIndexQuerySchema,
+  catalogWithSummarySchema,
   langQuerySchema,
   productSearchQuerySchema,
   shorten,
@@ -7,6 +10,7 @@ import {
   type ProductDetail,
   type ProductSummary,
 } from "@shada/shared";
+
 import { Router } from "express";
 import type { Db } from "../db/client.js";
 import {
@@ -21,18 +25,25 @@ export function catalogRouter(db: Db): Router {
   const router = Router();
 
   router.get("/catalog/index", async (req, res) => {
-    const { lang } = langQuerySchema.parse(req.query);
+    const { lang, summary } = catalogIndexQuerySchema.parse(req.query);
     const products = await listApprovedProducts(db, lang);
     const index: CatalogIndexItem[] = products.map((p) => ({
       id: p.id,
       name: p.name,
+      featured: p.featured,
+      featured_note: p.featured_note,
+      maker_name: p.maker_name,
       category: p.category,
       strength: p.strength,
       occasions: p.occasions,
       price_aed: p.price_aed,
       maker_id: p.maker_id,
     }));
-    res.json(index);
+    res.json(
+      summary === "true"
+        ? catalogWithSummarySchema.parse({ items: index, summary: stallSummary(products) })
+        : index,
+    );
   });
 
   router.get("/products", async (req, res) => {
@@ -47,6 +58,9 @@ export function catalogRouter(db: Db): Router {
     const summaries: ProductSummary[] = products.map((p) => ({
       id: p.id,
       name: p.name,
+      featured: p.featured,
+      featured_note: p.featured_note,
+      maker_name: p.maker_name,
       short_description: shorten(p.description),
       category: p.category,
       strength: p.strength,

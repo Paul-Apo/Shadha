@@ -42,6 +42,18 @@ describe("auth", () => {
 });
 
 describe("GET /catalog/index", () => {
+  it("offers a localized summary without leaking drafts", async () => {
+    const { body } = await get("/catalog/index?lang=ar&summary=true");
+    expect(body.summary.makers).toContain("صانع تجريبي أ");
+    expect(body.summary.categories.bakhoor).toBe(2);
+    expect(body.summary.featured).toContainEqual(
+      expect.objectContaining({
+        name: "عطر تجريبي",
+        featured_note: expect.stringContaining("عينة"),
+      }),
+    );
+    expect(body.items.map((item: { id: string }) => item.id)).not.toContain(UNAPPROVED_PRODUCT);
+  });
   it("lists every approved product with only the compact fields", async () => {
     const res = await get("/catalog/index");
     expect(res.status).toBe(200);
@@ -179,7 +191,15 @@ describe("GET /makers/:id", () => {
     expect(res.status).toBe(200);
     const profile = makerProfileSchema.parse(res.body);
     expect(profile.display_name).toBe("Sample Maker A");
-    expect(profile.photo_url).toBeNull();
+    const { data } = await db
+      .from("makers")
+      .select("photo_url")
+      .eq("id", MAKER_A)
+      .single()
+      .throwOnError();
+    expect(profile.photo_url).toBe(
+      z.object({ photo_url: z.url().nullable() }).parse(data).photo_url,
+    );
     // Maker A's Instagram is switched on for the recap only.
     expect(profile.contacts).toEqual([
       { channel: "whatsapp", value: "+971500000000", label: "WhatsApp (sample)" },

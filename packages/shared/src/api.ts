@@ -117,6 +117,21 @@ export const catalogIndexItemSchema = publicProductSchema.pick({
   occasions: true,
   price_aed: true,
   maker_id: true,
+  featured: true,
+  featured_note: true,
+  maker_name: true,
+});
+export const catalogIndexQuerySchema = langQuerySchema.extend({
+  summary: z.enum(["true", "false"]).optional(),
+});
+export const catalogWithSummarySchema = z.object({
+  items: z.array(catalogIndexItemSchema),
+  summary: z.object({
+    makers: z.array(z.string()),
+    categories: z.partialRecord(productCategorySchema, z.number().int().positive()),
+    priceRange: z.object({ min: aed, max: aed }).nullable(),
+    featured: z.array(catalogIndexItemSchema.pick({ id: true, name: true, featured_note: true })),
+  }),
 });
 export type CatalogIndexItem = z.infer<typeof catalogIndexItemSchema>;
 
@@ -129,6 +144,9 @@ export const productSummarySchema = z.object({
   strength: strengthSchema.nullable(),
   occasions: z.array(z.string()),
   price_aed: aed,
+  featured: z.boolean().optional(),
+  featured_note: z.string().max(140).nullish(),
+  maker_name: z.string().optional(),
   in_stock: z.boolean(),
   image_url: z.url().nullable(),
   maker_id: id,
