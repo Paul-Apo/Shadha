@@ -22,7 +22,17 @@ camel.current?.hop();
 
 The ref has `greet()` (head bob and lip wiggle), `hop()` (a small jump with squash and stretch) and `bow()` (a slow goodbye bow). Triggers asked for while one plays are queued.
 
-Every engine keeps this API. `NEXT_PUBLIC_CAMEL_ENGINE` picks one: `motion` (the default) animates the SVG below in code with Motion; `rive` plays the same camel from a Rive file (see [The Rive camel](#the-rive-camel)) and shows the Motion camel whenever the Rive one can't load.
+Every engine keeps this API. `NEXT_PUBLIC_CAMEL_ENGINE` picks one: `three` renders a realistic 3D camel (see [The 3D camel](#the-3d-camel)); `motion` animates the SVG below in code with Motion; `rive` plays the same camel from a Rive file (see [The Rive camel](#the-rive-camel)). Unset, it is `three` when `NEXT_PUBLIC_CAMEL_MODEL_URL` is set and `motion` otherwise. The 3D and Rive camels show the Motion camel whenever theirs can't load.
+
+## The 3D camel
+
+A realistic dromedary drawn with three.js through React Three Fiber, under a warm studio light (built from light panels, so no download), a golden rim light and a soft contact shadow.
+
+- **Model.** "Golden_ Desert_ Camel 3d model free" by iRahulRajput, CC BY 4.0 (see [ATTRIBUTION.md](ATTRIBUTION.md)). The source has no skeleton, so `pnpm build:model <source.glb> <out-dir>` simplifies it, compresses its textures to WebP, gives it a 22-bone skeleton with skin weights computed from the bone layout (`scripts/model/skeleton.mjs`), and writes `camel.glb` (about 3 MB) and `camel-lite.glb` (about 0.5 MB), both meshopt-compressed. Model files are never committed: host them (for example in a public Supabase storage bucket) and set `NEXT_PUBLIC_CAMEL_MODEL_URL`, or copy them to `apps/kiosk/public/camel/` for local use.
+- **Motion.** `src/three/rig3d.ts` turns the controller's view into bone rotations each frame: breathing, neck sway, a wandering gaze, ear flicks every 4–8 s, a tail swish and a slow chew when idle; a jaw that follows `mouthOpen` with nods while talking; ears forward and a head tilt while listening; a head and ear pose per emotion (laugh tosses the head back with a bouncing open jaw; curious tilts towards the reading direction); and the greet, hop and bow triggers. The model has no eyelids, so it does not blink.
+- **Fallbacks.** No WebGL, a load failure or no model within 10 s shows the Motion camel, which also shows while the model loads. A full model that fails to load tries the lite one first.
+- **Offline.** The kiosk's service worker keeps `camel.glb` and `camel-lite.glb` after their first download.
+- `pnpm render:model <model.glb> <out.png> [side|front|top|three] [pose.json]` draws a model in software (no browser), for checking the skin weights and poses.
 
 ### How it moves
 
