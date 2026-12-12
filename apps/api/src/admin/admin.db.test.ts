@@ -175,6 +175,13 @@ it("rejects anonymous requests and isolates all four editable resources", async 
     .send({ product_id: pb, question_en: "Q", answer_en: "A", question_ar: "س", answer_ar: "ج" })
     .expect(400);
   await edit("products/" + pa, { maker_id: b }).expect(400);
+  await edit("products/" + pb, { featured: true }).expect(404);
+  await edit("products/" + pa, {
+    featured: true,
+    featured_note_en: "Maker pick",
+    featured_note_ar: "مختار",
+  }).expect(200);
+  await edit("products/" + pa, { featured_note_en: "x".repeat(141) }).expect(400);
   await edit("products/" + pa, { size_label: "Small" }).expect(200);
   await edit("products/" + pa + "/approval", { approved: false }).expect(200);
   await request(app)

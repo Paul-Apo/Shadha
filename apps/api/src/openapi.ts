@@ -1,6 +1,8 @@
 import {
   apiErrorSchema,
   catalogIndexItemSchema,
+  catalogIndexQuerySchema,
+  catalogWithSummarySchema,
   checkoutRequestSchema,
   checkoutResponseSchema,
   createSessionRequestSchema,
@@ -37,6 +39,7 @@ const healthResponseSchema = z.object({ status: z.literal("ok"), version: z.stri
 const components = {
   ApiError: apiErrorSchema,
   CatalogIndexItem: catalogIndexItemSchema,
+  CatalogWithSummary: catalogWithSummarySchema,
   ProductSummary: productSummarySchema,
   ProductDetail: productDetailSchema,
   MakerProfile: makerProfileSchema,
@@ -107,11 +110,17 @@ const operations: Operation[] = [
     path: "/catalog/index",
     summary: "A compact list of every approved product",
     auth: "kiosk",
-    query: langQuerySchema,
+    query: catalogIndexQuerySchema,
     responses: {
       "200": {
         description: "Approved products",
-        content: json({ type: "array", items: "CatalogIndexItem" }),
+        content: {
+          "application/json": {
+            schema: {
+              oneOf: [{ type: "array", items: ref("CatalogIndexItem") }, ref("CatalogWithSummary")],
+            },
+          },
+        },
       },
     },
   },

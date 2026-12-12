@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { KioskContextValue } from "@/components/kiosk/KioskProvider";
+import { product } from "@/test/render";
 import { createApi } from "@/lib/api";
 import { createKioskStore } from "@/lib/store";
 import { createVisitController } from "@/lib/visit";
@@ -9,6 +10,18 @@ import { dispatchVoiceTool } from "./dispatcher";
 const sessionId = "0b038839-d913-441f-a1f4-0836de0854a1";
 const id = "97920bef-80e5-4f4e-8ac9-b7ad8e4c823e";
 
+it("shows only available approved picks and rejects a mixed set atomically", async () => {
+  const { store, dispatch } = setup();
+  const item = product();
+  store.getState().setCatalog("en", [item, product({ id, in_stock: false })]);
+  expect(await dispatch("show", { view: "picks", ids: [item.id, id] })).toHaveProperty("error");
+  expect(store.getState().picks).toEqual([]);
+  expect(await dispatch("show", { view: "picks", ids: [item.id] })).toMatchObject({
+    ok: true,
+    shown: [{ name: item.name }],
+  });
+  expect(store.getState().picks).toEqual([item.id]);
+});
 function setup() {
   const store = createKioskStore();
   store.getState().setSessionId(sessionId);

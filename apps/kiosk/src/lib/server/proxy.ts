@@ -82,7 +82,9 @@ export async function handleProxy(
       ...(body !== undefined && { body }),
       cache: "no-store",
       redirect: "manual",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      signal: AbortSignal.timeout(
+        upstream.pathname.endsWith("chat/text") ? 18000 : UPSTREAM_TIMEOUT_MS,
+      ),
     });
   } catch {
     return errorResponse(502, "upstream_unavailable", "The API could not be reached");

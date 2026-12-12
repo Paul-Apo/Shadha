@@ -1,4 +1,4 @@
-import { type Language, type VoiceCall, type VoiceMode } from "@shada/shared";
+import { hostResponse, type Language, type VoiceCall, type VoiceMode } from "@shada/shared";
 import { z } from "zod";
 import { voiceApi } from "./api";
 import { createPushToTalk, type Phase } from "./push-to-talk";
@@ -39,6 +39,7 @@ interface ConnectionOptions {
   onStream: (stream: MediaStream | null) => void;
   /** The visitor's microphone while connected, for the level meter; null when closed. */
   onMic?: (stream: MediaStream | null) => void;
+  onTranscript: (text: string) => string | null;
   onCaption: (side: "heard" | "saying", id: string, text: string, final: boolean) => void;
   onTurn: (itemId: string) => void;
   onLimit: (seconds: number) => void;
@@ -64,6 +65,15 @@ export function connectRealtime(options: ConnectionOptions) {
   let expiry: ReturnType<typeof setTimeout> | undefined;
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let draining: ReturnType<typeof setTimeout> | undefined;
+  let pendingTranscript: string | undefined;
+  let transcriptTimer: ReturnType<typeof setTimeout> | undefined;
+  function answer(text: string) {
+    if (!pendingTranscript) return;
+    pendingTranscript = undefined;
+    clearTimeout(transcriptTimer);
+    const caption = options.onTranscript(text);
+    send(caption ? hostResponse(caption) : { type: "response.create" });
+  }
   let waiting: ReturnType<typeof setTimeout> | undefined;
   let responsesWithAudio = 0;
   let toolRounds = 0;
@@ -75,6 +85,7 @@ export function connectRealtime(options: ConnectionOptions) {
     abort.abort();
     ptt.clear();
     ptt.setPhase("ready");
+    clearTimeout(transcriptTimer);
     clearTimeout(expiry);
     clearTimeout(deadline);
     clearTimeout(draining);
@@ -237,12 +248,19 @@ export function connectRealtime(options: ConnectionOptions) {
       case "input_audio_buffer.committed":
         toolRounds = 0;
         if (event.item_id) options.onTurn(event.item_id);
-        if (mode === "push_to_talk") send({ type: "response.create" });
+        // Give transcription a bounded window to apply the same pairing rule as text.
+        pendingTranscript = event.item_id ?? "unknown";
+        transcriptTimer = setTimeout(() => answer(""), 1500);
         break;
       case "conversation.item.input_audio_transcription.delta":
       case "conversation.item.input_audio_transcription.completed":
       case "response.output_audio_transcript.delta":
       case "response.output_audio_transcript.done": {
+        if (
+          event.type === "conversation.item.input_audio_transcription.completed" &&
+          event.item_id === pendingTranscript
+        )
+          answer(event.transcript ?? "");
         const text = event.transcript ?? event.delta;
         if (event.item_id && text)
           options.onCaption(
@@ -331,6 +349,10 @@ export function connectRealtime(options: ConnectionOptions) {
    * reply from the model's conversation, so the next question starts clean.
    */
   function retract(itemIds: readonly string[]) {
+    if (pendingTranscript && itemIds.includes(pendingTranscript)) {
+      pendingTranscript = undefined;
+      clearTimeout(transcriptTimer);
+    }
     const id = () => `${RETRACT_PREFIX}${crypto.randomUUID()}`;
     if (ptt.phase() === "thinking" || ptt.phase() === "speaking") {
       send({ type: "response.cancel", event_id: id() });
@@ -342,5 +364,10 @@ export function connectRealtime(options: ConnectionOptions) {
   }
 
   void open();
-  return { close, sync, retract };
+  function announce(reply: string) {
+    if (!ready || abort.signal.aborted || ptt.phase() !== "ready" || ptt.held()) return;
+    phase("thinking");
+    send(hostResponse(reply));
+  }
+  return { close, sync, retract, announce };
 }

@@ -92,7 +92,7 @@ export function MeetTheMaker({
           ) : load.status === "error" ? (
             <p>{t("meet.unavailable")}</p>
           ) : (
-            <MakerCard maker={load.maker} lang={language} />
+            <MakerCard maker={load.maker} lang={language} compact={!collapsible} />
           )}
         </section>
       ) : null}
@@ -104,11 +104,26 @@ function contactLabel(c: PublicContact, lang: "en" | "ar") {
   return c.label || recapT(lang, `channel.${c.channel}`);
 }
 
-function MakerCard({ maker, lang }: { maker: MakerProfile; lang: "en" | "ar" }) {
+function MakerCard({
+  maker,
+  lang,
+  compact,
+}: {
+  maker: MakerProfile;
+  lang: "en" | "ar";
+  compact: boolean;
+}) {
   return (
-    <div className="flex gap-6">
+    <div
+      className={compact ? "grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-2" : "flex gap-6"}
+    >
       {maker.photo_url ? (
-        <div className="relative size-40 shrink-0 overflow-hidden rounded-full border-2 border-ink">
+        <div
+          className={cx(
+            "relative shrink-0 overflow-hidden rounded-full border-2 border-ink",
+            compact ? "size-16" : "size-40",
+          )}
+        >
           <Image
             src={maker.photo_url}
             alt={recapT(lang, "meet.photo", { name: maker.display_name })}
@@ -118,8 +133,13 @@ function MakerCard({ maker, lang }: { maker: MakerProfile; lang: "en" | "ar" }) 
           />
         </div>
       ) : null}
-      <div className="flex min-w-0 flex-col gap-3">
-        <h3 className="flex items-center gap-4 text-h3 font-bold">
+      <div className={compact ? "contents" : "flex min-w-0 flex-col gap-3"}>
+        <h3
+          className={cx(
+            "flex items-center gap-4 text-h3 font-bold",
+            !maker.photo_url && "col-span-full",
+          )}
+        >
           {maker.display_name}
           {maker.is_sample ? (
             <span className="-rotate-6 border-4 border-double border-sadu-red px-3 text-body tracking-[0.2em] text-sadu-red uppercase">
@@ -127,9 +147,11 @@ function MakerCard({ maker, lang }: { maker: MakerProfile; lang: "en" | "ar" }) 
             </span>
           ) : null}
         </h3>
-        {maker.story ? <p className="text-lead italic">“{excerpt(maker.story, 220)}”</p> : null}
+        {maker.story ? (
+          <p className="col-span-full text-lead italic">“{excerpt(maker.story, 220)}”</p>
+        ) : null}
         {maker.contacts.length > 0 ? (
-          <ul className="flex flex-col gap-1 text-body">
+          <ul className="col-span-full flex flex-col gap-1 text-body">
             {maker.contacts.map((c) => (
               <li
                 key={`${c.channel}-${c.value}`}

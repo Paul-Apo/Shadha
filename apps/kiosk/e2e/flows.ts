@@ -18,7 +18,10 @@ export async function buyTwoItems(
 
   await k.attract().tap();
   await expect(
-    page.getByRole("heading", { level: 2, name: k.t("conversation.greeting") }),
+    page.getByRole("heading", {
+      level: 2,
+      name: lang === "en" ? /Sample Maker A/ : /صانع تجريبي أ/,
+    }),
   ).toBeVisible();
 
   await k.button(k.t("suggestion.gift")).tap();

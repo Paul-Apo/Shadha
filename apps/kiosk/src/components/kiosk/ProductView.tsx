@@ -1,6 +1,6 @@
 "use client";
 
-import type { ProductDetail } from "@shada/shared";
+import { guidePick, type ProductDetail } from "@shada/shared";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Button, Clipping, Price, Rule, SampleStamp } from "@/components/ui";
 import { useT } from "@/i18n/use-t";
@@ -10,6 +10,7 @@ import { AskTheMaker } from "./AskTheMaker";
 import { MeetTheMaker } from "./MeetTheMaker";
 import { useKiosk, useKioskStore } from "./KioskProvider";
 import { ProductImage } from "./ProductImage";
+import { useVoiceGuide } from "@/voice/VoiceGuide";
 import { useProduct } from "./use-product";
 import { VisitLayout } from "./VisitLayout";
 
@@ -26,6 +27,11 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 function ProductClippingDetail({ product }: { product: ProductDetail }) {
   const t = useT();
   const language = useKioskStore((s) => s.language);
+  const guide = useVoiceGuide();
+  const story = guidePick(
+    { ...product, short_description: product.description, maker_name: product.maker.display_name },
+    language,
+  );
   const other = language === "ar" ? "en" : "ar";
   return (
     <Clipping className="grid animate-rise grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10">
@@ -34,6 +40,11 @@ function ProductClippingDetail({ product }: { product: ProductDetail }) {
           <ProductImage src={product.image_url} category={product.category} alt={product.name} />
           {product.is_sample ? <SampleStamp className="absolute end-4 top-4" /> : null}
         </div>
+        {story && guide && guide.status !== "text" && (
+          <Button variant="secondary" onClick={() => guide.announce(story, false)}>
+            {language === "ar" ? "اسمع الحكاية" : "Hear the story"}
+          </Button>
+        )}
         <Price amount={product.price_aed} className="text-h2" />
         {product.in_stock ? (
           <AddToBasketButton productId={product.id} inStock size="large" />
@@ -58,6 +69,7 @@ function ProductClippingDetail({ product }: { product: ProductDetail }) {
           <MeetTheMaker makerId={product.maker.id} />
         </header>
         <Rule />
+        {product.story ? <Section title={t("product.story")}>{product.story}</Section> : null}
         {product.description ? (
           <Section title={t("product.description")}>{product.description}</Section>
         ) : null}
@@ -77,7 +89,7 @@ function ProductClippingDetail({ product }: { product: ProductDetail }) {
             </Section>
           ) : null}
         </div>
-        {product.story ? <Section title={t("product.story")}>{product.story}</Section> : null}
+
         {product.faq.length > 0 ? (
           <Section title={t("product.faq")}>
             <dl className="flex flex-col gap-4">

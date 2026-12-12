@@ -1,5 +1,6 @@
-import { clientVoiceTools, type TextChatRequest, type VoiceCall } from "@shada/shared";
+import { shownPicks, clientVoiceTools, type TextChatRequest, type VoiceCall } from "@shada/shared";
 import { z } from "zod";
+import { listApprovedProducts } from "../db/repositories/index.js";
 import type { Db } from "../db/client.js";
 import { HttpError } from "../http/errors.js";
 import { openAi, type VoiceConfig } from "./openai.js";
@@ -36,8 +37,9 @@ export async function textChat(
   ]);
   input.push({ role: "user", content: text });
   const clientToolCalls: VoiceCall[] = [];
+  let shown: ReturnType<typeof shownPicks> = null;
   const usage = { inputTokens: 0, outputTokens: 0 };
-  const signal = AbortSignal.timeout(8_000);
+  const signal = AbortSignal.timeout(16_000);
 
   for (let round = 0; round <= 5; round++) {
     const last = round === 5;
@@ -73,6 +75,29 @@ export async function textChat(
         })
         .join(" ")
         .trim();
+      if (
+        reply &&
+        shown &&
+        shown.length >= 2 &&
+        shown.some((p) => !reply.toLowerCase().includes(p.name.toLowerCase()))
+      ) {
+        const ar = language === "ar";
+        const strengths = { soft: "ناعم", medium: "متوسط", strong: "قوي" };
+        const details = shown.map((p) =>
+          [
+            p.name,
+            p.strength && (ar ? strengths[p.strength] : p.strength),
+            p.price_aed + (ar ? " درهم" : " AED"),
+          ]
+            .filter(Boolean)
+            .join(" · "),
+        );
+        return {
+          reply: new Intl.ListFormat(language).format(details) + ".",
+          clientToolCalls,
+          usage,
+        };
+      }
       if (reply) return { reply, clientToolCalls, usage };
       break;
     }
@@ -87,8 +112,15 @@ export async function textChat(
         } else if (isClientTool(call.name)) {
           const parsed = clientVoiceTools[call.name].safeParse(args);
           if (parsed.success) {
-            clientToolCalls.push({ name: call.name, arguments: parsed.data });
-            result = { queued: true };
+            const view = call.name === "show" ? clientVoiceTools.show.parse(parsed.data) : null;
+            if (view?.view === "picks") {
+              shown = shownPicks(view.ids, await listApprovedProducts(db, language));
+              result = shown
+                ? { queued: true, shown }
+                : { error: "Use exact available product IDs from the catalog." };
+            } else result = { queued: true };
+            if (view?.view !== "picks" || shown)
+              clientToolCalls.push({ name: call.name, arguments: parsed.data });
           }
         } else {
           result = { error: "Unknown tool." };

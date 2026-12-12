@@ -39,7 +39,7 @@ export const PROXY_ROUTES: readonly ProxyRoute[] = [
     body: syncOrderSchema,
     enrich: (body, { kioskId }) => ({ ...(body as object), kioskId }),
   },
-  { method: "GET", pattern: /^catalog\/index$/, query: LANG },
+  { method: "GET", pattern: /^catalog\/index$/, query: [...LANG, "summary"] },
   {
     method: "GET",
     pattern: /^products$/,

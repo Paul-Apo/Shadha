@@ -12,6 +12,7 @@ export const serverVoiceTools = {
         category: productCategorySchema.optional(),
         strength: strengthSchema.optional(),
         occasion: z.string().trim().min(1).max(60).optional(),
+        under_price: z.number().finite().positive().optional(),
         max_price: z.number().finite().nonnegative().optional(),
       })
       .optional(),
@@ -26,9 +27,14 @@ export const clientVoiceTools = {
   // OpenAI function parameters must be one plain object, so the model sees a flat
   // shape and the stricter per-view rules run after it.
   show: z
-    .strictObject({ view: z.enum(["grid", "basket", "product", "maker"]), id: id.optional() })
+    .strictObject({
+      view: z.enum(["grid", "basket", "product", "maker", "picks"]),
+      ids: z.array(id).min(1).max(3).optional(),
+      id: id.optional(),
+    })
     .pipe(
       z.union([
+        z.strictObject({ view: z.literal("picks"), ids: z.array(id).min(1).max(3) }),
         z.strictObject({ view: z.enum(["grid", "basket"]) }),
         z.strictObject({ view: z.enum(["product", "maker"]), id }),
       ]),
@@ -59,6 +65,7 @@ const text = z.string().trim().min(1).max(1200);
 export const textChatRequestSchema = z.strictObject({
   ...visit,
   text,
+  pairingDiscussed: z.boolean().optional(),
   history: z
     .array(z.strictObject({ heard: text, reply: text }))
     .max(3)

@@ -61,9 +61,12 @@ export function adminRouter(config: AdminConfig) {
     const origin = req.get("origin");
     if (!origin || !origins.includes(origin)) throw new HttpError(403, "origin", "Unknown site");
     const client = createClient(url, anonKey, { auth });
+    // Older local Auth stacks accept the loopback IP but redirect localhost back to port 3000.
+    const alias = origin.replace("http://localhost:", "http://127.0.0.1:");
+    const callback = url === "http://127.0.0.1:54321" && origins.includes(alias) ? alias : origin;
     const { error } = await client.auth.signInWithOtp({
       email,
-      options: { shouldCreateUser: false, emailRedirectTo: origin + "/admin" },
+      options: { shouldCreateUser: false, emailRedirectTo: callback + "/admin" },
     });
     if (error && error.status === 429)
       throw new HttpError(429, "too_many_attempts", "Try again later");

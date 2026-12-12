@@ -1,5 +1,7 @@
 "use client";
 
+import { scentPicks, guidePick, welcome } from "@shada/shared";
+import { Highlights } from "./Highlights";
 import { Button, Chip, Rule, SkeletonClipping } from "@/components/ui";
 import { useT } from "@/i18n/use-t";
 import {
@@ -35,7 +37,9 @@ function Recommendations({ suggestion }: { suggestion: SuggestionId }) {
   }
   if (catalog.status === "error") return <AskTheMaker onRetry={catalog.retry} />;
 
-  const picks = recommend(catalog.items, suggestion);
+  const matches = recommend(catalog.items, suggestion);
+  const scents = scentPicks(matches);
+  const picks = [...scents, ...matches.filter((p) => !scents.includes(p))];
   return (
     <section className="flex flex-col gap-6">
       <h3 className="text-h3 font-bold">{t("recommend.title")}</h3>
@@ -79,7 +83,12 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
   const t = useT();
 
   const guide = useVoiceGuide();
+  const language = useKioskStore((s) => s.language);
+  const items = useKioskStore((s) => s.catalog[s.language]);
   const online = useKioskStore((s) => s.online);
+  const options = items && suggestion ? scentPicks(recommend(items, suggestion)) : [];
+  const pitch = options[0] ? guidePick(options[0], language, options[1]) : null;
+  const answering = !suggestion && guide?.exchanges.some((turn) => turn.heard || turn.saying);
   const askOffline = (id: SuggestionId) => {
     const s = store.getState();
     if (id === "everything") {
@@ -93,12 +102,42 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
   return (
     <VisitLayout stage={suggestion ? "narrow" : "wide"}>
       <div className="flex flex-col gap-8">
-        <h2 aria-live="polite" className="text-h1 font-bold">
-          {suggestion ? t(`suggestion.${suggestion}`) : t("conversation.greeting")}
-        </h2>
+        {answering ? (
+          <VoiceCaptions compact />
+        ) : (
+          <h2 aria-live="polite" className="text-h2 font-bold">
+            {suggestion
+              ? (pitch ?? t(`suggestion.${suggestion}`))
+              : items?.length
+                ? welcome(items, language).reply
+                : t("conversation.greeting")}
+          </h2>
+        )}
         <Rule />
+        {pitch && options.length > 0 && (
+          <div className="flex flex-wrap gap-4">
+            {options.slice(0, 2).map((item) => (
+              <Button
+                key={item.id}
+                variant="secondary"
+                onClick={() => {
+                  store.getState().setView({
+                    name: "product",
+                    productId: item.id,
+                    from: { name: "conversation", suggestion },
+                  });
+                  const line = guidePick(item, language);
+                  if (line) guide?.announce(line, false);
+                }}
+              >
+                {language === "ar" ? "اكتشف" : "Explore"} {item.name}
+              </Button>
+            ))}
+          </div>
+        )}
+        {!suggestion && <Highlights />}
         <div className="flex flex-col gap-4">
-          {!suggestion ? (
+          {!suggestion && !answering ? (
             <p className="text-lead text-faded-ink">{t("conversation.prompt")}</p>
           ) : null}
           <div className="flex flex-wrap gap-4">
@@ -107,12 +146,12 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
                 key={id}
                 selected={id === suggestion}
                 onClick={() => {
-                  // The picks come straight from the catalog, so a chip always shows
-                  // products; the guide adds its answer in the caption when it can.
                   askOffline(id);
                   if (!guide || id === "everything") return;
-                  if (guide.phase !== "ready" || guide.status === "connecting") return;
-                  void guide.sendText(t(`suggestion.${id}`));
+                  const matches = scentPicks(recommend(items ?? [], id));
+                  const line = matches[0] && guidePick(matches[0], language, matches[1]);
+                  if (line) guide.announce(line, false);
+                  else void guide.sendText(t(`suggestion.${id}`));
                 }}
               >
                 {t(`suggestion.${id}`)}
@@ -120,11 +159,13 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
             ))}
           </div>
         </div>
-        {online ? <VoiceCaptions /> : <p className="text-lead">{t("offline.caption")}</p>}
-        <VoiceControls />
+
+        {suggestion && <VoiceCaptions compact />}
         {suggestion && suggestion !== "everything" ? (
           <Recommendations suggestion={suggestion} />
         ) : null}
+        {!online && <p className="text-lead">{t("offline.caption")}</p>}
+        <VoiceControls />
       </div>
     </VisitLayout>
   );
