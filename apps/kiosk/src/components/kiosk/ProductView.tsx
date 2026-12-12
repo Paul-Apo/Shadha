@@ -1,30 +1,38 @@
 "use client";
 
-import { guidePick, type ProductDetail } from "@shada/shared";
+import { guidePick, type ProductDetail as Product } from "@shada/shared";
+import { Button, Eyebrow, ProductDetail, Skeleton } from "@shada/ui";
 import { useEffect, useRef, type ReactNode } from "react";
-import { Button, Clipping, Price, Rule, SampleStamp } from "@/components/ui";
 import { useT } from "@/i18n/use-t";
 import type { ProductOrigin } from "@/lib/store";
+import { useVoiceGuide } from "@/voice/VoiceGuide";
 import { AddToBasketButton } from "./AddToBasketButton";
 import { AskTheMaker } from "./AskTheMaker";
-import { MeetTheMaker } from "./MeetTheMaker";
 import { useKiosk, useKioskStore } from "./KioskProvider";
-import { ProductImage } from "./ProductImage";
-import { useVoiceGuide } from "@/voice/VoiceGuide";
+import { MeetTheMaker } from "./MeetTheMaker";
+import { productImage } from "./ProductImage";
 import { useProduct } from "./use-product";
 import { VisitLayout } from "./VisitLayout";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2">
-      <h4 className="font-headline text-lead font-bold">{title}</h4>
-      <div className="text-body">{children}</div>
+    <section className="flex flex-col gap-1.5 hairline-t border-line pt-4">
+      <Eyebrow>{title}</Eyebrow>
+      <div className="type-body text-ink">{children}</div>
     </section>
   );
 }
 
+function BackArrow() {
+  return (
+    <svg data-testid="back-arrow" viewBox="0 0 24 24" aria-hidden="true" className="size-4">
+      <path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
+  );
+}
+
 /** Every field shown comes straight from the approved catalog; empty fields are left out. */
-function ProductClippingDetail({ product }: { product: ProductDetail }) {
+function Detail({ product }: { product: Product }) {
   const t = useT();
   const language = useKioskStore((s) => s.language);
   const guide = useVoiceGuide();
@@ -33,77 +41,66 @@ function ProductClippingDetail({ product }: { product: ProductDetail }) {
     language,
   );
   const other = language === "ar" ? "en" : "ar";
+  const details = [
+    product.scent_notes.length > 0
+      ? { label: t("product.notes"), value: product.scent_notes.join(" · ") }
+      : null,
+    product.strength
+      ? { label: t("product.strength"), value: t(`strength.${product.strength}`) }
+      : null,
+    product.size_label ? { label: t("product.size"), value: product.size_label } : null,
+  ].filter((row): row is { label: string; value: string } => row !== null);
+
   return (
-    <Clipping className="grid animate-rise grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10">
-      <div className="flex flex-col gap-6">
-        <div className="relative">
-          <ProductImage src={product.image_url} category={product.category} alt={product.name} />
-          {product.is_sample ? <SampleStamp className="absolute end-4 top-4" /> : null}
-        </div>
-        {story && guide && guide.status !== "text" && (
-          <Button variant="secondary" onClick={() => guide.announce(story, false)}>
-            {language === "ar" ? "اسمع الحكاية" : "Hear the story"}
-          </Button>
-        )}
-        <Price amount={product.price_aed} className="text-h2" />
-        {product.in_stock ? (
-          <AddToBasketButton productId={product.id} inStock size="large" />
-        ) : (
-          <p className="text-lead text-faded-ink">{t("product.outOfStock")}</p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-6">
-        <header className="flex flex-col gap-2">
-          {/* Both scripts, the visit's language first. */}
-          <h2 lang={language} className="text-h1 font-bold">
-            {product.names[language]}
-          </h2>
-          <p lang={other} className="text-h3 text-faded-ink">
-            {product.names[other]}
-          </p>
-          <p className="text-lead text-faded-ink">
-            {t(`category.${product.category}`)} ·{" "}
-            {t("product.madeBy", { maker: product.maker.display_name })}
-          </p>
-          <MeetTheMaker makerId={product.maker.id} />
-        </header>
-        <Rule />
-        {product.story ? <Section title={t("product.story")}>{product.story}</Section> : null}
-        {product.description ? (
-          <Section title={t("product.description")}>{product.description}</Section>
-        ) : null}
-        {product.how_to_use ? (
-          <Section title={t("product.howToUse")}>{product.how_to_use}</Section>
-        ) : null}
-        <div className="grid grid-cols-3 gap-6">
-          {product.scent_notes.length > 0 ? (
-            <Section title={t("product.notes")}>{product.scent_notes.join(" · ")}</Section>
+    <ProductDetail
+      lang={language}
+      name={product.names[language]}
+      altName={
+        product.names[other] && product.names[other] !== product.names[language]
+          ? { text: product.names[other], lang: other }
+          : undefined
+      }
+      category={t(`category.${product.category}`)}
+      price={product.price_aed}
+      description={product.description}
+      details={details}
+      image={productImage(product)}
+      badge={product.is_sample ? t("stamp.sample") : undefined}
+      maker={
+        <MeetTheMaker makerId={product.maker.id} summary={{ name: product.maker.display_name }} />
+      }
+      actions={
+        <>
+          {product.in_stock ? (
+            <AddToBasketButton productId={product.id} inStock />
+          ) : (
+            <p className="type-body text-ink-muted">{t("product.outOfStock")}</p>
+          )}
+          {story && guide && guide.status !== "text" ? (
+            <Button variant="secondary" onClick={() => guide.announce(story, false)}>
+              {t("product.hearStory")}
+            </Button>
           ) : null}
-          {product.strength ? (
-            <Section title={t("product.strength")}>{t(`strength.${product.strength}`)}</Section>
-          ) : null}
-          {product.size_label ? (
-            <Section title={t("product.size")}>
-              <bdi>{product.size_label}</bdi>
-            </Section>
-          ) : null}
-        </div>
-
-        {product.faq.length > 0 ? (
-          <Section title={t("product.faq")}>
-            <dl className="flex flex-col gap-4">
-              {product.faq.map((f) => (
-                <div key={f.id}>
-                  <dt className="font-bold">{f.question}</dt>
-                  <dd className="text-faded-ink">{f.answer}</dd>
-                </div>
-              ))}
-            </dl>
-          </Section>
-        ) : null}
-      </div>
-    </Clipping>
+        </>
+      }
+    >
+      {product.story ? <Section title={t("product.story")}>{product.story}</Section> : null}
+      {product.how_to_use ? (
+        <Section title={t("product.howToUse")}>{product.how_to_use}</Section>
+      ) : null}
+      {product.faq.length > 0 ? (
+        <Section title={t("product.faq")}>
+          <dl className="flex flex-col gap-3">
+            {product.faq.map((f) => (
+              <div key={f.id}>
+                <dt className="type-body-strong text-ink">{f.question}</dt>
+                <dd className="type-body text-ink-muted">{f.answer}</dd>
+              </div>
+            ))}
+          </dl>
+        </Section>
+      ) : null}
+    </ProductDetail>
   );
 }
 
@@ -123,32 +120,27 @@ export function ProductView({ productId, from }: { productId: string; from: Prod
 
   return (
     <VisitLayout stage="narrow">
-      <div className="flex flex-col gap-8">
-        <Button
-          variant="quiet"
-          className="self-start"
-          onClick={() => store.getState().setView(from)}
-        >
-          <span aria-hidden="true" className="inline-block rtl:rotate-180">
-            ←
-          </span>
-          {t("product.back")}
-        </Button>
-        {load.status === "loading" ? (
-          <Clipping aria-hidden="true" className="grid h-[640px] grid-cols-[5fr_7fr] gap-10">
-            <div className="animate-shimmer bg-dune-sand/50" />
-            <div className="flex flex-col gap-6">
-              <div className="h-16 w-3/4 animate-shimmer bg-faded-ink/20" />
-              <div className="h-10 w-1/2 animate-shimmer bg-faded-ink/15" />
-              <div className="h-40 w-full animate-shimmer bg-faded-ink/10" />
-            </div>
-          </Clipping>
-        ) : load.status === "error" ? (
-          <AskTheMaker onRetry={load.retry} />
-        ) : (
-          <ProductClippingDetail product={load.product} />
-        )}
-      </div>
+      <Button
+        variant="ghost"
+        className="self-start"
+        icon={<BackArrow />}
+        onClick={() => store.getState().setView(from)}
+      >
+        {t("product.back")}
+      </Button>
+      {load.status === "loading" ? (
+        <div aria-hidden="true" className="grid grid-cols-[4fr_6fr] gap-12">
+          <Skeleton shape="card" />
+          <div className="flex flex-col gap-4">
+            <Skeleton shape="line" />
+            <Skeleton shape="block" />
+          </div>
+        </div>
+      ) : load.status === "error" ? (
+        <AskTheMaker onRetry={load.retry} />
+      ) : (
+        <Detail product={load.product} />
+      )}
     </VisitLayout>
   );
 }

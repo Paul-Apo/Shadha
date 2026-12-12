@@ -23,9 +23,15 @@ export default defineConfig([
     },
   },
   {
-    // The design system review page may only use @shada/ui colour and type tokens.
-    files: ["src/app/(design)/**/*.{ts,tsx}"],
-    ignores: ["src/app/(design)/design-fonts.ts"],
+    // The kiosk and the design review page may only use @shada/ui colour and type tokens.
+    files: [
+      "src/app/(design)/**/*.{ts,tsx}",
+      "src/app/(kiosk)/**/*.{ts,tsx}",
+      "src/components/kiosk/**/*.{ts,tsx}",
+      "src/voice/**/*.{ts,tsx}",
+      "src/operator/**/*.{ts,tsx}",
+    ],
+    ignores: ["**/*.test.{ts,tsx}"],
     plugins: { "shada-ui": shadaUi },
     rules: { "shada-ui/no-raw-style": "error" },
   },

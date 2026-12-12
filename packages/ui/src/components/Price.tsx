@@ -13,7 +13,7 @@ export interface PriceProps {
   lang?: Lang;
   arabicDigits?: boolean;
   /** "price" for the product's headline price, "body" inside lists and slips. */
-  size?: "price" | "body";
+  size?: "price" | "body" | "caption";
   className?: string;
 }
 
@@ -32,11 +32,27 @@ export function Price({
   const currency = (
     <span className="type-label text-ink-muted">{lang === "ar" ? "درهم" : "AED"}</span>
   );
+  const number = (
+    <span
+      className={
+        size === "price" ? "type-price" : size === "body" ? "type-body-strong" : "type-caption"
+      }
+    >
+      {figures}
+    </span>
+  );
+  // The space between the two keeps the text "AED 85" whole for screen readers and copy.
   return (
     <bdi className={cx("inline-flex items-baseline gap-1 whitespace-nowrap text-ink", className)}>
-      {lang === "en" && currency}
-      <span className={size === "price" ? "type-price" : "type-body-strong"}>{figures}</span>
-      {lang === "ar" && currency}
+      {lang === "en" ? (
+        <>
+          {currency} {number}
+        </>
+      ) : (
+        <>
+          {number} {currency}
+        </>
+      )}
     </bdi>
   );
 }

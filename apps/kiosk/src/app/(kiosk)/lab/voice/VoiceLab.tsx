@@ -1,5 +1,6 @@
 "use client";
 
+import { Button, cx } from "@shada/ui";
 import { useRef, useState } from "react";
 import { microphoneAllowed } from "@/voice/VoiceGuide";
 import { type Check, type StepId, STEPS, labApi, proxyFix } from "./checks";
@@ -7,10 +8,10 @@ import { type Check, type StepId, STEPS, labApi, proxyFix } from "./checks";
 const initial = (): Check[] => STEPS.map((step) => ({ ...step, status: "pending" }));
 
 const COLORS: Record<Check["status"], string> = {
-  pending: "bg-ink/20",
-  running: "bg-amber-500 animate-pulse",
-  pass: "bg-green-600",
-  fail: "bg-red-600",
+  pending: "bg-line",
+  running: "bg-gold animate-shimmer",
+  pass: "bg-ink",
+  fail: "bg-alert",
 };
 
 export function VoiceLab() {
@@ -197,34 +198,35 @@ export function VoiceLab() {
   }
 
   return (
-    <section className="max-w-4xl">
-      <button
-        type="button"
+    <section className="max-w-180">
+      <Button
         onClick={() => void run()}
         disabled={running}
-        className="mb-6 rounded-sm bg-ink px-8 py-4 text-[22px] font-semibold text-aged-paper disabled:opacity-50"
+        className="mb-4"
         data-testid="voice-lab-run"
       >
         {running ? "Running…" : "Run checks"}
-      </button>
-      <ol className="space-y-3" data-testid="voice-lab-checks">
+      </Button>
+      <ol className="flex flex-col gap-2" data-testid="voice-lab-checks">
         {checks.map((check) => (
           <li key={check.id} className="flex gap-4" data-step={check.id} data-status={check.status}>
-            <span className={`mt-2 h-4 w-4 shrink-0 rounded-full ${COLORS[check.status]}`} />
+            <span className={cx("mt-1 size-2 shrink-0 rounded-round", COLORS[check.status])} />
             <div>
-              <p className="text-[20px] font-semibold">{check.label}</p>
-              {check.detail && <p className="text-[17px] opacity-70">{check.detail}</p>}
+              <p className="type-body-strong">
+                {check.label} <span className="type-caption text-ink-muted">· {check.status}</span>
+              </p>
+              {check.detail && <p className="type-caption text-ink-muted">{check.detail}</p>}
               {check.fix && (
-                <p className="whitespace-pre-line text-[17px] text-red-700">Fix: {check.fix}</p>
+                <p className="whitespace-pre-line type-caption text-alert">Fix: {check.fix}</p>
               )}
             </div>
           </li>
         ))}
       </ol>
       {events.length > 0 && (
-        <details className="mt-6" open>
-          <summary className="text-[18px] font-semibold">Realtime events received</summary>
-          <ol className="mt-2 columns-2 font-mono text-[15px]" data-testid="voice-lab-events">
+        <details className="mt-4" open>
+          <summary className="type-body-strong">Realtime events received</summary>
+          <ol className="mt-1 columns-2 type-caption" data-testid="voice-lab-events">
             {events.map((type, index) => (
               <li key={index}>{type}</li>
             ))}

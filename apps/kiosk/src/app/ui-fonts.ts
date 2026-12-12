@@ -1,6 +1,7 @@
 import { Amiri, Cormorant_Garamond, Noto_Naskh_Arabic, Source_Serif_4 } from "next/font/google";
 
-// The variable names match TYPEFACES in @shada/ui.
+// The design system typefaces, for the kiosk and the review page. The variable names match
+// TYPEFACES in @shada/ui.
 
 const latinDisplay = Cormorant_Garamond({
   subsets: ["latin"],
@@ -26,6 +27,6 @@ const arabicText = Noto_Naskh_Arabic({
   display: "swap",
 });
 
-export const designFontVariables = [latinDisplay, latinText, arabicDisplay, arabicText]
+export const uiFontVariables = [latinDisplay, latinText, arabicDisplay, arabicText]
   .map((font) => font.variable)
   .join(" ");

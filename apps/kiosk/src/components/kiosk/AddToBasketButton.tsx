@@ -1,7 +1,6 @@
 "use client";
 
-import { Button } from "@/components/ui";
-import { cx } from "@/components/ui/cx";
+import { Button } from "@shada/ui";
 import { useT } from "@/i18n/use-t";
 import { MAX_QTY } from "@/lib/store";
 import { useKiosk, useKioskStore } from "./KioskProvider";
@@ -10,12 +9,12 @@ import { useKiosk, useKioskStore } from "./KioskProvider";
 export function AddToBasketButton({
   productId,
   inStock,
-  size = "normal",
+  variant = "primary",
   className,
 }: {
   productId: string;
   inStock: boolean;
-  size?: "normal" | "large";
+  variant?: "primary" | "secondary";
   className?: string;
 }) {
   const { store, visit } = useKiosk();
@@ -27,8 +26,9 @@ export function AddToBasketButton({
   if (!inStock) return null;
   return (
     <Button
+      variant={variant}
       disabled={atMax}
-      className={cx(size === "large" && "min-h-24 px-12 text-h3", className)}
+      className={className}
       onClick={() => {
         const s = store.getState();
         s.addToBasket(productId);

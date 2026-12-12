@@ -1,97 +1,128 @@
 "use client";
 
-import type { LocalSlip } from "@/offline/checkout";
 import type { CheckoutResponse } from "@shada/shared";
-import { Button, Masthead, Price, Rule, SaduBorder } from "@/components/ui";
+import { Button, OrderSlip, cx } from "@shada/ui";
+import type { LocalSlip } from "@/offline/checkout";
 import { useT } from "@/i18n/use-t";
-import { useKiosk } from "./KioskProvider";
+import { ARABIC_DIGITS } from "@/lib/price";
+import { TopLine } from "./KioskHeader";
+import { useKiosk, useKioskStore } from "./KioskProvider";
+import { KioskPrice } from "./KioskPrice";
 import { MeetTheMaker } from "./MeetTheMaker";
 import { RecapQr } from "./RecapQr";
 
+const QR_SIZES = [256, 200, 160] as const;
+
 /**
- * The order slip after checkout, styled as a newspaper notice. Everything on it
- * (order numbers, names, prices, totals) is what the server returned.
+ * The order slip after checkout: one slip per maker, one above the other, each with where to
+ * pay and the maker's consented contact, and the recap QR beside them. Everything on it (order numbers,
+ * names, prices, totals) is what the server returned. It always fits on the screen, so the
+ * maker can read every line without scrolling.
  */
 export function HandoffSlip({ checkout }: { checkout: CheckoutResponse | LocalSlip }) {
   const { visit } = useKiosk();
   const t = useT();
-  const several = checkout.orders.length > 1;
+  const language = useKioskStore((s) => s.language);
+  const count = checkout.orders.length;
+  const several = count > 1;
+  const dense = count > 2;
+  // Offline, each maker's slip carries a direct link (WhatsApp) instead of the recap.
+  const links =
+    "links" in checkout
+      ? checkout.orders.flatMap(({ maker }) => {
+          const url = checkout.links[maker.id];
+          return url ? [{ maker, url }] : [];
+        })
+      : [];
 
   return (
     <div className="flex size-full flex-col">
-      <Masthead size="compact" />
-      <div className="flex min-h-0 flex-1 gap-12 px-16 py-10">
-        {/* Read at arm's length by the maker, so Arabic can run a little smaller here. */}
-        <section
-          // It scrolls when several makers are on the slip, so it must take keyboard focus.
-          tabIndex={0}
-          aria-labelledby="handoff-title"
-          className="flex min-w-0 flex-1 animate-rise flex-col gap-8 overflow-y-auto border-4 border-double border-ink bg-aged-paper p-10 rtl:gap-5 rtl:py-7 rtl:[--text-body--line-height:1.6] rtl:[--text-body:28px] rtl:[--text-h3:40px] rtl:[--text-lead--line-height:1.6] rtl:[--text-lead:32px]"
+      <TopLine />
+      <section
+        aria-labelledby="handoff-title"
+        className={cx(
+          "flex min-h-0 flex-1 px-16 animate-fade",
+          dense ? "gap-6 pb-4" : several ? "gap-8 pb-10" : "gap-12 pb-10",
+        )}
+      >
+        <div
+          className={cx(
+            "flex min-w-0 flex-1 flex-col",
+            dense ? "gap-1" : "gap-4",
+            count > 3 ? "overflow-y-auto" : "justify-center-safe",
+          )}
         >
-          <h2
-            id="handoff-title"
-            className="text-center font-headline text-h1 font-bold tracking-wide uppercase rtl:text-h3"
-          >
+          {/* Order numbers count per maker, so two makers can share one: key by maker. */}
+          {checkout.orders.map((order) => (
+            <OrderSlip
+              key={order.maker.id}
+              size={dense ? "dense" : several ? "compact" : "kiosk"}
+              layout={several ? "row" : "stack"}
+              title={several ? undefined : t("handoff.slip")}
+              orderLabel={t("handoff.orderLabel")}
+              orderNo={order.orderNo}
+              items={order.items.map((item) => ({
+                name: item.name,
+                qty: item.quantity,
+                price: item.priceAed,
+                total: item.lineTotalAed,
+              }))}
+              totalLabel={t("handoff.total")}
+              total={order.totalAed}
+              payAt={t("handoff.payAt", { maker: order.maker.displayName })}
+              lang={language}
+              arabicDigits={ARABIC_DIGITS}
+              className={several ? undefined : "mx-auto w-full max-w-130"}
+            >
+              <MeetTheMaker
+                makerId={order.maker.id}
+                name={order.maker.displayName}
+                collapsible={false}
+                dense={dense}
+                className={several ? undefined : "hairline-t border-line pt-3"}
+              />
+            </OrderSlip>
+          ))}
+        </div>
+
+        <aside
+          className={cx(
+            "flex shrink-0 flex-col justify-center gap-4",
+            dense ? "w-40" : several ? "w-50" : "w-60",
+          )}
+        >
+          <h2 id="handoff-title" className="type-h2 text-ink">
             {t("handoff.title")}
           </h2>
-          <Rule />
-          <div className={several ? "grid grid-cols-2 gap-10" : "flex flex-col"}>
-            {/* Order numbers count per maker, so two makers can share one: key by maker. */}
-            {checkout.orders.map((order) => (
-              <article key={order.maker.id} className="flex flex-col gap-4">
-                <p className="text-h2 font-bold text-sadu-red tabular-nums rtl:text-h3">
-                  {t("handoff.order", { orderNo: order.orderNo })}
-                </p>
-                <p className="text-h3 rtl:text-lead">
-                  {t("handoff.payAt", { maker: order.maker.displayName })}
-                </p>
-                <ul className="flex flex-col gap-2">
-                  {order.items.map((item) => (
-                    <li
-                      key={item.productId}
-                      className="flex items-baseline justify-between gap-6 text-lead rtl:text-body"
-                    >
-                      <span>{t("handoff.line", { qty: item.quantity, name: item.name })}</span>
-                      <Price amount={item.lineTotalAed} />
-                    </li>
-                  ))}
-                </ul>
-                <div className="flex items-baseline justify-between border-t-2 border-ink pt-3">
-                  <span className="text-lead font-bold">{t("handoff.total")}</span>
-                  <Price amount={order.totalAed} className="text-h3" />
-                </div>
-                <MeetTheMaker makerId={order.maker.id} collapsible={false} />
-              </article>
-            ))}
-          </div>
+          {/* With three slips or more, each slip already says where to pay. */}
+          {!dense && <p className="type-caption text-ink-muted">{t("handoff.thanks")}</p>}
           {several ? (
-            <div className="mt-auto flex items-baseline justify-between border-t-[5px] border-double border-ink pt-4">
-              <span className="text-h3 font-bold">{t("handoff.grandTotal")}</span>
-              <Price amount={checkout.totalAed} className="text-h2" />
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <span className="whitespace-nowrap type-label text-ink-muted">
+                {t("handoff.grandTotal")}
+              </span>
+              <KioskPrice amount={checkout.totalAed} />
             </div>
           ) : null}
-        </section>
-
-        <aside className="flex w-[480px] shrink-0 flex-col items-center justify-safe-center gap-10 overflow-y-auto">
-          {checkout.recapUrl !== null ? (
-            <RecapQr url={checkout.recapUrl} />
-          ) : (
-            checkout.orders.map(({ maker }) => {
-              const url = checkout.links[maker.id];
-              return url ? (
-                <div key={maker.id} className="text-center text-lead">
-                  {maker.displayName}
-                  <RecapQr url={url} size={several ? 260 : 360} />
+          <div className="flex min-h-0 flex-col items-center gap-3 hairline-t border-gold pt-4">
+            {checkout.recapUrl !== null ? (
+              <RecapQr url={checkout.recapUrl} size={dense ? 176 : several ? 208 : QR_SIZES[0]} />
+            ) : (
+              links.map(({ maker, url }) => (
+                <div key={maker.id} className="flex flex-col items-center gap-1">
+                  {links.length > 1 ? (
+                    <span className="type-body-strong text-ink">{maker.displayName}</span>
+                  ) : null}
+                  <RecapQr url={url} size={QR_SIZES[Math.min(links.length, 3) - 1]} />
                 </div>
-              ) : null;
-            })
-          )}
-          <Button className="min-h-24 w-full text-h3" onClick={() => visit.end()}>
+              ))
+            )}
+          </div>
+          <Button className="min-h-12 w-full" onClick={() => visit.end()}>
             {t("handoff.done")}
           </Button>
         </aside>
-      </div>
-      <SaduBorder />
+      </section>
     </div>
   );
 }

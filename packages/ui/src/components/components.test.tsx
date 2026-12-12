@@ -34,8 +34,8 @@ describe("Price", () => {
     expect(formatAmount(85, "en")).toBe("85");
     expect(formatAmount(1240.5, "ar")).toBe("1,240.5");
     expect(formatAmount(85, "ar", true)).toBe("٨٥");
-    const { container } = render(<Price amount={85} lang="ar" />);
-    expect(container.textContent).toBe("85درهم");
+    expect(render(<Price amount={85} lang="ar" />).container.textContent).toBe("85 درهم");
+    expect(render(<Price amount={240} />).container.textContent).toBe("AED 240");
   });
 });
 

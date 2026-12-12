@@ -1,10 +1,23 @@
+import type { ProductCategory } from "@shada/shared";
 import type { ReactNode } from "react";
 
 /**
- * Still-life drawings standing in for product photos on the review page (SAMPLE only).
- * Drawn in colour roles, like everything else on the page.
+ * Still-life drawings that stand in for a product photo until the maker adds one.
+ * Drawn in colour roles, like everything else on screen.
  */
 export type ArtKind = "perfume" | "bakhoor" | "dates" | "pouch";
+
+const KIND: Record<ProductCategory, ArtKind> = {
+  perfume_oil: "perfume",
+  attar: "perfume",
+  oud: "perfume",
+  bakhoor: "bakhoor",
+  dukhoon: "bakhoor",
+  mukhammariyya: "bakhoor",
+  food: "dates",
+  craft: "pouch",
+  accessory: "pouch",
+};
 
 function Plinth() {
   return (
@@ -87,7 +100,7 @@ const objects: Record<ArtKind, ReactNode> = {
   ),
 };
 
-export function SampleArt({ kind }: { kind: ArtKind }) {
+export function StillLife({ kind }: { kind: ArtKind }) {
   return (
     <svg
       viewBox="0 0 400 500"
@@ -100,4 +113,9 @@ export function SampleArt({ kind }: { kind: ArtKind }) {
       {objects[kind]}
     </svg>
   );
+}
+
+/** The drawing for a product's category. */
+export function ProductArt({ category }: { category: ProductCategory }) {
+  return <StillLife kind={KIND[category]} />;
 }

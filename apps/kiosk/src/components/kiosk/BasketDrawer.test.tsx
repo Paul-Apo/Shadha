@@ -27,8 +27,10 @@ function openBasket(lines: Array<[string, number]>) {
   });
 }
 
-const total = () =>
-  within(screen.getByRole("dialog")).getByText(/^AED/, { selector: "bdi.text-h2" });
+const total = () => within(screen.getByRole("dialog")).getByTestId("basket-total");
+/** A price as read aloud: the figures and the currency are separate spans inside one <bdi>. */
+const price = (text: string) =>
+  screen.getByText((_, el) => el?.tagName === "BDI" && el.textContent === text);
 
 describe("BasketDrawer", () => {
   it("shows each line's total and the basket total from catalog prices", () => {
@@ -36,8 +38,8 @@ describe("BasketDrawer", () => {
       [attar.id, 2],
       [oil.id, 1],
     ]);
-    expect(screen.getByText("AED 170")).toBeTruthy();
-    expect(screen.getByText("AED 120.5")).toBeTruthy();
+    expect(price("AED 170")).toBeTruthy();
+    expect(price("AED 120.5")).toBeTruthy();
     expect(total().textContent).toBe("AED 290.5");
   });
 

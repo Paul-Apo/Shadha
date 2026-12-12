@@ -1,5 +1,5 @@
 import { Divider, Eyebrow, MakerCard, Price, ProductCard, dirFor, type Lang } from "@shada/ui";
-import { SampleArt } from "../sample-art";
+import { StillLife as SampleArt } from "@/components/kiosk/ProductArt";
 import { COPY, MAKER, ORDER } from "../sample-data";
 
 /** The phone recap as a short editorial lookbook, 390 px wide. */

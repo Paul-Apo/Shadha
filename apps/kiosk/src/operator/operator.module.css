@@ -1,3 +1,4 @@
+/* The staff panel, drawn from the @shada/ui tokens (CSS variables from its theme). */
 .corner {
   position: fixed;
   z-index: 55;
@@ -11,17 +12,17 @@
 .panel {
   margin: auto;
   padding: clamp(16px, 3vw, 36px);
-  background: #f6f0e1;
-  color: #231f1a;
+  background: var(--ui-surface);
+  color: var(--ui-ink);
   max-width: min(94vw, 1000px);
   width: 100%;
   max-height: 90dvh;
   overflow: auto;
-  border: 4px double #231f1a;
-  font: 500 clamp(17px, 1.3vw, 24px)/1.45 system-ui;
+  border: 1px solid var(--ui-gold);
+  font: 400 clamp(17px, 1.3vw, 24px) / 1.45 var(--ui-latin-text);
 }
 .panel::backdrop {
-  background: #231f1abf;
+  background: color-mix(in srgb, var(--ui-ink) 75%, transparent);
 }
 .panel :is(header, section, article, form) {
   display: flex;
@@ -29,12 +30,13 @@
   gap: 20px;
   flex-wrap: wrap;
   justify-content: space-between;
-  border-bottom: 1px solid #b7a789;
+  border-bottom: 1px solid var(--ui-line);
   padding: 16px 0;
 }
 .panel :is(h2, h3) {
-  font-size: 1.45em;
-  font-weight: 700;
+  font-family: var(--ui-latin-display);
+  font-size: 1.6em;
+  font-weight: 500;
 }
 .panel article div {
   flex: 1;
@@ -43,28 +45,31 @@
 .panel select,
 .panel input {
   padding: 10px 16px;
-  border: 1px solid #5c5247;
-  border-radius: 4px;
+  border: 1px solid var(--ui-line);
+  border-radius: 2px;
   max-width: 100%;
   min-height: 44px;
 }
 .panel input[type="checkbox"] {
   width: 25px;
   vertical-align: middle;
-  accent-color: #4f6b3a;
+  accent-color: var(--ui-bronze);
 }
 .panel input,
 .panel select {
-  background: white;
+  background: var(--ui-canvas);
+  color: var(--ui-ink);
   display: block;
 }
 .panel input[type="checkbox"] {
   display: inline-block;
 }
 .panel button {
-  background: #8e2a22;
-  color: white;
-  font-weight: 650;
+  background: var(--ui-bronze);
+  color: var(--ui-on-bronze);
+  border-color: var(--ui-bronze);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   cursor: pointer;
 }
 .panel button:disabled {

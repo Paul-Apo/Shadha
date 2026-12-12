@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { PaperGrain } from "@/components/ui";
 
 export const KIOSK_WIDTH = 1920;
 export const KIOSK_HEIGHT = 1080;
@@ -27,11 +26,10 @@ export function KioskFrame({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-dvh w-dvw items-center justify-center overflow-hidden bg-ink">
       <div
-        className="relative isolate flex shrink-0 flex-col overflow-hidden bg-newsprint"
+        className="relative isolate flex shrink-0 flex-col overflow-hidden bg-canvas text-ink"
         style={{ width: KIOSK_WIDTH, height: KIOSK_HEIGHT, transform: `scale(${scale})` }}
       >
         {children}
-        <PaperGrain className="z-50" />
       </div>
     </div>
   );

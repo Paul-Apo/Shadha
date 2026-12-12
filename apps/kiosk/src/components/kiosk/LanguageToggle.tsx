@@ -1,6 +1,6 @@
 "use client";
 
-import { Chip } from "@/components/ui";
+import { Chip } from "@shada/ui";
 import { useT } from "@/i18n/use-t";
 import { useKiosk, useKioskStore } from "./KioskProvider";
 
@@ -11,7 +11,7 @@ export function LanguageToggle() {
   const t = useT();
   const other = language === "en" ? "ar" : "en";
   return (
-    <Chip toggle={false} onClick={() => void visit.switchLanguage(other)}>
+    <Chip aria-pressed={undefined} onClick={() => void visit.switchLanguage(other)}>
       <span lang={other}>{t("language.toggle")}</span>
       {/* Spoken after the visible label, so the button's name still starts with what's shown. */}
       <span className="sr-only">{t("language.toggleLabel")}</span>
