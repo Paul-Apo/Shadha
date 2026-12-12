@@ -204,6 +204,9 @@ export const reorderLinkSchema = z.object({
 export type ReorderLink = z.infer<typeof reorderLinkSchema>;
 
 export const recapMakerSchema = z.object({
+  photoUrl: z.url().nullable().optional(),
+  bio: z.string().optional(),
+  categories: z.array(productCategorySchema).optional(),
   id,
   displayName: z.string(),
   story: z.string(),

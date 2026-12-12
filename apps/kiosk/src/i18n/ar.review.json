@@ -154,7 +154,16 @@
     "handoff.thanks",
     "voice.listening",
     "voice.shada",
-    "voice.you"
+    "voice.you",
+    "recap.maker.meet",
+    "recap.maker.makes",
+    "recap.maker.visit",
+    "recap.maker.reorder",
+    "recap.maker.step1",
+    "recap.maker.step2",
+    "recap.maker.step3",
+    "recap.maker.save",
+    "recap.maker.follow"
   ],
   "reviewed": []
 }

@@ -11,6 +11,7 @@ export const makerSchema = z.object({
   story_en: z.string(),
   story_ar: z.string(),
   stall_label: z.string(),
+  recap_photo: z.boolean().optional(),
   photo_url: z.url().nullable().default(null),
   is_sample: z.boolean().default(false),
 });

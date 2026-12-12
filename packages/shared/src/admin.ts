@@ -20,6 +20,7 @@ export const profileEdit = z.strictObject({
   story_en: text,
   story_ar: text,
   stall_label: text,
+  recap_photo: z.boolean().optional(),
   photo_url: z.url().nullable(),
 });
 export const productEdit = z.strictObject({

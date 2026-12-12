@@ -176,8 +176,18 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
                 send={send}
                 maker={makerId}
                 url={maker.photo_url}
-                set={(photo_url) => setMaker((m) => m && { ...m, photo_url })}
+                set={(photo_url) => setMaker((m) => m && { ...m, photo_url, recap_photo: false })}
               />
+              {maker.photo_url && (
+                <label className="studio-check">
+                  <input
+                    type="checkbox"
+                    checked={maker.recap_photo ?? false}
+                    onChange={(e) => setMaker({ ...maker, recap_photo: e.target.checked })}
+                  />
+                  I agree to show this photo on visitor recaps
+                </label>
+              )}
               <button>Save profile</button>
             </form>
           )}

@@ -47,6 +47,8 @@ export const EVENT_TYPES = [
   "checkout",
   "recap_opened",
   "reorder_tap",
+  "vcard_saved",
+  "instagram_tap",
 ] as const;
 export const eventTypeSchema = z.enum(EVENT_TYPES);
 export type EventType = z.infer<typeof eventTypeSchema>;

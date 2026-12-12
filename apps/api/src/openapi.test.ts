@@ -29,6 +29,8 @@ describe("OpenAPI spec", () => {
         "POST /sessions/{id}/checkout",
         "POST /events",
         "GET /recap/{token}",
+        "GET /r/{token}/vcard/{makerId}",
+        "GET /r/{token}/instagram/{makerId}",
         "GET /r/{token}/reorder/{makerId}",
       ].sort(),
     );

@@ -204,6 +204,8 @@ it("revokes consent on the screen, existing recap and redirect and audits fields
   const redirect = () => request(app).get("/r/" + recap + "/reorder/" + a);
   expect((await screen().expect(200)).text).toContain(phone);
   expect((await page().expect(200)).text).toContain(phone);
+  const card = () => request(app).get("/r/" + recap + "/vcard/" + a);
+  expect((await card().expect(200)).text).toContain(phone);
   await redirect().expect(302);
   await edit("contacts/" + channel, {
     label: "Sample label",
@@ -218,6 +220,7 @@ it("revokes consent on the screen, existing recap and redirect and audits fields
     reorderLinks: [],
   });
   await redirect().expect(404);
+  await card().expect(404);
   const audit = await db
     .from("audit_log")
     .select("*")
@@ -262,6 +265,17 @@ it("checks actual bytes and size, resizes photos, and enforces the folder policy
       format: "webp",
     });
     await edit("makers/" + a, { photo_url: link }).expect(200);
+    const load = async () =>
+      (
+        await request(app)
+          .get("/recap/" + recap)
+          .expect(200)
+      ).text;
+    expect(await load()).not.toContain(link);
+    await edit("makers/" + a, { recap_photo: true }).expect(200);
+    expect(await load()).toContain(link);
+    await edit("makers/" + a, { recap_photo: false }).expect(200);
+    expect(await load()).not.toContain(link);
   } finally {
     await db.storage.from("product-images").remove([a + "/" + link.split("/").at(-1)]);
   }
