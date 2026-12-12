@@ -1,5 +1,6 @@
 "use client";
 
+import { looksLikeGlossaryEcho } from "@shada/shared";
 import { detectArabic } from "@/lib/language-choice";
 import type { Emotion, VoiceMode } from "@shada/shared";
 import {
@@ -37,6 +38,10 @@ interface Guide {
   status: GuideStatus;
   mode: VoiceMode;
   stream: MediaStream | null;
+  /** The visitor's microphone while voice is connected, for the level meter. */
+  mic: MediaStream | null;
+  /** "Not what I said": drops a turn from the screen and from the model's conversation. */
+  retract(turnId: string): void;
   notice: "unavailable" | "insecure" | "expired" | "textError" | null;
   press(source: string): void;
   release(source: string): void;
@@ -62,6 +67,7 @@ export function VoiceGuide({
   const [phase, setPhase] = useState<Phase>("ready");
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [mic, setMic] = useState<MediaStream | null>(null);
   const [notice, setNotice] = useState<Guide["notice"]>(null);
   const connection = useRef<ReturnType<typeof connectRealtime> | null>(null);
   const work = useRef<AbortController | null>(null);
@@ -117,13 +123,17 @@ export function VoiceGuide({
   }, [store, closeConnection, publish]);
 
   const onCaption = useCallback<Parameters<typeof connectRealtime>[0]["onCaption"]>(
-    (side, id, text, final) => {
+    (side, id, raw, final) => {
       const list = history.current;
+      // On noise alone the transcriber can read its glossary prompt back. Don't show that
+      // as the visitor's words, and don't let it switch the language.
+      const echo = side === "heard" && final && looksLikeGlossaryEcho(raw);
+      const text = echo ? "…" : raw;
       let at =
         side === "heard"
           ? list.findIndex((turn) => turn.id === id)
           : list.findIndex((turn) => turn.outputId === id);
-      if (side === "heard" && final && detectArabic(text)) {
+      if (side === "heard" && final && !echo && detectArabic(text)) {
         void visit.switchLanguage("ar", "auto");
       }
       if (side === "heard" && at === -1) {
@@ -182,6 +192,7 @@ export function VoiceGuide({
           }
         },
         onStream: setStream,
+        onMic: setMic,
         onLimit: (seconds) => {
           if (budgetUntil.current !== null) return;
           budgetUntil.current = performance.now() + seconds * 1000;
@@ -327,6 +338,14 @@ export function VoiceGuide({
     }
   }
 
+  function retract(turnId: string) {
+    const turn = history.current.find((t) => t.id === turnId);
+    if (!turn) return;
+    const ids = [turn.id, turn.outputId].filter((id): id is string => Boolean(id));
+    connection.current?.retract(ids);
+    publish(history.current.filter((t) => t.id !== turnId));
+  }
+
   return (
     <Context.Provider
       value={{
@@ -335,6 +354,8 @@ export function VoiceGuide({
         status,
         mode,
         stream,
+        mic,
+        retract,
         notice,
         press,
         release,

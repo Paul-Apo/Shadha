@@ -25,6 +25,7 @@ const eventSchema = z.object({
   delta: z.string().optional(),
   transcript: z.string().optional(),
   response: responseSchema.optional(),
+  error: z.object({ event_id: z.string().nullish() }).optional(),
 });
 const argumentsSchema = z.record(z.string(), z.unknown());
 
@@ -36,6 +37,8 @@ interface ConnectionOptions {
   onPhase: (phase: Phase) => void;
   onReady: () => void;
   onStream: (stream: MediaStream | null) => void;
+  /** The visitor's microphone while connected, for the level meter; null when closed. */
+  onMic?: (stream: MediaStream | null) => void;
   onCaption: (side: "heard" | "saying", id: string, text: string, final: boolean) => void;
   onTurn: (itemId: string) => void;
   onLimit: (seconds: number) => void;
@@ -43,6 +46,8 @@ interface ConnectionOptions {
   onExpire: () => void;
   onTool: (call: VoiceCall, signal: AbortSignal) => Promise<unknown>;
 }
+
+const RETRACT_PREFIX = "retract-";
 
 /** Opens the connection on a visitor gesture. Closing also releases the microphone promptly. */
 export function connectRealtime(options: ConnectionOptions) {
@@ -75,6 +80,7 @@ export function connectRealtime(options: ConnectionOptions) {
     clearTimeout(draining);
     clearTimeout(waiting);
     mic?.getTracks().forEach((track) => track.stop());
+    options.onMic?.(null);
     channel?.close();
     peer?.close();
     audio.pause();
@@ -260,6 +266,8 @@ export function connectRealtime(options: ConnectionOptions) {
         if (event.response) void handleResponse(event.response).catch(fail);
         break;
       case "error":
+        // Undoing a turn can race the model (nothing left to cancel); that isn't a failure.
+        if (event.error?.event_id?.startsWith(RETRACT_PREFIX)) break;
         fail();
         break;
     }
@@ -283,6 +291,7 @@ export function connectRealtime(options: ConnectionOptions) {
         return;
       }
       mic = stream;
+      options.onMic?.(stream);
       peer = new RTCPeerConnection();
       peer.addEventListener("connectionstatechange", () => {
         if (peer?.connectionState === "failed") fail();
@@ -317,6 +326,21 @@ export function connectRealtime(options: ConnectionOptions) {
     }
   }
 
+  /**
+   * "Not what I said": stops any reply in progress and removes the visitor's turn and the
+   * reply from the model's conversation, so the next question starts clean.
+   */
+  function retract(itemIds: readonly string[]) {
+    const id = () => `${RETRACT_PREFIX}${crypto.randomUUID()}`;
+    if (ptt.phase() === "thinking" || ptt.phase() === "speaking") {
+      send({ type: "response.cancel", event_id: id() });
+      send({ type: "output_audio_buffer.clear", event_id: id() });
+    }
+    for (const itemId of itemIds)
+      send({ type: "conversation.item.delete", item_id: itemId, event_id: id() });
+    phase("ready");
+  }
+
   void open();
-  return { close, sync };
+  return { close, sync, retract };
 }

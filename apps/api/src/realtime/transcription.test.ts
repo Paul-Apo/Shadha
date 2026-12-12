@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { SOUQ_GLOSSARY, transcriptionSettings } from "./transcription.js";
+import { SOUQ_GLOSSARY } from "@shada/shared";
+import { transcriptionSettings } from "./transcription.js";
 
 describe("transcriptionSettings", () => {
   it("pins Arabic for Arabic visits and passes the Arabic glossary", () => {

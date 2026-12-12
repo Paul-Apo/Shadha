@@ -92,7 +92,7 @@
     "connecting": "Connecting…",
     "souq": "Souq mode",
     "quiet": "Quiet mode",
-    "heard": "Heard",
+    "heard": "I heard:",
     "saying": "Saying",
     "type": "Type a question",
     "send": "Send",
@@ -107,7 +107,10 @@
     "contacts": "Contact the maker",
     "keyboard": "Keyboard",
     "space": "Space",
-    "delete": "Delete"
+    "delete": "Delete",
+    "notWhatISaid": "Not what I said",
+    "loud": "It's loud here. Tap a question instead.",
+    "unclear": "(I couldn't make that out)"
   },
   "recap": {
     "title": "Your Al Dhafra Edition",
