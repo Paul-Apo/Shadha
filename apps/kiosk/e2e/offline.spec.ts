@@ -26,6 +26,14 @@ for (const product of [SAMPLE.attar, SAMPLE.bakhoor2]) {
     await k.button(k.t("basket.checkout")).tap();
     await expect(page.getByText(/L-001/)).toBeVisible();
     if (product === SAMPLE.attar) {
+      const banner = await page
+        .getByRole("status")
+        .filter({ hasText: "Offline mode" })
+        .boundingBox();
+      const masthead = await page.getByRole("banner").boundingBox();
+      expect(banner && masthead && banner.y + banner.height <= masthead.y + 1).toBeTruthy();
+      await expect(page.getByText(k.t("basket.added"), { exact: false })).toBeHidden();
+      await page.screenshot({ path: "test-results/offline-slip.jpg", quality: 85 });
       const url = new URL((await decodeSlipQr(page)) ?? "");
       expect(url.origin + url.pathname).toBe("https://wa.me/971500000000");
       expect(url.searchParams.get("text")).toContain("Sample Attar at Al Dhafra Festival");
