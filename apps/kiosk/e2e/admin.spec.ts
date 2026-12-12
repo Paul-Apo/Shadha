@@ -73,7 +73,13 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
       stdio: "pipe",
     });
     const admin = await studio.newPage();
+    await admin.setViewportSize({ width: 360, height: 800 });
     await admin.goto("/admin");
+    await expect(admin.locator("html")).toHaveAttribute("data-preset", "desktop");
+    expect(await admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+    await admin.screenshot({ path: "test-results/studio/login.png", fullPage: true });
     await expect(admin.getByRole("link", { name: /Open local inbox/ })).toBeVisible();
     await admin.getByLabel("Email address").fill(email);
     await admin.getByRole("button", { name: "Send sign-in link" }).click();

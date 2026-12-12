@@ -51,6 +51,7 @@ test.describe("on a phone", () => {
     test(`the recap reads as a front page in ${lang} and passes axe`, async ({ page }) => {
       const { recapUrl } = await recapVisit();
       await page.goto(`${recapUrl}?lang=${lang}`);
+      await expect(page.locator("html")).toHaveAttribute("data-preset", "phone");
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
       await expect(page.getByRole("heading", { level: 1 })).toContainText(SAMPLE.attar[lang]);

@@ -1,4 +1,5 @@
 "use client";
+import { Button } from "@shada/ui";
 import { AuthClient } from "@supabase/auth-js";
 import { adminCatalogSchema, type AdminCatalog } from "@shada/shared";
 import { useEffect, useState } from "react";
@@ -162,7 +163,9 @@ export function Admin({ base, demo }: { base: string; demo: boolean }) {
                 type="email"
               />
             </label>
-            <button disabled={!auth || waiting}>Send sign-in link</button>
+            <Button size="compact" type="submit" className="shared" disabled={!auth || waiting}>
+              Send sign-in link
+            </Button>
           </form>
           <p role="status">{notice}</p>
           {local && (
