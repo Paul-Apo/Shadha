@@ -14,6 +14,7 @@ import { SESSION_INACTIVITY_LIMIT_MS } from "../config.js";
 import type { Db } from "../db/client.js";
 import { listApprovedProducts, writeToActiveSession } from "../db/repositories/index.js";
 import { HttpError, notFound, sessionEnded } from "../http/errors.js";
+import { checkVoiceHealth, type VoiceHealth } from "./health.js";
 
 const secretSchema = z.object({
   value: z.string().min(1),
@@ -28,6 +29,15 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
     if (visit.status === "not_found") throw notFound("Session not found");
     if (visit.status === "ended") throw sessionEnded();
   }
+
+  // OpenAI is asked at most once a minute, however often the page is reloaded.
+  let health: { at: number; result: Promise<VoiceHealth> } | undefined;
+  router.get("/realtime/health", async (_req, res) => {
+    if (!health || Date.now() - health.at > 60_000) {
+      health = { at: Date.now(), result: checkVoiceHealth(config) };
+    }
+    res.set("Cache-Control", "no-store").json(await health.result);
+  });
 
   router.post("/realtime/session", async (req, res) => {
     res.set("Cache-Control", "no-store");
