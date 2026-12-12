@@ -43,3 +43,8 @@ next-env.d.ts
 apps/kiosk/public/sw.js
 apps/kiosk/public/sw-e2e.js
 apps/kiosk/public/camel/camel-layered.svg
+
+# 3D model sources are large; only optimised models are published, never committed.
+*.glb
+*.blend
+*.blend1
