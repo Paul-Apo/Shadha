@@ -74,6 +74,7 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
     });
     const admin = await studio.newPage();
     await admin.goto("/admin");
+    await expect(admin.getByRole("link", { name: /Open local inbox/ })).toBeVisible();
     await admin.getByLabel("Email address").fill(email);
     await admin.getByRole("button", { name: "Send sign-in link" }).click();
     await expect(admin.getByRole("status")).toContainText("Check your inbox");
@@ -87,20 +88,8 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
     if (!link) throw new Error("Missing magic link");
     const verify = new URL(link);
     expect(verify.hostname).toMatch(/^(localhost|127\.0\.0\.1)$/);
-    const res = await fetch(verify, { redirect: "manual" });
-    const callback = new URL(res.headers.get("location") ?? "");
-    await admin.goto("about:blank");
-    // An already-running local stack can still use the original port 3000 site URL.
-    // Carry only the genuine Supabase fragment into this test's isolated kiosk.
-    if (callback.origin === "http://127.0.0.1:3000") {
-      console.warn(
-        "Local Auth still uses the original site URL. Forwarding the verified fragment to the test port.",
-      );
-      await admin.goto(origin + "/admin" + callback.hash);
-    } else {
-      expect(callback.origin + callback.pathname).toBe(origin + "/admin");
-      await admin.goto(callback.href);
-    }
+    await admin.goto(verify.href);
+    await expect(admin).toHaveURL(new RegExp("^http://127[.]0[.]0[.]1:" + KIOSK_PORT + "/admin"));
     await admin.getByRole("button", { name: "Products", exact: true }).click();
     await admin.getByLabel("Product name · EN").fill(name);
     await admin.getByLabel("Feature on the kiosk").check();

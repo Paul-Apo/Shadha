@@ -196,3 +196,10 @@ body.studio {
     font-size: 1.25rem;
   }
 }
+.studio-mail {
+  display: inline-block;
+  padding: 0.9rem 0;
+  text-decoration: underline;
+  color: #782922;
+  font-weight: 650;
+}

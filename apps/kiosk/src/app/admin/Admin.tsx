@@ -8,7 +8,8 @@ import { Studio } from "./Studio";
 const configSchema = z.object({ url: z.url(), anonKey: z.string().min(1) });
 export type Send = (path: string, body: unknown, method?: "POST" | "PATCH") => Promise<unknown>;
 
-export function Admin({ base }: { base: string }) {
+export function Admin({ base, demo }: { base: string; demo: boolean }) {
+  const [local, setLocal] = useState(false);
   const [auth, setAuth] = useState<InstanceType<typeof AuthClient>>();
   const [token, setToken] = useState("");
   const [catalog, setCatalog] = useState<AdminCatalog>();
@@ -20,6 +21,12 @@ export function Admin({ base }: { base: string }) {
     async function connect() {
       const config = configSchema.parse(await (await fetch(base + "/auth")).json());
       if (disposed) return;
+      const host = new URL(config.url);
+      setLocal(
+        ["localhost", "127.0.0.1"].includes(location.hostname) &&
+          ["localhost", "127.0.0.1"].includes(host.hostname) &&
+          host.port === "54321",
+      );
       const client = new AuthClient({
         url: config.url + "/auth/v1",
         headers: { apikey: config.anonKey, Authorization: "Bearer " + config.anonKey },
@@ -81,7 +88,9 @@ export function Admin({ base }: { base: string }) {
       });
       setNotice(
         response.ok
-          ? "Check your inbox. Invited makers receive a one-time sign-in link."
+          ? local
+            ? "Check your inbox in Mailpit below. Open the newest email and click Log In."
+            : "Check your inbox and spam folder. Only invited makers receive a sign-in link."
           : response.status === 429
             ? "Too many requests. Please wait before trying again."
             : "Could not send a link. Please try again.",
@@ -128,15 +137,44 @@ export function Admin({ base }: { base: string }) {
         <main className="studio-login">
           <small>Maker access</small>
           <h1>Welcome back</h1>
-          <p>Use your invited email to manage your stall.</p>
-          <form action={login}>
+          {local ? (
+            <p>
+              This demo delivers links to Mailpit on this computer. Your personal inbox won’t
+              receive an email.{" "}
+              {demo
+                ? "Use the sample address below or another invited address."
+                : "Ask the stall operator for an invitation first."}
+            </p>
+          ) : (
+            <p>
+              Use the email address invited by your stall operator. Ask them to invite you first if
+              you haven’t received a link.
+            </p>
+          )}
+          <form key={String(local)} action={login}>
             <label>
               Email address
-              <input name="email" autoComplete="email" required type="email" />
+              <input
+                defaultValue={demo && local ? "demo-stage11@example.test" : ""}
+                name="email"
+                autoComplete="email"
+                required
+                type="email"
+              />
             </label>
             <button disabled={!auth || waiting}>Send sign-in link</button>
           </form>
           <p role="status">{notice}</p>
+          {local && (
+            <a
+              className="studio-mail"
+              href="http://127.0.0.1:54324/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open local inbox (Mailpit) ↗
+            </a>
+          )}
         </main>
       ) : !catalog?.makers.length ? (
         <main className="studio-login" role="status">
