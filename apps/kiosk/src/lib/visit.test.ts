@@ -234,4 +234,16 @@ describe("language switching", () => {
     visit.end();
     expect(store.getState().languageSource).toBeNull();
   });
+
+  it("obeys an operator lock over both the visitor and detection, across visits", async () => {
+    const { store, api, visit } = await visiting();
+    store.setState({ languageLock: "ar" });
+    await visit.switchLanguage("ar", "manual");
+    await visit.switchLanguage("en", "manual");
+    await visit.switchLanguage("en", "auto");
+    expect(store.getState().language).toBe("ar");
+    expect(api.updateSession).toHaveBeenCalledTimes(1);
+    visit.end();
+    expect(store.getState().language).toBe("ar");
+  });
 });

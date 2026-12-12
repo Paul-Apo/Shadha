@@ -39,6 +39,8 @@ export interface KioskState {
   language: Locale;
   /** Who set the language last in this visit; a visitor's tap stops auto-switching. */
   languageSource: LanguageSource | null;
+  /** Operator language lock; every visit stays in this language. Starts from NEXT_PUBLIC_LANGUAGE_LOCK. */
+  languageLock: Locale | null;
   sessionId: string | null;
   basket: BasketLine[];
   view: View;
@@ -82,8 +84,7 @@ export type KioskStore = StoreApi<KioskState>;
  */
 export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
   const freshVisit = () => ({
-    language: LANGUAGE_LOCK ?? DEFAULT_LOCALE,
-    languageSource: null,
+    languageSource: null as LanguageSource | null,
     sessionId: null,
     basket: [],
     view: { name: "attract" } as View,
@@ -95,6 +96,7 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
   return createStore<KioskState>()((set) => ({
     ...freshVisit(),
     language: LANGUAGE_LOCK ?? init.language ?? DEFAULT_LOCALE,
+    languageLock: LANGUAGE_LOCK,
     catalog: {},
     online: true,
     unpaired: false,
@@ -135,7 +137,7 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
 
     clearBasket: () => set({ basket: [] }),
 
-    resetVisit: () => set(freshVisit()),
+    resetVisit: () => set((s) => ({ ...freshVisit(), language: s.languageLock ?? DEFAULT_LOCALE })),
   }));
 }
 
