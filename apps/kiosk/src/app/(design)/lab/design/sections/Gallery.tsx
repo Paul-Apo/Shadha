@@ -173,7 +173,7 @@ function AdminComponents({ lang }: { lang: Lang }) {
           <FormRow
             label={lang === "ar" ? "السعر بالدرهم" : "Price in AED"}
             htmlFor="lab-price"
-            error={lang === "ar" ? "أدخل سعرًا أكبر من صفر" : "Enter a price above zero"}
+            error={lang === "ar" ? "أدخل/ي سعرًا أكبر من صفر" : "Enter a price above zero"}
           >
             <Input id="lab-price" invalid defaultValue="0" inputMode="decimal" />
           </FormRow>
