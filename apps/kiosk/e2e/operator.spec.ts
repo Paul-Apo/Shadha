@@ -48,4 +48,15 @@ test("only a paired screen can unlock the operator panel, and idle locks it", as
   await expect(panel.getByLabel("Sound mode")).toHaveValue("quiet");
   await page.clock.fastForward(31000);
   await expect(panel).not.toBeVisible();
+
+  // The first three attempts above count even after the panel closes.
+  await hold();
+  const unlock = panel.getByRole("button", { name: "Unlock" });
+  for (const status of [403, 403, 429]) {
+    await pin.fill("000000");
+    const response = page.waitForResponse("**/api/operator");
+    await unlock.click();
+    expect((await response).status()).toBe(status);
+  }
+  await expect(panel.getByRole("alert")).toContainText("Too many attempts");
 });
