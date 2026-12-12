@@ -9,9 +9,8 @@
 @source "../../../../../packages/ui/src";
 
 @layer base {
-  /* Around the 1920×1080 stage when the window is another shape. */
   html {
-    background-color: var(--ui-ink);
+    background-color: var(--ui-canvas);
   }
 
   body {

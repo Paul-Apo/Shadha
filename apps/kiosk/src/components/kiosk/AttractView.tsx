@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Divider } from "@shada/ui";
+import { Button } from "@shada/ui";
 import { translate } from "@/i18n";
 import { useT } from "@/i18n/use-t";
 import { CamelStage } from "./CamelStage";
@@ -27,12 +27,10 @@ export function AttractView() {
           </div>
         }
       />
-      <div className="grid min-h-0 flex-1 grid-cols-[7fr_8fr_4fr] gap-12 ps-12 pe-16 pb-12">
+      <div className="grid min-h-0 flex-1 grid-cols-[7fr_8fr_4fr] gap-16 ps-12 pe-16 pb-12">
         <CamelStage size="full" />
-        <div className="flex flex-col justify-center gap-6">
+        <div className="flex flex-col justify-center gap-8">
           <h1 className="type-display text-ink animate-rise">{t("attract.title")}</h1>
-          <p className="type-h3 text-ink-muted animate-rise">{t("attract.lead")}</p>
-          <Divider variant="sadu" draw />
           <Button
             className="min-h-14 self-start px-10"
             onClick={(e) => {
@@ -46,12 +44,8 @@ export function AttractView() {
             </span>
             <span lang="ar">{translate("ar", "attract.tap")}</span>
           </Button>
-          <p className="type-caption text-ink-muted">{t("attract.hint")}</p>
         </div>
         <Showcase className="justify-center" />
-      </div>
-      <div className="absolute inset-x-0 bottom-0">
-        <Divider variant="mashrabiya" />
       </div>
     </div>
   );

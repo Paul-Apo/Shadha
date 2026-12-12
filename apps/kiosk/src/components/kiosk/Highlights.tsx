@@ -22,7 +22,6 @@ export function showcaseItems(items: ProductSummary[]): ProductSummary[] {
 /** The attract screen's slow, silent turn through the featured pieces: captions only, no audio. */
 export function Showcase({ className }: { className?: string }) {
   const catalog = useCatalog();
-  const t = useT();
   const [at, setAt] = useState(0);
   const picks = catalog.status === "ready" ? showcaseItems(catalog.items) : [];
   useEffect(() => {
@@ -35,8 +34,7 @@ export function Showcase({ className }: { className?: string }) {
   if (!item) return null;
   return (
     <aside data-testid="showcase" className={cx("flex flex-col gap-4", className)}>
-      <Eyebrow>{t("attract.featured")}</Eyebrow>
-      <KioskProductCard key={item.id} product={item} />
+      <KioskProductCard key={item.id} product={item} note={null} />
       {picks.length > 1 ? (
         <div aria-hidden="true" className="flex gap-2">
           {picks.map((p, i) => (

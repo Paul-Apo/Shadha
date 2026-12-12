@@ -18,7 +18,8 @@ export function KioskProductCard({
   className,
 }: {
   product: ProductSummary;
-  note?: string;
+  /** Replaces the maker's note; null shows none. */
+  note?: string | null;
   ratio?: "portrait" | "square" | "landscape";
   layout?: "stack" | "row";
   onSelect?: () => void;
@@ -33,7 +34,7 @@ export function KioskProductCard({
       category={t(`category.${product.category}`)}
       price={product.price_aed}
       maker={product.maker_name}
-      note={note ?? product.featured_note ?? undefined}
+      note={note === null ? undefined : (note ?? product.featured_note ?? undefined)}
       badge={product.is_sample ? t("stamp.sample") : undefined}
       image={{ ...productImage(product), alt: "", ratio }}
       layout={layout}
@@ -55,7 +56,8 @@ export function ProductTile({
   product: ProductSummary;
   from: ProductOrigin;
   /** Replaces the maker's note, such as a recommendation's reason. */
-  note?: string;
+  /** Replaces the maker's note; null shows none. */
+  note?: string | null;
   ratio?: "portrait" | "square" | "landscape";
   layout?: "stack" | "row";
   className?: string;

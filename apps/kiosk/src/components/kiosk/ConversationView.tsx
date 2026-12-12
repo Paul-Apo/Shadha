@@ -1,7 +1,7 @@
 "use client";
 
 import { scentPicks, guidePick, welcome, type ProductSummary } from "@shada/shared";
-import { Button, ChatBubble, Chip, Eyebrow, Skeleton } from "@shada/ui";
+import { Button, ChatBubble, Chip, Skeleton } from "@shada/ui";
 import { useEffect, useRef } from "react";
 import { useT } from "@/i18n/use-t";
 import {
@@ -40,7 +40,8 @@ function Recommendations({ suggestion }: { suggestion: SuggestionId }) {
 
   const matches = recommend(catalog.items, suggestion);
   const scents = scentPicks(matches);
-  const picks = [...scents, ...matches.filter((p) => !scents.includes(p))];
+  // Two at a time keeps the side calm; "See all" opens the rest.
+  const picks = [...scents, ...matches.filter((p) => !scents.includes(p))].slice(0, 2);
   return (
     <section className="flex flex-col gap-5">
       <h3 className="type-label text-bronze-ink">{t("recommend.title")}</h3>
@@ -176,7 +177,7 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
 
   return (
     <VisitLayout stage="narrow" scroll={false}>
-      <div className="grid min-h-0 flex-1 grid-cols-[5fr_4fr] gap-12">
+      <div className="grid min-h-0 flex-1 grid-cols-[3fr_2fr] gap-16">
         <div className="flex min-h-0 flex-col gap-4">
           <Transcript
             lines={lines}
@@ -204,32 +205,30 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
               ) : null
             }
           />
+          {/* Questions to tap, as quick replies under the camel's line. */}
+          <div className="flex flex-wrap gap-2">
+            {SUGGESTION_IDS.map((id) => (
+              <Chip
+                key={id}
+                selected={id === suggestion}
+                onClick={() => {
+                  askOffline(id);
+                  if (!guide || id === "everything") return;
+                  const matches = scentPicks(recommend(items ?? [], id));
+                  const line = matches[0] && guidePick(matches[0], language, matches[1]);
+                  if (line) guide.announce(line, false);
+                  else void guide.sendText(t(`suggestion.${id}`));
+                }}
+              >
+                {t(`suggestion.${id}`)}
+              </Chip>
+            ))}
+          </div>
           <LiveCaption />
           <VoiceControls />
         </div>
 
-        <aside className="flex min-h-0 flex-col gap-8 overflow-y-auto overscroll-contain pb-4">
-          <section className="flex flex-col gap-3">
-            <Eyebrow>{t("conversation.prompt")}</Eyebrow>
-            <div className="flex flex-wrap gap-2">
-              {SUGGESTION_IDS.map((id) => (
-                <Chip
-                  key={id}
-                  selected={id === suggestion}
-                  onClick={() => {
-                    askOffline(id);
-                    if (!guide || id === "everything") return;
-                    const matches = scentPicks(recommend(items ?? [], id));
-                    const line = matches[0] && guidePick(matches[0], language, matches[1]);
-                    if (line) guide.announce(line, false);
-                    else void guide.sendText(t(`suggestion.${id}`));
-                  }}
-                >
-                  {t(`suggestion.${id}`)}
-                </Chip>
-              ))}
-            </div>
-          </section>
+        <aside className="flex min-h-0 flex-col justify-center-safe gap-8 overflow-y-auto overscroll-contain pb-4">
           {suggestion && suggestion !== "everything" ? (
             <Recommendations suggestion={suggestion} />
           ) : (
