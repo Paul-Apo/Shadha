@@ -98,6 +98,7 @@
     "send": "Send",
     "thinking": "Thinking…",
     "unavailable": "Voice is unavailable. You can type a question.",
+    "insecure": "Voice needs a secure page (https or localhost) to use the microphone. You can type a question.",
     "expired": "Voice time is up. You can keep typing.",
     "textError": "The guide could not complete that request. Try again or ask the maker.",
     "privacy": "OpenAI processes your voice to answer you. Shada does not record or store it.",

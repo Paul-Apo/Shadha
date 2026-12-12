@@ -29,8 +29,8 @@ const descriptions = {
 const schemas = { ...serverVoiceTools, ...clientVoiceTools };
 export const voiceTools = Object.entries(schemas).map(([key, schema]) => {
   const name = key as keyof typeof schemas;
-  const { $schema: _draft, ...parameters } = z.toJSONSchema(schema);
-  // Function arguments must have an object at the root. Preserve the variants under anyOf.
+  // The model writes the arguments, so describe the input side of each schema.
+  const { $schema: _draft, ...parameters } = z.toJSONSchema(schema, { io: "input" });
   return {
     type: "function" as const,
     name,
