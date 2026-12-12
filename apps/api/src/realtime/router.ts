@@ -1,0 +1,102 @@
+import {
+  realtimeRequestSchema,
+  textChatRequestSchema,
+  voiceToolRequestSchema,
+  voiceUsageSchema,
+} from "@shada/shared";
+import { Router } from "express";
+import { z } from "zod";
+import { openAi, type VoiceConfig } from "../ai/openai.js";
+import { voiceInstructions } from "../ai/prompt.js";
+import { textChat } from "../ai/text.js";
+import { runServerTool, voiceTools } from "../ai/tools.js";
+import { SESSION_INACTIVITY_LIMIT_MS } from "../config.js";
+import type { Db } from "../db/client.js";
+import { listApprovedProducts, writeToActiveSession } from "../db/repositories/index.js";
+import { HttpError, notFound, sessionEnded } from "../http/errors.js";
+
+const secretSchema = z.object({
+  value: z.string().min(1),
+  expires_at: z.number().int().positive(),
+});
+
+export function voiceRouter(db: Db, config?: VoiceConfig): Router {
+  const router = Router();
+
+  async function touch(sessionId: string) {
+    const visit = await writeToActiveSession(db, sessionId, {}, SESSION_INACTIVITY_LIMIT_MS);
+    if (visit.status === "not_found") throw notFound("Session not found");
+    if (visit.status === "ended") throw sessionEnded();
+  }
+
+  router.post("/realtime/session", async (req, res) => {
+    res.set("Cache-Control", "no-store");
+    if (!config?.enabled)
+      throw new HttpError(503, "voice_disabled", "Voice is off. Use text chat.");
+    const { sessionId, language, mode } = realtimeRequestSchema.parse(req.body);
+    await touch(sessionId);
+    const catalog = await listApprovedProducts(db, language);
+    const secret = await openAi(
+      config,
+      "realtime/client_secrets",
+      {
+        expires_after: { anchor: "created_at", seconds: 30 },
+        session: {
+          type: "realtime",
+          model: config.realtimeModel,
+          instructions: voiceInstructions(language, catalog),
+          tools: voiceTools,
+          max_output_tokens: 600,
+          audio: {
+            input: {
+              transcription: { model: config.transcriptionModel },
+              noise_reduction: { type: "near_field" },
+              turn_detection:
+                mode === "quiet"
+                  ? { type: "server_vad", create_response: true, interrupt_response: false }
+                  : null,
+            },
+            output: { voice: config.voice },
+          },
+        },
+      },
+      secretSchema,
+      AbortSignal.timeout(7000),
+    );
+    if (secret.value === config.apiKey) {
+      throw new HttpError(502, "voice_upstream", "The guide is temporarily unavailable.");
+    }
+    req.log?.info({ sessionId, channel: "realtime", sessions: 1 }, "voice usage");
+    res.json({ value: secret.value, expiresAt: secret.expires_at, maxSeconds: config.maxSeconds });
+  });
+
+  router.post("/realtime/usage", async (req, res) => {
+    const { sessionId, inputTokens, outputTokens } = voiceUsageSchema.parse(req.body);
+    await touch(sessionId);
+    req.log?.info({ sessionId, inputTokens, outputTokens, channel: "realtime" }, "voice usage");
+    res.status(204).end();
+  });
+
+  router.post("/tools/:name", async (req, res) => {
+    const { sessionId, language, arguments: args } = voiceToolRequestSchema.parse(req.body);
+    await touch(sessionId);
+    res.json(await runServerTool(db, language, req.params.name, args));
+  });
+
+  router.post("/chat/text", async (req, res) => {
+    if (!config) throw new HttpError(503, "text_unavailable", "Text chat is unavailable.");
+    const request = textChatRequestSchema.parse(req.body);
+    await touch(request.sessionId);
+    const catalog = await listApprovedProducts(db, request.language);
+    const { usage, ...reply } = await textChat(
+      db,
+      config,
+      request,
+      voiceInstructions(request.language, catalog),
+    );
+    req.log?.info({ sessionId: request.sessionId, channel: "text", ...usage }, "voice usage");
+    res.set("Cache-Control", "no-store").json(reply);
+  });
+
+  return router;
+}

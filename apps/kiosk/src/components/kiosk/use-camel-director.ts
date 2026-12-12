@@ -52,6 +52,8 @@ export function useCamelDirector(): CamelDirector {
   const { store } = useKiosk();
   const camel = useRef<CamelHandle | null>(null);
   const pending = useRef<CamelTrigger[]>([]);
+  const override = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const deferredCue = useRef<CamelCue | null>(null);
   const [shown, setShown] = useState<Shown>({
     emotion: "idle",
     lastCue: null,
@@ -69,18 +71,39 @@ export function useCamelDirector(): CamelDirector {
     }));
   }, []);
 
+  const stopOverride = useCallback(() => {
+    clearTimeout(override.current);
+    override.current = undefined;
+    deferredCue.current = null;
+  }, []);
+
   const cue = useCallback(
     (c: CamelCue) => {
+      if (c === "reset" || c === "done" || c === "checkout") stopOverride();
+      if (override.current !== undefined) {
+        deferredCue.current = c;
+        return;
+      }
       const d = DIRECTIONS[c];
       show(d.emotion, c, d.trigger);
     },
-    [show],
+    [show, stopOverride],
   );
 
   const express = useCallback(
-    (emotion: Emotion, trigger?: CamelTrigger) => show(emotion, `express:${emotion}`, trigger),
-    [show],
+    (emotion: Emotion, trigger?: CamelTrigger) => {
+      clearTimeout(override.current);
+      show(emotion, `express:${emotion}`, trigger);
+      override.current = setTimeout(() => {
+        const next = deferredCue.current;
+        stopOverride();
+        if (next) cue(next);
+        else show("idle", "idle");
+      }, MOMENT_MS);
+    },
+    [cue, show, stopOverride],
   );
+  useEffect(() => stopOverride, [stopOverride]);
 
   // Watch the kiosk for its moments.
   useEffect(() => {

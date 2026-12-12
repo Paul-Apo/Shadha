@@ -1,5 +1,9 @@
 import {
   checkoutRequestSchema,
+  realtimeRequestSchema,
+  textChatRequestSchema,
+  voiceToolRequestSchema,
+  voiceUsageSchema,
   languageSchema,
   recordEventRequestSchema,
   updateSessionRequestSchema,
@@ -51,6 +55,14 @@ export const PROXY_ROUTES: readonly ProxyRoute[] = [
     method: "POST",
     pattern: new RegExp(`^sessions/${UUID}/checkout$`),
     body: checkoutRequestSchema,
+  },
+  { method: "POST", pattern: /^realtime\/session$/, body: realtimeRequestSchema },
+  { method: "POST", pattern: /^realtime\/usage$/, body: voiceUsageSchema },
+  { method: "POST", pattern: /^chat\/text$/, body: textChatRequestSchema },
+  {
+    method: "POST",
+    pattern: /^tools\/(search_products|get_product|get_maker)$/,
+    body: voiceToolRequestSchema,
   },
   { method: "POST", pattern: /^events$/, body: recordEventRequestSchema.strict() },
 ];

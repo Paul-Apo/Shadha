@@ -81,3 +81,11 @@ The table lives in `src/lib/camel-direction.ts`. Components report moments the s
 - On the API (Railway), set `PUBLIC_RECAP_BASE_URL=https://<vercel-domain>/r` so the slip's QR code opens this app's recap page.
 
 After deploying, open `/pair` on the stall screen and enter `KIOSK_PIN`.
+
+## Voice conversation
+
+In **Souq mode**, hold the Talk button or Space to speak, then release to send. Set `NEXT_PUBLIC_PUSH_TO_TALK_KEY` to the `KeyboardEvent.code` of a USB button, such as `F9`. In **Quiet mode**, tap Start once and speak naturally. The mic is muted while the camel speaks. The newspaper shows what the guide heard and said for the last three exchanges.
+
+The guide switches to text if voice is off or a voice connection fails. Type in the question field or tap a suggestion. Catalog browsing and the basket remain available when the guide cannot answer. The idle reset clears the conversation and releases the mic.
+
+For a parallel development checkout, start Express with `PORT=4001` and Next with `pnpm --filter @shada/kiosk exec next dev -p 3001`. Set the kiosk's server-side `API_URL` to `http://localhost:4001`. Voice availability and connection time are controlled by `VOICE_ENABLED` and `OPENAI_SESSION_MAX_SECONDS` in the API environment. Configure the spending cap on the OpenAI project as described in the [API setup](../api/README.md#voice-and-text-guide).

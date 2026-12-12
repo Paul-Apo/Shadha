@@ -2,18 +2,26 @@ import type { Locale } from "@/lib/locale";
 import ar from "./ar.json";
 import en from "./en.json";
 
-/** Kiosk keys; the public recap page keeps its own strings under `recap` (see ./recap.ts). */
-export type MessageKey = Exclude<keyof typeof en, "recap">;
+// Voice strings are nested under `voice` and flattened to `voice.*` keys below. The public
+// recap page keeps its own strings under `recap` (see ./recap.ts); they aren't kiosk keys.
+const { voice: enVoice, recap: _enRecap, ...enMessages } = en;
+const { voice: arVoice, recap: _arRecap, ...arMessages } = ar;
+type VoiceKey = keyof typeof enVoice;
+export type MessageKey = keyof typeof enMessages | `voice.${VoiceKey}`;
 export type Dictionary = Record<MessageKey, string>;
 
-// `satisfies` makes the build fail if ar.json misses a key that en.json has.
-export const dictionaries = { en, ar: ar satisfies Dictionary } as const satisfies Record<
-  Locale,
-  Dictionary
->;
+function withVoice(messages: typeof enMessages, voice: Record<VoiceKey, string>): Dictionary {
+  const keys = Object.keys(enVoice) as VoiceKey[];
+  const voiceMessages = Object.fromEntries(keys.map((key) => [`voice.${key}`, voice[key]]));
+  return { ...messages, ...voiceMessages } as Dictionary;
+}
+export const dictionaries = {
+  en: withVoice(enMessages, enVoice),
+  ar: withVoice(arMessages, arVoice),
+};
 
 export function isMessageKey(key: string): key is MessageKey {
-  return key !== "recap" && Object.hasOwn(en, key);
+  return Object.hasOwn(dictionaries.en, key);
 }
 
 export type TranslateVars = Record<string, string | number>;

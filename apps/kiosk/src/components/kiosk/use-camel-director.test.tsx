@@ -100,6 +100,20 @@ describe("useCamelDirector", () => {
     expect(k.triggers).toEqual(["hop"]);
   });
 
+  it("holds a voice expression through a catalog cue, then restores the cue", () => {
+    const k = setup((s) => s.getState().setView({ name: "conversation" }));
+    act(() => k.director.express("laugh"));
+    act(() =>
+      k.store
+        .getState()
+        .setView({ name: "product", productId: PRODUCT, from: { name: "conversation" } }),
+    );
+    act(() => vi.advanceTimersByTime(MOMENT_MS - 1));
+    expect(k.emotion).toBe("laugh");
+    act(() => vi.advanceTimersByTime(1));
+    expect(k.emotion).toBe("curious");
+  });
+
   it("plays a short playful moment about every 20 s on the attract screen", () => {
     const k = setup();
     act(() => vi.advanceTimersByTime(ATTRACT_EVERY_MS));

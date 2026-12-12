@@ -28,6 +28,15 @@ const app = createApp({
   recapTtlDays: env.RECAP_TTL_DAYS,
   trustProxyHops: env.TRUST_PROXY_HOPS,
   logger,
+  voice: {
+    apiKey: env.OPENAI_API_KEY,
+    realtimeModel: env.OPENAI_REALTIME_MODEL,
+    textModel: env.OPENAI_TEXT_MODEL,
+    transcriptionModel: env.OPENAI_TRANSCRIPTION_MODEL,
+    voice: env.OPENAI_TTS_VOICE,
+    enabled: env.VOICE_ENABLED,
+    maxSeconds: env.OPENAI_SESSION_MAX_SECONDS,
+  },
 });
 
 app.listen(env.PORT, () => {

@@ -8,6 +8,8 @@ const valid = {
   OPENAI_API_KEY: "test-openai-key",
   OPENAI_REALTIME_MODEL: "test-realtime-model",
   OPENAI_TEXT_MODEL: "test-text-model",
+  OPENAI_TTS_VOICE: "test-voice",
+  OPENAI_TRANSCRIPTION_MODEL: "test-transcription-model",
   KIOSK_TOKEN: "k".repeat(32),
   PUBLIC_RECAP_BASE_URL: "http://localhost:3000/r/",
 };

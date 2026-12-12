@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { E2E_IDLE_MS } from "./constants";
-import { SAMPLE, kiosk } from "./kiosk";
+import { SAMPLE, kiosk, mockGuideOffline } from "./kiosk";
 
 const camel = (page: import("@playwright/test").Page) => page.locator('[data-slot="camel"]');
 
@@ -9,6 +9,7 @@ test("the camel stands on attract, greets on the first tap, is curious about a p
   page,
 }) => {
   const k = kiosk(page, "en");
+  await mockGuideOffline(page);
   await page.goto("/");
   await expect(camel(page).locator("#head")).toBeVisible();
   await expect(camel(page)).toHaveAttribute("data-camel-emotion", "idle");

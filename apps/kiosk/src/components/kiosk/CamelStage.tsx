@@ -1,8 +1,9 @@
 "use client";
 
-import { Camel } from "@shada/camel";
+import { Camel, useAudioLevel } from "@shada/camel";
 import { cx } from "@/components/ui/cx";
 import { useT } from "@/i18n/use-t";
+import { useVoiceGuide } from "@/voice/VoiceGuide";
 import { DuneBackdrop } from "./DuneBackdrop";
 import { useCamelDirection } from "./use-camel-director";
 
@@ -16,7 +17,14 @@ export function CamelStage({ size }: { size: "wide" | "narrow" }) {
   const t = useT();
   const director = useCamelDirection();
   const attach = director?.attach;
-  const emotion = director?.emotion ?? "idle";
+  const guide = useVoiceGuide();
+  const talking = guide?.phase === "speaking";
+  const mouthOpen = useAudioLevel(talking ? (guide?.stream ?? null) : null);
+  const emotion = director?.lastCue?.startsWith("express:")
+    ? director.emotion
+    : guide?.phase === "thinking"
+      ? "thinking"
+      : (director?.emotion ?? "idle");
   return (
     <section
       aria-label={t("camel.label")}
@@ -38,9 +46,9 @@ export function CamelStage({ size }: { size: "wide" | "narrow" }) {
           <Camel
             ref={attach}
             emotion={emotion}
-            isListening={false}
-            isTalking={false}
-            mouthOpen={0}
+            isListening={guide?.phase === "listening"}
+            isTalking={talking}
+            mouthOpen={mouthOpen}
             size="min(100cqh, 112.5cqw)"
           />
         </div>

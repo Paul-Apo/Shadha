@@ -1,0 +1,55 @@
+import { describe, expect, it, vi } from "vitest";
+import type { KioskContextValue } from "@/components/kiosk/KioskProvider";
+import { createApi } from "@/lib/api";
+import { createKioskStore } from "@/lib/store";
+import { createVisitController } from "@/lib/visit";
+import { voiceApi } from "./api";
+import { dispatchVoiceTool } from "./dispatcher";
+
+const sessionId = "0b038839-d913-441f-a1f4-0836de0854a1";
+const id = "97920bef-80e5-4f4e-8ac9-b7ad8e4c823e";
+
+function setup() {
+  const store = createKioskStore();
+  store.getState().setSessionId(sessionId);
+  const api = createApi();
+  const kiosk: KioskContextValue = { store, api, visit: createVisitController(store, api) };
+  const tool = vi.fn().mockResolvedValue([{ id }]);
+  const express = vi.fn();
+  const signal = new AbortController().signal;
+  const dispatch = (name: string, args: Record<string, unknown>) =>
+    dispatchVoiceTool(kiosk, sessionId, { name, arguments: args }, signal, express, {
+      ...voiceApi,
+      tool,
+    });
+  return { store, api, tool, dispatch, express, signal, visit: kiosk.visit };
+}
+
+describe("voice tool dispatch", () => {
+  it("forwards valid server tools only", async () => {
+    const { tool, dispatch, signal } = setup();
+    expect(await dispatch("get_product", { id })).toEqual([{ id }]);
+    expect(await dispatch("get_product", { id: "no" })).toHaveProperty("error");
+    expect(await dispatch("unknown", {})).toHaveProperty("error");
+    expect(tool).toHaveBeenCalledExactlyOnceWith(
+      "get_product",
+      { sessionId, language: "en", arguments: { id } },
+      signal,
+    );
+  });
+
+  it("routes valid client tools and refuses unknown product IDs", async () => {
+    const { store, api, tool, dispatch, express } = setup();
+    vi.spyOn(api, "product").mockResolvedValue({
+      ok: false,
+      error: { kind: "http", status: 404, code: "not_found" },
+    });
+    expect(await dispatch("show", { view: "basket" })).toEqual({ ok: true });
+    expect(store.getState().basketOpen).toBe(true);
+    expect(await dispatch("add_to_basket", { id, qty: 2 })).toHaveProperty("error");
+    expect(store.getState().basket).toEqual([]);
+    expect(await dispatch("express", { emotion: "excited" })).toEqual({ ok: true });
+    expect(express).toHaveBeenCalledWith("excited");
+    expect(tool).not.toHaveBeenCalled();
+  });
+});

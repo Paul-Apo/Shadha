@@ -1,0 +1,321 @@
+import { type Language, type VoiceCall, type VoiceMode } from "@shada/shared";
+import { z } from "zod";
+import { voiceApi } from "./api";
+import { createPushToTalk, type Phase } from "./push-to-talk";
+
+const callSchema = z.object({
+  type: z.literal("function_call"),
+  call_id: z.string(),
+  name: z.string(),
+  arguments: z.string(),
+});
+const responseSchema = z.object({
+  status: z.string(),
+  output: z.array(z.looseObject({ type: z.string() })).default([]),
+  usage: z
+    .object({
+      input_tokens: z.number().int().nonnegative(),
+      output_tokens: z.number().int().nonnegative(),
+    })
+    .nullish(),
+});
+const eventSchema = z.object({
+  type: z.string(),
+  item_id: z.string().optional(),
+  delta: z.string().optional(),
+  transcript: z.string().optional(),
+  response: responseSchema.optional(),
+});
+const argumentsSchema = z.record(z.string(), z.unknown());
+
+interface ConnectionOptions {
+  sessionId: string;
+  language: Language;
+  mode: VoiceMode;
+  ptt: ReturnType<typeof createPushToTalk>;
+  onPhase: (phase: Phase) => void;
+  onReady: () => void;
+  onStream: (stream: MediaStream | null) => void;
+  onCaption: (side: "heard" | "saying", id: string, text: string, final: boolean) => void;
+  onTurn: (itemId: string) => void;
+  onLimit: (seconds: number) => void;
+  onFailure: (error?: unknown) => void;
+  onExpire: () => void;
+  onTool: (call: VoiceCall, signal: AbortSignal) => Promise<unknown>;
+}
+
+/** Opens the connection on a visitor gesture. Closing also releases the microphone promptly. */
+export function connectRealtime(options: ConnectionOptions) {
+  const { sessionId, language, mode, ptt } = options;
+  const abort = new AbortController();
+  const audio = new Audio();
+  audio.autoplay = true;
+  let peer: RTCPeerConnection | undefined;
+  let channel: RTCDataChannel | undefined;
+  let mic: MediaStream | undefined;
+  let ready = false;
+  let micEnabled = false;
+  let lastPhase: Phase = "ready";
+  let expiry: ReturnType<typeof setTimeout> | undefined;
+  let deadline: ReturnType<typeof setTimeout> | undefined;
+  let draining: ReturnType<typeof setTimeout> | undefined;
+  let waiting: ReturnType<typeof setTimeout> | undefined;
+  let responsesWithAudio = 0;
+  let toolRounds = 0;
+  let handlingTools = false;
+  const processed = new Set<string>();
+
+  function close() {
+    if (abort.signal.aborted) return;
+    abort.abort();
+    ptt.clear();
+    ptt.setPhase("ready");
+    clearTimeout(expiry);
+    clearTimeout(deadline);
+    clearTimeout(draining);
+    clearTimeout(waiting);
+    mic?.getTracks().forEach((track) => track.stop());
+    channel?.close();
+    peer?.close();
+    audio.pause();
+    audio.srcObject = null;
+    options.onStream(null);
+  }
+
+  function fail(error?: unknown) {
+    if (abort.signal.aborted) return;
+    close();
+    options.onFailure(error);
+  }
+
+  function send(event: object) {
+    if (channel?.readyState === "open") channel.send(JSON.stringify(event));
+  }
+
+  function sync() {
+    if (abort.signal.aborted) return;
+    if (mode === "push_to_talk") {
+      const end = ptt.sync(ready);
+      if (end === "commit") {
+        // The data channel and RTP audio use different transports. Let final RTP frames arrive.
+        waiting = setTimeout(() => fail(), 18_000);
+        draining = setTimeout(() => {
+          send({ type: "input_audio_buffer.commit" });
+        }, 120);
+      }
+      if (end === "clear") send({ type: "input_audio_buffer.clear" });
+    }
+    const phase = ptt.phase();
+    const enabled =
+      ready &&
+      (mode === "quiet" ? phase !== "thinking" && phase !== "speaking" : phase === "listening");
+    if (mode === "push_to_talk" && enabled && !micEnabled)
+      send({ type: "input_audio_buffer.clear" });
+    if (enabled !== micEnabled) {
+      micEnabled = enabled;
+      mic?.getAudioTracks().forEach((track) => {
+        track.enabled = enabled;
+      });
+    }
+    const changed = lastPhase !== phase;
+    lastPhase = phase;
+    if (changed) options.onPhase(phase);
+  }
+
+  function phase(next: Phase) {
+    clearTimeout(waiting);
+    if (next === "thinking") waiting = setTimeout(() => fail(), 18_000);
+    ptt.setPhase(next);
+    sync();
+  }
+
+  async function handleResponse(response: z.infer<typeof responseSchema>) {
+    if (response.usage) {
+      void voiceApi
+        .usage(
+          {
+            sessionId,
+            inputTokens: response.usage.input_tokens,
+            outputTokens: response.usage.output_tokens,
+          },
+          abort.signal,
+        )
+        .catch(() => undefined);
+    }
+    if (response.status === "failed" || response.status === "incomplete") {
+      fail();
+      return;
+    }
+    const calls =
+      response.status === "completed"
+        ? response.output.flatMap((item) => {
+            const call = callSchema.safeParse(item);
+            return call.success && !processed.has(call.data.call_id) ? [call.data] : [];
+          })
+        : [];
+    if (calls.length) {
+      if (++toolRounds > 5) {
+        fail();
+        return;
+      }
+      // Finish every call from this response before asking the model to continue.
+      handlingTools = true;
+      phase("thinking");
+      for (const call of calls) {
+        processed.add(call.call_id);
+        let result: unknown = { error: "Invalid tool arguments." };
+        try {
+          const args = argumentsSchema.safeParse(JSON.parse(call.arguments));
+          if (args.success)
+            result = await options.onTool({ name: call.name, arguments: args.data }, abort.signal);
+        } catch {
+          result = { error: "This action could not be completed." };
+        }
+        if (abort.signal.aborted) return;
+        send({
+          type: "conversation.item.create",
+          item: {
+            type: "function_call_output",
+            call_id: call.call_id,
+            output: JSON.stringify(result),
+          },
+        });
+      }
+      send({ type: "response.create" });
+      return;
+    }
+    handlingTools = false;
+    if (
+      responsesWithAudio === 0 &&
+      !response.output.some(
+        (item) =>
+          item.type === "message" &&
+          Array.isArray(item.content) &&
+          item.content.some(
+            (part: unknown) =>
+              typeof part === "object" &&
+              part !== null &&
+              "type" in part &&
+              (part.type === "output_audio" || part.type === "audio"),
+          ),
+      )
+    )
+      phase("ready");
+  }
+
+  function onMessage(message: MessageEvent<string>) {
+    if (abort.signal.aborted) return;
+    let decoded: unknown;
+    try {
+      decoded = JSON.parse(message.data);
+    } catch {
+      return;
+    }
+    const result = eventSchema.safeParse(decoded);
+    if (!result.success) return;
+    const event = result.data;
+    switch (event.type) {
+      case "session.created":
+        clearTimeout(deadline);
+        ready = true;
+        options.onReady();
+        sync();
+        break;
+      case "input_audio_buffer.speech_started":
+        if (mode === "quiet") phase("listening");
+        break;
+      case "input_audio_buffer.speech_stopped":
+        if (mode === "quiet") phase("thinking");
+        break;
+      case "input_audio_buffer.committed":
+        toolRounds = 0;
+        if (event.item_id) options.onTurn(event.item_id);
+        if (mode === "push_to_talk") send({ type: "response.create" });
+        break;
+      case "conversation.item.input_audio_transcription.delta":
+      case "conversation.item.input_audio_transcription.completed":
+      case "response.output_audio_transcript.delta":
+      case "response.output_audio_transcript.done": {
+        const text = event.transcript ?? event.delta;
+        if (event.item_id && text)
+          options.onCaption(
+            event.type.startsWith("conversation.") ? "heard" : "saying",
+            event.item_id,
+            text,
+            event.transcript !== undefined,
+          );
+        break;
+      }
+      case "output_audio_buffer.started":
+        responsesWithAudio++;
+        phase("speaking");
+        break;
+      case "output_audio_buffer.stopped":
+      case "output_audio_buffer.cleared":
+        responsesWithAudio = Math.max(0, responsesWithAudio - 1);
+        if (responsesWithAudio === 0 && !handlingTools) phase("ready");
+        break;
+      case "response.done":
+        if (event.response) void handleResponse(event.response).catch(fail);
+        break;
+      case "error":
+        fail();
+        break;
+    }
+  }
+
+  async function open() {
+    try {
+      deadline = setTimeout(() => fail(), 15_000);
+      // Check the kill switch before requesting microphone permission.
+      const secret = await voiceApi.session({ sessionId, language, mode }, abort.signal);
+      options.onLimit(secret.maxSeconds);
+      expiry = setTimeout(() => {
+        close();
+        options.onExpire();
+      }, secret.maxSeconds * 1000);
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+      if (abort.signal.aborted) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
+      mic = stream;
+      peer = new RTCPeerConnection();
+      peer.addEventListener("connectionstatechange", () => {
+        if (peer?.connectionState === "failed") fail();
+      });
+      peer.addEventListener("track", (event) => {
+        if (abort.signal.aborted) return;
+        const remote = event.streams[0] ?? new MediaStream([event.track]);
+        audio.srcObject = remote;
+        options.onStream(remote);
+        void audio.play().catch(fail);
+      });
+      for (const track of stream.getAudioTracks()) {
+        track.enabled = false;
+        peer.addTrack(track, stream);
+      }
+      channel = peer.createDataChannel("oai-events");
+      channel.addEventListener("message", onMessage);
+      channel.addEventListener("close", () => fail());
+      channel.addEventListener("error", () => fail());
+      const offer = await peer.createOffer();
+      await peer.setLocalDescription(offer);
+      const answer = await fetch("https://api.openai.com/v1/realtime/calls", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${secret.value}`, "Content-Type": "application/sdp" },
+        body: offer.sdp ?? "",
+        signal: abort.signal,
+      });
+      if (!answer.ok) throw new Error("Call setup failed");
+      await peer.setRemoteDescription({ type: "answer", sdp: await answer.text() });
+    } catch (error) {
+      fail(error);
+    }
+  }
+
+  void open();
+  return { close, sync };
+}

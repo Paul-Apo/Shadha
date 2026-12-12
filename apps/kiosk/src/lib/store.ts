@@ -2,6 +2,7 @@ import {
   MAX_BASKET_LINES,
   MAX_ITEM_QUANTITY,
   type CheckoutResponse,
+  type MakerProfile,
   type ProductSummary,
 } from "@shada/shared";
 import { createStore, type StoreApi } from "zustand/vanilla";
@@ -16,6 +17,7 @@ export type View =
   /** The camel's stage and the newspaper panel; `suggestion` shows its recommendations. */
   | { name: "conversation"; suggestion?: SuggestionId }
   | { name: "grid" }
+  | { name: "voice-maker"; maker: MakerProfile }
   | { name: "product"; productId: string; from: ProductOrigin }
   /** The order slip after checkout, with the server's orders and totals. */
   | { name: "handoff"; checkout: CheckoutResponse };

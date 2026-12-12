@@ -19,10 +19,19 @@ export const SAMPLE = {
   },
 } as const;
 
+/** Catalog flows also verify that the kiosk can fall back when text chat is unavailable. */
+export async function mockGuideOffline(page: Page) {
+  await page.route("**/api/k/chat/text", (route) =>
+    route.fulfill({ status: 503, json: { error: { code: "text_unavailable" } } }),
+  );
+}
+
 /** Drives the kiosk by touch, with every label taken from the app's own dictionaries. */
 export function kiosk(page: Page, lang: Lang) {
-  const t = (key: Exclude<keyof typeof en, "recap">, vars: Record<string, string | number> = {}) =>
-    dict[lang][key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
+  const t = (
+    key: Exclude<keyof typeof en, "voice" | "recap">,
+    vars: Record<string, string | number> = {},
+  ) => dict[lang][key].replace(/\{(\w+)\}/g, (_, k: string) => String(vars[k] ?? `{${k}}`));
   const button = (name: string | RegExp) =>
     page.getByRole("button", { name, exact: typeof name === "string" });
 

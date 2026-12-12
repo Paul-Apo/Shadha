@@ -20,16 +20,25 @@ const isSessionEnded = (r: ApiResult<unknown>) =>
 export function createVisitController(store: Store, api: SessionApi) {
   let generation = 0;
 
-  async function openSession(): Promise<void> {
+  let opening: { generation: number; done: Promise<void> } | null = null;
+
+  function openSession(): Promise<void> {
     const mine = generation;
-    const result = await api.startSession(store.getState().language);
-    if (!result.ok) return;
-    if (mine !== generation) {
-      // The visit was reset while we waited: close the orphan.
-      void api.endSession(result.data.sessionId);
-      return;
-    }
-    store.getState().setSessionId(result.data.sessionId);
+    if (opening?.generation === mine) return opening.done;
+    const done = (async () => {
+      const result = await api.startSession(store.getState().language);
+      if (!result.ok) return;
+      if (mine !== generation) {
+        // The visit was reset while we waited: close the orphan.
+        void api.endSession(result.data.sessionId);
+        return;
+      }
+      store.getState().setSessionId(result.data.sessionId);
+    })().finally(() => {
+      if (opening?.done === done) opening = null;
+    });
+    opening = { generation: mine, done };
+    return done;
   }
 
   async function ensureSession(): Promise<string | null> {

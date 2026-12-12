@@ -1,0 +1,334 @@
+"use client";
+
+import type { Emotion, VoiceMode } from "@shada/shared";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useKiosk } from "@/components/kiosk/KioskProvider";
+import { VOICE_ACTIVITY_EVENT } from "./activity";
+import { voiceApi, VoiceRequestError } from "./api";
+import { dispatchVoiceTool } from "./dispatcher";
+import { createPushToTalk, PTT_KEY, type Phase } from "./push-to-talk";
+import { connectRealtime } from "./realtime";
+
+export interface Exchange {
+  id: string;
+  heard: string;
+  saying: string;
+  outputId?: string;
+}
+
+type GuideStatus = "off" | "connecting" | "connected" | "text";
+
+interface Guide {
+  exchanges: Exchange[];
+  phase: Phase;
+  status: GuideStatus;
+  mode: VoiceMode;
+  stream: MediaStream | null;
+  notice: "unavailable" | "expired" | "textError" | null;
+  press(source: string): void;
+  release(source: string): void;
+  selectMode(mode: VoiceMode): void;
+  sendText(text: string): Promise<boolean>;
+}
+
+const Context = createContext<Guide | null>(null);
+const clip = (text: string) => text.slice(0, 1200);
+
+export function VoiceGuide({
+  children,
+  express,
+}: {
+  children: ReactNode;
+  express: (emotion: Emotion) => void;
+}) {
+  const kiosk = useKiosk();
+  const { store, visit } = kiosk;
+  const [ptt] = useState(() => createPushToTalk());
+  const [status, setStatus] = useState<GuideStatus>("off");
+  const [mode, setMode] = useState<VoiceMode>("push_to_talk");
+  const [phase, setPhase] = useState<Phase>("ready");
+  const [exchanges, setExchanges] = useState<Exchange[]>([]);
+  const [stream, setStream] = useState<MediaStream | null>(null);
+  const [notice, setNotice] = useState<Guide["notice"]>(null);
+  const connection = useRef<ReturnType<typeof connectRealtime> | null>(null);
+  const work = useRef<AbortController | null>(null);
+  const budgetUntil = useRef<number | null>(null);
+  const budgetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const history = useRef<Exchange[]>([]);
+  const publish = useCallback((next: Exchange[]) => {
+    history.current = next.slice(-3);
+    setExchanges(history.current);
+  }, []);
+
+  const closeConnection = useCallback(() => {
+    connection.current?.close();
+    connection.current = null;
+    ptt.clear();
+    ptt.setPhase("ready");
+    setPhase("ready");
+  }, [ptt]);
+
+  const expire = useCallback(() => {
+    closeConnection();
+    setStatus("text");
+    setNotice("expired");
+  }, [closeConnection]);
+
+  useEffect(() => {
+    const unsubscribe = store.subscribe((current, previous) => {
+      if (current.view.name === "attract" || current.view.name === "handoff") {
+        if (current.view.name === previous.view.name) return;
+        work.current?.abort();
+        clearTimeout(budgetTimer.current);
+        budgetUntil.current = null;
+        closeConnection();
+        setStatus("off");
+        setMode("push_to_talk");
+        setNotice(null);
+        publish([]);
+      } else if (current.language !== previous.language) {
+        work.current?.abort();
+        closeConnection();
+        setStatus("off");
+        setNotice(null);
+      }
+    });
+    return () => {
+      unsubscribe();
+      work.current?.abort();
+      clearTimeout(budgetTimer.current);
+      closeConnection();
+    };
+  }, [store, closeConnection, publish]);
+
+  const onCaption = useCallback<Parameters<typeof connectRealtime>[0]["onCaption"]>(
+    (side, id, text, final) => {
+      const list = history.current;
+      let at =
+        side === "heard"
+          ? list.findIndex((turn) => turn.id === id)
+          : list.findIndex((turn) => turn.outputId === id);
+      if (side === "heard" && at === -1) {
+        publish([...list, { id, heard: clip(text), saying: "" }]);
+        return;
+      }
+      if (at === -1) at = list.length - 1;
+      if (at < 0) return;
+      publish(
+        list.map((turn, index) =>
+          index !== at
+            ? turn
+            : {
+                ...turn,
+                [side]: clip(final ? text : turn[side] + text),
+                ...(side === "saying" && { outputId: id }),
+              },
+        ),
+      );
+    },
+    [publish],
+  );
+
+  const start = useCallback(async () => {
+    if (work.current || connection.current || status === "text") return;
+    if (budgetUntil.current !== null && performance.now() >= budgetUntil.current) {
+      expire();
+      return;
+    }
+    const operation = new AbortController();
+    work.current = operation;
+    setStatus("connecting");
+    setNotice(null);
+    try {
+      if (store.getState().view.name === "attract") await visit.start();
+      const sessionId = await visit.ensureSession();
+      if (operation.signal.aborted) return;
+      if (!sessionId) throw new Error("Visit unavailable");
+      const language = store.getState().language;
+      connection.current = connectRealtime({
+        sessionId,
+        language,
+        mode,
+        ptt,
+        onPhase: (next) => {
+          setPhase(next);
+          if (next === "listening" || next === "speaking") {
+            window.dispatchEvent(new Event(VOICE_ACTIVITY_EVENT));
+          }
+        },
+        onStream: setStream,
+        onLimit: (seconds) => {
+          if (budgetUntil.current !== null) return;
+          budgetUntil.current = performance.now() + seconds * 1000;
+          budgetTimer.current = setTimeout(expire, seconds * 1000);
+        },
+        onReady: () => setStatus("connected"),
+        onCaption,
+        onTurn: (id) => {
+          if (!history.current.some((turn) => turn.id === id)) {
+            publish([...history.current, { id, heard: "", saying: "" }]);
+          }
+        },
+        onFailure: (error) => {
+          connection.current = null;
+          setPhase("ready");
+          setStatus("text");
+          if (!(error instanceof VoiceRequestError && error.code === "voice_disabled"))
+            setNotice("unavailable");
+        },
+        onExpire: expire,
+        onTool: (call, signal) => dispatchVoiceTool(kiosk, sessionId, call, signal, express),
+      });
+    } catch {
+      if (!operation.signal.aborted) {
+        setStatus("text");
+        setNotice("unavailable");
+      }
+    } finally {
+      if (work.current === operation) work.current = null;
+    }
+  }, [status, expire, store, visit, mode, ptt, onCaption, publish, kiosk, express]);
+
+  const press = useCallback(
+    (source: string) => {
+      ptt.press(source);
+      if (connection.current) connection.current.sync();
+      else void start();
+    },
+    [ptt, start],
+  );
+
+  const release = useCallback(
+    (source: string) => {
+      ptt.release(source);
+      connection.current?.sync();
+    },
+    [ptt],
+  );
+
+  useEffect(() => {
+    const match = (e: KeyboardEvent) => e.code === "Space" || e.code === PTT_KEY;
+    const down = (e: KeyboardEvent) => {
+      if (!match(e) || status === "text" || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey)
+        return;
+      const target = e.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest("input,textarea,select,a,[contenteditable],button:not([data-talk])")
+      )
+        return;
+      if (store.getState().basketOpen || store.getState().view.name === "handoff") return;
+      e.preventDefault();
+      if (!e.repeat) press(`key:${e.code}`);
+    };
+    const up = (e: KeyboardEvent) => {
+      if (match(e)) release(`key:${e.code}`);
+    };
+    const blur = () => {
+      ptt.clear();
+      connection.current?.sync();
+    };
+    window.addEventListener("keydown", down);
+    window.addEventListener("keyup", up);
+    window.addEventListener("blur", blur);
+    return () => {
+      window.removeEventListener("keydown", down);
+      window.removeEventListener("keyup", up);
+      window.removeEventListener("blur", blur);
+    };
+  }, [press, release, ptt, status, store]);
+
+  const selectMode = (next: VoiceMode) => {
+    if (next === mode || status === "text") return;
+    work.current?.abort();
+    closeConnection();
+    setMode(next);
+    setStatus("off");
+  };
+
+  async function sendText(raw: string) {
+    const text = clip(raw.trim());
+    if (!text || work.current) return false;
+    closeConnection();
+    setStatus("text");
+    setPhase("thinking");
+    setNotice(null);
+    const operation = new AbortController();
+    work.current = operation;
+    const id = crypto.randomUUID();
+    const previous = history.current.flatMap((turn) =>
+      turn.heard.trim() && turn.saying.trim() ? [{ heard: turn.heard, reply: turn.saying }] : [],
+    );
+    publish([...history.current, { id, heard: text, saying: "" }]);
+    try {
+      const sessionId = await visit.ensureSession();
+      if (!sessionId || operation.signal.aborted) throw new Error("Visit unavailable");
+      const response = await voiceApi.text(
+        {
+          sessionId,
+          language: store.getState().language,
+          text,
+          history: previous,
+        },
+        operation.signal,
+      );
+      if (operation.signal.aborted) return false;
+      publish(
+        history.current.map((turn) =>
+          turn.id === id ? { ...turn, saying: clip(response.reply) } : turn,
+        ),
+      );
+      for (const call of response.clientToolCalls) {
+        const outcome = await dispatchVoiceTool(kiosk, sessionId, call, operation.signal, express);
+        if (
+          !operation.signal.aborted &&
+          typeof outcome === "object" &&
+          outcome &&
+          "error" in outcome
+        ) {
+          setNotice("textError");
+        }
+      }
+      return true;
+    } catch {
+      if (!operation.signal.aborted) setNotice("textError");
+      return false;
+    } finally {
+      if (work.current === operation) {
+        work.current = null;
+        if (!operation.signal.aborted) setPhase("ready");
+      }
+    }
+  }
+
+  return (
+    <Context.Provider
+      value={{
+        exchanges,
+        phase,
+        status,
+        mode,
+        stream,
+        notice,
+        press,
+        release,
+        selectMode,
+        sendText,
+      }}
+    >
+      {children}
+    </Context.Provider>
+  );
+}
+
+export function useVoiceGuide() {
+  return useContext(Context);
+}
