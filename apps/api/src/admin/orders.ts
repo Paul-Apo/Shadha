@@ -36,7 +36,7 @@ export function studioOrders(publicKey?: string) {
       .select("id")
       .maybeSingle();
     if (error || !data) throw new HttpError(409, "order_closed", "Order unavailable");
-    res.json(data);
+    res.json(z.object({ id: z.uuid() }).parse(data));
   });
   router.post("/alerts/:makerId", async (req, res) => {
     const db = res.locals.userDb as Db;

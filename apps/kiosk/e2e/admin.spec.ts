@@ -76,6 +76,16 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
     const admin = await studio.newPage();
     await admin.setViewportSize({ width: 360, height: 800 });
     await admin.goto("/admin");
+    const manifest = await admin.request.get("/admin/manifest.webmanifest");
+    expect(manifest.status()).toBe(200);
+    expect(await manifest.json()).toMatchObject({
+      scope: "/admin",
+      display: "standalone",
+      start_url: "/admin?orders=1",
+    });
+    const icon = await admin.request.get("/admin/icon/192");
+    expect(icon.headers()["content-type"]).toBe("image/png");
+    expect((await admin.request.get("/maker-alerts.js")).ok()).toBe(true);
     await expect(admin.locator("html")).toHaveAttribute("data-preset", "desktop");
     expect(await admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       360,

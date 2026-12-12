@@ -92,13 +92,14 @@ export function orderNotifier(
         .eq("maker_id", order.maker_id)
         .throwOnError();
       for (const device of devices) {
-        const parsed = subscription.safeParse({
+        const parsed = subscription.extend({ user_id: z.uuid() }).safeParse({
+          user_id: device.user_id,
           endpoint: device.endpoint,
           keys: { p256dh: device.p256dh, auth: device.auth },
         });
         if (!parsed.success) continue;
         jobs.push(
-          send(parsed.data, message, {
+          send({ endpoint: parsed.data.endpoint, keys: parsed.data.keys }, message, {
             vapidDetails,
             TTL: 120,
             urgency: "high",
@@ -128,27 +129,30 @@ export function orderNotifier(
             .eq("maker_id", order.maker_id)
             .throwOnError();
           await Promise.all(
-            users.map(async ({ user_id }) => {
-              const {
-                data: { user },
-              } = await db.auth.admin.getUserById(user_id);
-              if (!user?.email || !user.email_confirmed_at) return;
-              const response = await mail("https://api.resend.com/emails", {
-                method: "POST",
-                signal: AbortSignal.timeout(8000),
-                headers: {
-                  authorization: "Bearer " + emailKey,
-                  "content-type": "application/json",
-                },
-                body: JSON.stringify({
-                  from: env.RESEND_FROM ?? "Shada <onboarding@resend.dev>",
-                  to: [user.email],
-                  subject: "New counter order",
-                  text: message,
-                }),
-              });
-              if (!response.ok) throw new Error("Order email unavailable");
-            }),
+            z
+              .array(z.object({ user_id: z.uuid() }))
+              .parse(users)
+              .map(async ({ user_id }) => {
+                const {
+                  data: { user },
+                } = await db.auth.admin.getUserById(user_id);
+                if (!user?.email || !user.email_confirmed_at) return;
+                const response = await mail("https://api.resend.com/emails", {
+                  method: "POST",
+                  signal: AbortSignal.timeout(8000),
+                  headers: {
+                    authorization: "Bearer " + emailKey,
+                    "content-type": "application/json",
+                  },
+                  body: JSON.stringify({
+                    from: env.RESEND_FROM ?? "Shada <onboarding@resend.dev>",
+                    to: [user.email],
+                    subject: "New counter order",
+                    text: message,
+                  }),
+                });
+                if (!response.ok) throw new Error("Order email unavailable");
+              }),
           );
         })(),
       );

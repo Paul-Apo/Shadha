@@ -446,7 +446,7 @@ export function VoiceGuide({
         selectMode,
         announce: (reply, opening) => {
           if (opening) {
-            express("happy", "greet");
+            // The start cue already smiles and greets before opening audio.
             void start(reply);
             return;
           }

@@ -37,7 +37,7 @@ For optional email set `RESEND_API_KEY` and a verified sender in `RESEND_FROM` (
 
 ## Voice and recap
 
-`CAMEL_PERSONA_GENDER` accepts `neutral` (default) or `female`. Set `OPENAI_TTS_VOICE` to a [Realtime voice](https://developers.openai.com/api/docs/guides/realtime-conversations). The [speech previews](https://developers.openai.com/api/docs/guides/text-to-speech) include three extra choices, fable, nova and onyx, which are unavailable in Realtime.
+`CAMEL_PERSONA_GENDER` accepts `neutral` (default) or `female`. Set `OPENAI_TTS_VOICE` to a [Realtime voice](https://developers.openai.com/api/docs/guides/realtime-conversations). For preview generation set `OPENAI_TTS_MODEL` in the API environment. The [speech previews](https://developers.openai.com/api/docs/guides/text-to-speech) include three extra choices, fable, nova and onyx, which are unavailable in Realtime.
 
 The profile editor lets a maker opt in to showing a photo on visitor recaps. The recap can download a vCard or follow an Instagram link when consent permits it. Both actions check current consent and require a valid recap for that maker. A saved download cannot be revoked remotely.
 

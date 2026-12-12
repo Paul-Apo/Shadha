@@ -10,8 +10,9 @@ try {
   // No .env: rely on the environment.
 }
 const key = process.env.OPENAI_API_KEY;
-if (!key) {
-  console.error("Set OPENAI_API_KEY.");
+const model = process.env.OPENAI_TTS_MODEL?.trim();
+if (!key || !model) {
+  console.error("Set OPENAI_API_KEY and OPENAI_TTS_MODEL.");
   process.exit(1);
 }
 
@@ -56,7 +57,7 @@ for (const voice of VOICES) {
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify({
-        model: "gpt-4o-mini-tts",
+        model,
         voice,
         input,
         instructions: STYLE,
