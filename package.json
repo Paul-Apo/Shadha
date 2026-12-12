@@ -8,6 +8,7 @@
     "node": ">=24"
   },
   "scripts": {
+    "admin:invite": "node apps/api/scripts/admin-invite.mjs",
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",

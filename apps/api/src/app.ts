@@ -1,3 +1,4 @@
+import { adminRouter, type AdminConfig } from "./admin/router.js";
 import { orderSyncRouter } from "./routes/order-sync.js";
 import cors from "cors";
 import express from "express";
@@ -46,6 +47,7 @@ export interface AppOptions {
   /** Request logger. Leave out in tests. */
   logger?: Logger;
   voice?: VoiceConfig;
+  admin?: AdminConfig;
 }
 
 function perMinute(limit: number) {
@@ -63,6 +65,7 @@ export function createApp({
   publicRateLimitPerMinute = PUBLIC_RATE_LIMIT_PER_MINUTE,
   logger,
   voice,
+  admin,
 }: AppOptions): express.Express {
   const app = express();
 
@@ -91,6 +94,20 @@ export function createApp({
     );
   }
   app.use(helmet());
+  if (admin) {
+    app.use(
+      "/admin",
+      cors({
+        origin: [...admin.origins],
+        methods: ["GET", "POST", "PATCH"],
+        allowedHeaders: ["authorization", "content-type"],
+      }),
+      perMinute(90),
+      express.json({ limit: JSON_BODY_LIMIT }),
+      adminRouter(admin),
+      notFoundHandler,
+    );
+  }
   app.use(
     cors({
       origin(origin, callback) {

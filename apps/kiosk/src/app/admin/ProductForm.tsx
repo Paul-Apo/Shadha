@@ -1,0 +1,118 @@
+import {
+  PRODUCT_CATEGORIES,
+  STRENGTHS,
+  productCategorySchema,
+  strengthSchema,
+  type Product,
+} from "@shada/shared";
+import type { Send } from "./Admin";
+import { Bilingual, Photo, Tags } from "./Fields";
+export function ProductForm({
+  product: p,
+  change,
+  submit,
+  send,
+}: {
+  product: Product;
+  change: (patch: Partial<Product>) => void;
+  submit: () => void;
+  send: Send;
+}) {
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <Bilingual
+        short
+        title="Product name"
+        en={p.name_en}
+        ar={p.name_ar}
+        change={(name_en, name_ar) => change({ name_en, name_ar })}
+      />
+      <div className="studio-pair">
+        <label>
+          Price (AED)
+          <input
+            type="number"
+            required
+            min="0"
+            step=".01"
+            defaultValue={p.price_aed}
+            onChange={(e) => change({ price_aed: Number(e.target.value) })}
+          />
+        </label>
+        <label>
+          Size
+          <input value={p.size_label} onChange={(e) => change({ size_label: e.target.value })} />
+        </label>
+        <label>
+          Category
+          <select
+            value={p.category}
+            onChange={(e) => change({ category: productCategorySchema.parse(e.target.value) })}
+          >
+            {PRODUCT_CATEGORIES.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Strength
+          <select
+            value={p.strength ?? ""}
+            onChange={(e) =>
+              change({ strength: e.target.value ? strengthSchema.parse(e.target.value) : null })
+            }
+          >
+            <option value="">None</option>
+            {STRENGTHS.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <label className="studio-check">
+        <input
+          type="checkbox"
+          checked={p.in_stock}
+          onChange={(e) => change({ in_stock: e.target.checked })}
+        />
+        In stock
+      </label>
+      <Tags title="Occasions" items={p.occasions} set={(occasions) => change({ occasions })} />
+      <Tags
+        title="Scent notes"
+        items={p.scent_notes}
+        set={(scent_notes) => change({ scent_notes })}
+      />
+      <Bilingual
+        title="Description"
+        en={p.description_en}
+        ar={p.description_ar}
+        change={(description_en, description_ar) => change({ description_en, description_ar })}
+      />
+      <Bilingual
+        title="How to use"
+        en={p.how_to_use_en}
+        ar={p.how_to_use_ar}
+        change={(how_to_use_en, how_to_use_ar) => change({ how_to_use_en, how_to_use_ar })}
+      />
+      <Bilingual
+        title="Product story"
+        en={p.story_en}
+        ar={p.story_ar}
+        change={(story_en, story_ar) => change({ story_en, story_ar })}
+      />
+      <Photo
+        send={send}
+        maker={p.maker_id}
+        url={p.image_url}
+        set={(image_url) => change({ image_url })}
+      />
+      <button>Save product</button>
+    </form>
+  );
+}

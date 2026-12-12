@@ -1,0 +1,416 @@
+import { useState } from "react";
+import {
+  CONTACT_CHANNELS,
+  productEdit,
+  profileEdit,
+  faqEdit,
+  type AdminCatalog,
+  type MakerContact,
+  type Product,
+  contactChannelSchema,
+} from "@shada/shared";
+import { z } from "zod";
+import { ProductForm } from "./ProductForm";
+import { Bilingual, Photo } from "./Fields";
+import { Preview } from "./Preview";
+import type { Send } from "./Admin";
+
+const tabs = ["Profile", "Products", "FAQ", "Contacts"] as const;
+type Props = { initial: AdminCatalog; send: Send };
+export function Studio({ initial, send }: Props) {
+  const [makerId, setMaker] = useState(initial.makers[0]?.id);
+  const maker = initial.makers.find((m) => m.id === makerId);
+  if (!maker) return null;
+  return (
+    <main className="studio-main">
+      {initial.makers.length > 1 && (
+        <label>
+          Stall
+          <select value={makerId} onChange={(e) => setMaker(e.target.value)}>
+            {initial.makers.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.display_name_en}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      <Workspace initial={initial} makerId={maker.id} key={maker.id} send={send} />
+    </main>
+  );
+}
+
+function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
+  const [maker, setMaker] = useState(initial.makers.find((m) => m.id === makerId));
+  const [products, setProducts] = useState(initial.products.filter((p) => p.maker_id === makerId));
+  const [contacts, setContacts] = useState(initial.contacts.filter((c) => c.maker_id === makerId));
+  const [faq, setFaq] = useState(initial.faq);
+  const [productId, selectProduct] = useState(products[0]?.id);
+  const [tab, setTab] = useState<(typeof tabs)[number]>("Profile");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  const product = products.find((p) => p.id === productId);
+  if (!maker) return null;
+
+  async function save(action: () => Promise<unknown>) {
+    setBusy(true);
+    setMessage("");
+    try {
+      await action();
+      setMessage("Changes saved.");
+    } catch (error) {
+      setMessage(
+        error instanceof z.ZodError
+          ? "Check the required fields."
+          : error instanceof Error
+            ? error.message
+            : "Could not save.",
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
+  function approval(path: string, current: string | null, apply: (value: string | null) => void) {
+    return (
+      <label className="studio-check">
+        <input
+          type="checkbox"
+          checked={!!current}
+          onChange={() => {
+            if (
+              !window.confirm(
+                current
+                  ? "Remove this from the camel’s catalog?"
+                  : "Publish the saved version for the camel?",
+              )
+            )
+              return;
+            void save(async () => {
+              await send(path + "/approval", { approved: !current });
+              apply(current ? null : new Date().toISOString());
+            });
+          }}
+        />
+        Approve for the camel
+      </label>
+    );
+  }
+  function changeProduct(patch: Partial<Product>) {
+    setProducts((all) => all.map((p) => (p.id === productId ? { ...p, ...patch } : p)));
+  }
+  function changeContact(c: MakerContact) {
+    setContacts((all) => all.map((item) => (item.id === c.id ? c : item)));
+  }
+  function persistContact(c: MakerContact) {
+    const { label, value, show_on_screen, show_on_recap, consent_at } = c;
+    return save(async () => {
+      await send("/contacts/" + c.id, {
+        label,
+        value,
+        show_on_screen,
+        show_on_recap,
+        consented: !!consent_at,
+      });
+      changeContact(c);
+    });
+  }
+  return (
+    <>
+      <h1>{maker.display_name_en}</h1>
+      <nav aria-label="Edit stall">
+        {tabs.map((t) => (
+          <button
+            key={t}
+            aria-pressed={tab === t}
+            onClick={() => {
+              setTab(t);
+              setMessage("");
+            }}
+          >
+            {t}
+          </button>
+        ))}
+      </nav>
+      <div className="studio-grid">
+        <fieldset disabled={busy}>
+          <legend>{tab}</legend>
+          <div className="studio-status" role="status">
+            {busy ? "Saving…" : message}
+          </div>
+          {tab === "Profile" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void save(() => send("/makers/" + maker.id, profileEdit.strip().parse(maker)));
+              }}
+            >
+              <Bilingual
+                short
+                title="Display name"
+                en={maker.display_name_en}
+                ar={maker.display_name_ar}
+                change={(display_name_en, display_name_ar) =>
+                  setMaker({ ...maker, display_name_en, display_name_ar })
+                }
+              />
+              <label>
+                Stall label
+                <input
+                  value={maker.stall_label}
+                  onChange={(e) => setMaker({ ...maker, stall_label: e.target.value })}
+                />
+              </label>
+              <Bilingual
+                title="Bio"
+                en={maker.bio_en}
+                ar={maker.bio_ar}
+                change={(bio_en, bio_ar) => setMaker({ ...maker, bio_en, bio_ar })}
+              />
+              <Bilingual
+                title="Maker story"
+                en={maker.story_en}
+                ar={maker.story_ar}
+                change={(story_en, story_ar) => setMaker({ ...maker, story_en, story_ar })}
+              />
+              <Photo
+                send={send}
+                maker={makerId}
+                url={maker.photo_url}
+                set={(photo_url) => setMaker((m) => m && { ...m, photo_url })}
+              />
+              <button>Save profile</button>
+            </form>
+          )}
+          {(tab === "Products" || tab === "FAQ") && (
+            <label>
+              Product
+              <select
+                value={productId}
+                onChange={(e) => {
+                  selectProduct(e.target.value);
+                  setMessage("");
+                }}
+              >
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name_en}
+                  </option>
+                ))}
+              </select>
+              {!product && "No products assigned to this stall."}
+            </label>
+          )}
+          {tab === "Products" && product && (
+            <>
+              {approval("/products/" + product.id, product.approved_at, (approved_at) =>
+                changeProduct({ approved_at }),
+              )}
+              <ProductForm
+                key={product.id}
+                send={send}
+                product={product}
+                change={changeProduct}
+                submit={() => {
+                  void save(() =>
+                    send("/products/" + product.id, productEdit.strip().parse(product)),
+                  );
+                }}
+              />
+            </>
+          )}
+          {tab === "FAQ" && product && (
+            <>
+              {faq
+                .filter((f) => f.product_id === productId)
+                .map((f) => {
+                  const update = (patch: Partial<typeof f>) =>
+                    setFaq((all) => all.map((q) => (q.id === f.id ? { ...q, ...patch } : q)));
+                  return (
+                    <form
+                      key={f.id}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void save(() => send("/faq/" + f.id, faqEdit.strip().parse(f)));
+                      }}
+                    >
+                      {approval("/faq/" + f.id, f.approved_at, (approved_at) =>
+                        update({ approved_at }),
+                      )}
+                      <Bilingual
+                        short
+                        title="Question"
+                        en={f.question_en}
+                        ar={f.question_ar}
+                        change={(question_en, question_ar) => update({ question_en, question_ar })}
+                      />
+                      <Bilingual
+                        title="Answer"
+                        en={f.answer_en}
+                        ar={f.answer_ar}
+                        change={(answer_en, answer_ar) => update({ answer_en, answer_ar })}
+                      />
+                      <button>Save answer</button>
+                    </form>
+                  );
+                })}
+              <form
+                action={(data) =>
+                  save(async () => {
+                    const body = { ...Object.fromEntries(data), product_id: product.id };
+                    const { id } = z
+                      .object({ id: z.uuid() })
+                      .parse(await send("/faq", body, "POST"));
+                    setFaq((all) => [
+                      ...all,
+                      {
+                        id,
+                        approved_at: null,
+                        product_id: product.id,
+                        question_en: String(data.get("question_en")),
+                        question_ar: String(data.get("question_ar")),
+                        answer_en: String(data.get("answer_en")),
+                        answer_ar: String(data.get("answer_ar")),
+                      },
+                    ]);
+                  })
+                }
+              >
+                <h3>New question</h3>
+                {["question_en", "question_ar", "answer_en", "answer_ar"].map((field) => (
+                  <label key={field}>
+                    {field.replace("_", " · ")}
+                    <textarea dir={field.endsWith("ar") ? "rtl" : "ltr"} required name={field} />
+                  </label>
+                ))}
+                <button>Add draft FAQ</button>
+              </form>
+            </>
+          )}
+          {tab === "Contacts" && (
+            <>
+              <p>
+                Consent is required for each channel. Clearing it hides that channel immediately.
+                Changing a value requires fresh consent.
+              </p>
+              {contacts.map((c) => (
+                <form
+                  key={c.id}
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    void persistContact(c);
+                  }}
+                >
+                  <h3>{c.channel}</h3>
+                  <div className="studio-pair">
+                    <label>
+                      Label
+                      <input
+                        value={c.label}
+                        onChange={(e) => changeContact({ ...c, label: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Contact value
+                      <input
+                        required
+                        value={c.value}
+                        onChange={(e) =>
+                          changeContact({
+                            ...c,
+                            value: e.target.value,
+                            consent_at: null,
+                            show_on_screen: false,
+                            show_on_recap: false,
+                          })
+                        }
+                      />
+                    </label>
+                  </div>
+                  <label className="studio-check">
+                    <input
+                      type="checkbox"
+                      checked={!!c.consent_at}
+                      onChange={(e) => {
+                        if (e.target.checked)
+                          changeContact({ ...c, consent_at: new Date().toISOString() });
+                        else
+                          void persistContact({
+                            ...c,
+                            consent_at: null,
+                            show_on_screen: false,
+                            show_on_recap: false,
+                          });
+                      }}
+                    />
+                    Consent to share {c.channel}
+                  </label>
+                  {(["show_on_screen", "show_on_recap"] as const).map((key) => (
+                    <label className="studio-check" key={key}>
+                      <input
+                        type="checkbox"
+                        disabled={!c.consent_at}
+                        checked={c[key]}
+                        onChange={(e) => changeContact({ ...c, [key]: e.target.checked })}
+                      />
+                      {key === "show_on_screen" ? "Show on screen" : "Show on recap"}
+                    </label>
+                  ))}
+                  <button>Save {c.channel}</button>
+                </form>
+              ))}
+              {contacts.length < CONTACT_CHANNELS.length && (
+                <form
+                  action={(data) =>
+                    save(async () => {
+                      const body = {
+                        channel: contactChannelSchema.parse(data.get("channel")),
+                        label: String(data.get("label")),
+                        value: String(data.get("value")),
+                        maker_id: makerId,
+                      };
+                      const { id } = z
+                        .object({ id: z.uuid() })
+                        .parse(await send("/contacts", body, "POST"));
+                      setContacts((all) => [
+                        ...all,
+                        {
+                          ...body,
+                          id,
+                          consent_at: null,
+                          show_on_screen: false,
+                          show_on_recap: false,
+                        },
+                      ]);
+                    })
+                  }
+                >
+                  <h3>Add a private channel</h3>
+                  <label>
+                    Channel
+                    <select name="channel">
+                      {CONTACT_CHANNELS.filter((ch) => !contacts.some((c) => c.channel === ch)).map(
+                        (ch) => (
+                          <option key={ch}>{ch}</option>
+                        ),
+                      )}
+                    </select>
+                  </label>
+                  <label>
+                    Label
+                    <input name="label" />
+                  </label>
+                  <label>
+                    Contact value
+                    <input name="value" required />
+                  </label>
+                  <button>Add channel</button>
+                </form>
+              )}
+            </>
+          )}
+        </fieldset>
+        <Preview maker={maker} product={product} contacts={contacts} />
+      </div>
+    </>
+  );
+}

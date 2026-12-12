@@ -1,0 +1,63 @@
+import { z } from "zod";
+import { makerSchema, makerContactSchema, contactChannelSchema } from "./maker.js";
+import { productSchema, productFaqSchema } from "./product.js";
+
+export const adminCatalogSchema = z.object({
+  makers: z.array(makerSchema),
+  products: z.array(productSchema),
+  contacts: z.array(makerContactSchema),
+  faq: z.array(productFaqSchema),
+});
+export type AdminCatalog = z.infer<typeof adminCatalogSchema>;
+const required = z.string().trim().min(1).max(300);
+const text = z.string().max(5000);
+const fields = z.array(z.string().trim().min(1).max(120)).max(40);
+export const profileEdit = z.strictObject({
+  display_name_en: required,
+  display_name_ar: required,
+  bio_en: text,
+  bio_ar: text,
+  story_en: text,
+  story_ar: text,
+  stall_label: text,
+  photo_url: z.url().nullable(),
+});
+export const productEdit = z.strictObject({
+  name_en: required,
+  name_ar: required,
+  description_en: text,
+  description_ar: text,
+  how_to_use_en: text,
+  how_to_use_ar: text,
+  story_en: text,
+  story_ar: text,
+  price_aed: z.number().min(0).max(99999999.99).multipleOf(0.01),
+  size_label: text,
+  category: productSchema.shape.category,
+  strength: productSchema.shape.strength,
+  occasions: fields,
+  scent_notes: fields,
+  in_stock: z.boolean(),
+  image_url: z.url().nullable(),
+});
+export const faqEdit = z.strictObject({
+  question_en: required,
+  question_ar: required,
+  answer_en: text.trim().min(1),
+  answer_ar: text.trim().min(1),
+});
+export const contactEdit = z.strictObject({
+  label: text,
+  value: required,
+  show_on_screen: z.boolean(),
+  show_on_recap: z.boolean(),
+  consented: z.boolean(),
+});
+export const newContact = contactEdit
+  .pick({ value: true, label: true })
+  .extend({ maker_id: z.uuid(), channel: contactChannelSchema });
+export const newFaq = faqEdit.extend({ product_id: z.uuid() });
+export const approvalEdit = z.strictObject({ approved: z.boolean() });
+export const uploadResponse = z.strictObject({ url: z.url() });
+export const imageLimit = 2 * 1024 * 1024;
+export const imageTypes = ["image/jpeg", "image/png", "image/webp"] as const;
