@@ -1,0 +1,72 @@
+.corner {
+  position: fixed;
+  z-index: 55;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  touch-action: none;
+  user-select: none;
+}
+.panel {
+  margin: auto;
+  padding: clamp(16px, 3vw, 36px);
+  background: #f6f0e1;
+  color: #231f1a;
+  max-width: min(94vw, 1000px);
+  width: 100%;
+  max-height: 90dvh;
+  overflow: auto;
+  border: 4px double #231f1a;
+  font: 500 clamp(17px, 1.3vw, 24px)/1.45 system-ui;
+}
+.panel::backdrop {
+  background: #231f1abf;
+}
+.panel :is(header, section, article, form) {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-bottom: 1px solid #b7a789;
+  padding: 16px 0;
+}
+.panel :is(h2, h3) {
+  font-size: 1.45em;
+  font-weight: 700;
+}
+.panel article div {
+  flex: 1;
+}
+.panel button,
+.panel select,
+.panel input {
+  padding: 10px 16px;
+  border: 1px solid #5c5247;
+  border-radius: 4px;
+  max-width: 100%;
+  min-height: 44px;
+}
+.panel input[type="checkbox"] {
+  width: 25px;
+  vertical-align: middle;
+  accent-color: #4f6b3a;
+}
+.panel input,
+.panel select {
+  background: white;
+  display: block;
+}
+.panel input[type="checkbox"] {
+  display: inline-block;
+}
+.panel button {
+  background: #8e2a22;
+  color: white;
+  font-weight: 650;
+  cursor: pointer;
+}
+.panel button:disabled {
+  opacity: 0.55;
+}

@@ -8,3 +8,4 @@ export * from "./session.js";
 export * from "./voice.js";
 export * from "./offline.js";
 export * from "./admin.js";
+export * from "./operator.js";
