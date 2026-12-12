@@ -96,8 +96,6 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
           {suggestion ? t(`suggestion.${suggestion}`) : t("conversation.greeting")}
         </h2>
         <Rule />
-        <VoiceCaptions />
-        <VoiceControls />
         <div className="flex flex-col gap-4">
           {!suggestion ? (
             <p className="text-lead text-faded-ink">{t("conversation.prompt")}</p>
@@ -108,11 +106,12 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
                 key={id}
                 selected={id === suggestion}
                 onClick={() => {
-                  if (!guide) return askOffline(id);
+                  // The picks come straight from the catalog, so a chip always shows
+                  // products; the guide adds its answer in the caption when it can.
+                  askOffline(id);
+                  if (!guide || id === "everything") return;
                   if (guide.phase !== "ready" || guide.status === "connecting") return;
-                  void guide.sendText(t(`suggestion.${id}`)).then((sent) => {
-                    if (!sent && store.getState().view.name === "conversation") askOffline(id);
-                  });
+                  void guide.sendText(t(`suggestion.${id}`));
                 }}
               >
                 {t(`suggestion.${id}`)}
@@ -120,6 +119,8 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
             ))}
           </div>
         </div>
+        <VoiceCaptions />
+        <VoiceControls />
         {suggestion && suggestion !== "everything" ? (
           <Recommendations suggestion={suggestion} />
         ) : null}
