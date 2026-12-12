@@ -100,6 +100,10 @@ export function ProductForm({
         ar={p.how_to_use_ar}
         change={(how_to_use_en, how_to_use_ar) => change({ how_to_use_en, how_to_use_ar })}
       />
+      <p>
+        Give the camel a moment to tell. What inspired this scent? Describe one memory and the note
+        that brings it back, in your own words.
+      </p>
       <Bilingual
         title="Product story"
         en={p.story_en}

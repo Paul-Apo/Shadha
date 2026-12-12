@@ -1,5 +1,6 @@
 import {
   budgetRequest,
+  startTour,
   budgetReply,
   shownPicks,
   clientVoiceTools,
@@ -115,6 +116,11 @@ export async function realtime(send, visit, products = []) {
               caption = offer.reply;
               clientToolCalls.push(offer.show);
             }
+          }
+          const tour = !caption && startTour(text, visit.language, products);
+          if (tour) {
+            caption = tour.reply;
+            clientToolCalls.push(tour.show);
           }
           if (pairing) {
             paired = true;

@@ -1,4 +1,5 @@
 import {
+  startTour,
   budgetReply,
   budgetRequest,
   pairingReply,
@@ -29,8 +30,10 @@ const secretSchema = z.object({
 export function voiceRouter(db: Db, config?: VoiceConfig): Router {
   const router = Router();
 
-  async function instructions(language: "en" | "ar") {
-    const products = await listApprovedProducts(db, language);
+  async function instructions(
+    language: "en" | "ar",
+    products: Awaited<ReturnType<typeof listApprovedProducts>>,
+  ) {
     const makers = await Promise.all(
       [...new Set(products.map((p) => p.maker_id))].map((id) => getMaker(db, id, language)),
     );
@@ -72,7 +75,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
         session: {
           type: "realtime",
           model: config.realtimeModel,
-          instructions: await instructions(language),
+          instructions: await instructions(language, await listApprovedProducts(db, language)),
           tools: voiceTools,
           max_output_tokens: 600,
           audio: {
@@ -116,11 +119,12 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
     const request = textChatRequestSchema.parse(req.body);
     await touch(request.sessionId);
 
+    const products = await listApprovedProducts(db, request.language);
     if (pairingRequest(request.text)) {
       const reply = pairingReply(
         request.text,
         request.language,
-        await listApprovedProducts(db, request.language),
+        products,
         !!request.pairingDiscussed || request.history.some((t) => pairingRequest(t.heard)),
       );
       res.set("Cache-Control", "no-store").json({ reply, clientToolCalls: [] });
@@ -128,11 +132,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
     }
     const budget = budgetRequest(request.text);
     if (budget) {
-      const offer = budgetReply(
-        budget,
-        request.language,
-        await listApprovedProducts(db, request.language),
-      );
+      const offer = budgetReply(budget, request.language, products);
       if (offer) {
         res
           .set("Cache-Control", "no-store")
@@ -140,11 +140,18 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
         return;
       }
     }
+    const tour = startTour(request.text, request.language, products);
+    if (tour) {
+      res
+        .set("Cache-Control", "no-store")
+        .json({ reply: tour.reply, clientToolCalls: [tour.show] });
+      return;
+    }
     const { usage, ...reply } = await textChat(
       db,
       config,
       request,
-      await instructions(request.language),
+      await instructions(request.language, products),
     );
     req.log?.info({ sessionId: request.sessionId, channel: "text", ...usage }, "voice usage");
     res.set("Cache-Control", "no-store").json(reply);

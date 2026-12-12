@@ -2,6 +2,7 @@
 
 import {
   budgetRequest,
+  startTour,
   budgetReply,
   pairingRequest,
   pairingReply,
@@ -77,6 +78,11 @@ export function VoiceGuide({
   const [mic, setMic] = useState<MediaStream | null>(null);
   const [notice, setNotice] = useState<Guide["notice"]>(null);
   const connection = useRef<ReturnType<typeof connectRealtime> | null>(null);
+  // A visitor's choice during the greeting should be heard as soon as the camel finishes.
+  const requestedLine = useRef<{
+    text: string;
+    view: ReturnType<typeof store.getState>["view"];
+  } | null>(null);
   const work = useRef<AbortController | null>(null);
   const budgetUntil = useRef<number | null>(null);
   const budgetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -87,6 +93,7 @@ export function VoiceGuide({
   }, []);
 
   const closeConnection = useCallback(() => {
+    requestedLine.current = null;
     connection.current?.close();
     connection.current = null;
     ptt.clear();
@@ -149,6 +156,8 @@ export function VoiceGuide({
         publish([...list, { id, heard: clip(text), saying: "" }]);
         return;
       }
+      // A proactive story has its own on-screen caption. Never append it to a completed visitor exchange.
+      if (at === -1 && side === "saying" && list.at(-1)?.outputId) return;
       if (at === -1) at = list.length - 1;
       if (at < 0) return;
       publish(
@@ -165,6 +174,16 @@ export function VoiceGuide({
     },
     [publish, visit],
   );
+
+  const speakPending = useCallback(() => {
+    const request = requestedLine.current;
+    requestedLine.current = null;
+    if (request && store.getState().view === request.view && !store.getState().basketOpen) {
+      connection.current?.announce(request.text);
+      return true;
+    }
+    return false;
+  }, [store]);
 
   const start = useCallback(
     async (opening?: string) => {
@@ -197,6 +216,8 @@ export function VoiceGuide({
           ptt,
           onPhase: (next) => {
             setPhase(next);
+            if (next === "listening") requestedLine.current = null;
+            if (next === "ready") queueMicrotask(speakPending);
             if (next === "listening" || next === "speaking") {
               window.dispatchEvent(new Event(VOICE_ACTIVITY_EVENT));
             }
@@ -210,7 +231,8 @@ export function VoiceGuide({
           },
           onReady: () => {
             setStatus("connected");
-            if (opening && !store.getState().hostStopped) connection.current?.announce(opening);
+            if (!speakPending() && opening && !store.getState().hostStopped)
+              connection.current?.announce(opening);
           },
           onCaption,
           onTranscript: (text) => {
@@ -225,6 +247,11 @@ export function VoiceGuide({
                 void dispatchVoiceTool(kiosk, sessionId, offer.show, operation.signal, express);
                 return offer.reply;
               }
+            }
+            const tour = !reply && startTour(text, lang, s.catalog[lang] ?? []);
+            if (tour) {
+              void dispatchVoiceTool(kiosk, sessionId, tour.show, operation.signal, express);
+              return tour.reply;
             }
             return reply;
           },
@@ -252,7 +279,7 @@ export function VoiceGuide({
         if (work.current === operation) work.current = null;
       }
     },
-    [status, expire, store, visit, mode, ptt, onCaption, publish, kiosk, express],
+    [status, expire, store, visit, mode, ptt, onCaption, publish, kiosk, express, speakPending],
   );
 
   const press = useCallback(
@@ -402,8 +429,17 @@ export function VoiceGuide({
         release,
         selectMode,
         announce: (reply, opening) => {
-          if (connection.current) connection.current.announce(reply);
-          else if (opening) void start(reply);
+          if (opening) {
+            void start(reply);
+            return;
+          }
+          if (status === "text" || phase === "listening") return;
+          if (status === "connected" && phase === "ready") {
+            connection.current?.announce(reply);
+            return;
+          }
+          requestedLine.current = { text: reply, view: store.getState().view };
+          if (status === "off") void start();
         },
         sendText,
       }}

@@ -1,4 +1,5 @@
 import type { ProductSummary } from "./api.js";
+import { guidePick } from "./story.js";
 import type { Language } from "./session.js";
 
 type Item = Pick<
@@ -9,6 +10,7 @@ type Item = Pick<
   | "category"
   | "price_aed"
   | "featured"
+  | "story"
   | "featured_note"
   | "in_stock"
 >;
@@ -41,28 +43,40 @@ export function welcome(items: readonly Item[], lang: Language) {
   const summary = stallSummary(items);
   const ar = lang === "ar";
   const list = new Intl.ListFormat(lang);
-  const makers = list.format(summary.makers);
+  const hero = items.find((i) => i.id === summary.featured[0]?.id);
+  const makers = hero?.maker_name || list.format(summary.makers);
+  const range = hero?.maker_name ? items.filter((i) => i.maker_name === hero.maker_name) : items;
   const categories = list.format(
-    [...new Set(items.map((p) => p.category))]
+    [...new Set(range.map((p) => p.category))]
       .slice(0, 3)
       .map((c) => (ar ? arabic[c] : c.replaceAll("_", " "))),
   );
-  const reply = ar
-    ? `هلا والله، حيّاكم عند ${makers || "أهل السوق"}${categories ? " ومعنا " + categories : ""}! نبدأ بالمختارات ولا ندور على هدية؟`
-    : `Hala wallah, welcome to ${makers || "our stall"}${categories ? " — we have " + categories : ""}! Shall we explore the highlights or find a gift?`;
+
+  const reply =
+    hero && items.length > 1
+      ? ar
+        ? `هلا والله، عند ${makers || "أهل السوق"} معنا ${categories}! نبدأ بحكاية ${hero.name} ولا نختار هدية؟`
+        : `Hala wallah, welcome to ${makers || "our stall"} — we have ${categories}! Curious about the story of ${hero.name}, or shall we pick a gift?`
+      : ar
+        ? `هلا والله، حيّاكم عند ${makers || "أهل السوق"}${categories ? " ومعنا " + categories : ""}! نبدأ بالمختارات ولا ندور على هدية؟`
+        : `Hala wallah, welcome to ${makers || "our stall"}${categories ? " — we have " + categories : ""}! Shall we explore the highlights or find a gift?`;
   return { reply, ids: summary.featured.slice(0, 3).map((p) => p.id) };
 }
 export function highlight(items: readonly Item[], lang: Language, index: number) {
   if (index < 0 || index >= 2) return null;
   const p = stallSummary(items).featured[index];
   if (!p) return null;
+  const item = items.find((i) => i.id === p.id);
+  const pitch = item && guidePick({ ...item, short_description: "" }, lang);
   return {
     ids: [p.id],
-    reply: p.featured_note
-      ? `${p.name} — ${p.featured_note}`
-      : lang === "ar"
-        ? `هذا ${p.name} من مختاراتنا.`
-        : `Here's a maker pick, ${p.name}.`,
+    reply:
+      pitch ??
+      (p.featured_note
+        ? `${p.name} — ${p.featured_note}`
+        : lang === "ar"
+          ? `هذا ${p.name} من مختاراتنا.`
+          : `Here's a maker pick, ${p.name}.`),
   };
 }
 

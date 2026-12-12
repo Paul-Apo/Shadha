@@ -140,6 +140,7 @@ export const productSummarySchema = z.object({
   id,
   name: z.string(),
   short_description: z.string(),
+  story: z.string().optional(),
   category: productCategorySchema,
   strength: strengthSchema.nullable(),
   occasions: z.array(z.string()),

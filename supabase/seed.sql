@@ -110,3 +110,21 @@ from (values
  ('00000000-0000-4000-b000-000000000003'::uuid, 'SAMPLE — Strong bakhoor for the home', 'عينة — بخور قوي للبيت')
 ) as sample(id, en, ar)
 where p.id = sample.id and p.is_sample and p.featured_note_en is null and p.featured_note_ar is null;
+-- Fictional SAMPLE copy only. Keep maker edits, including notes, intact on repeat runs.
+update public.products as p
+set story_en = case when p.story_en = '' then s.en else p.story_en end,
+    story_ar = case when p.story_ar = '' then s.ar else p.story_ar end,
+    description_en = case when p.description_en like 'SAMPLE — placeholder description%' then 'SAMPLE — ' || s.description else p.description_en end,
+    description_ar = case when p.description_ar like 'عينة — وصف تجريبي%' then 'عينة — ' || s.ar_description else p.description_ar end,
+    scent_notes = case when p.scent_notes[1] like 'sample note %' then s.notes else p.scent_notes end
+from (values
+  ('1', 'The maker imagined an orange tree in a courtyard, its white blossoms lit by the last sun of the day.', 'تخيّل الصانع شجرة برتقال في حوش البيت، وآخر شعاع للشمس ينور زهرها الأبيض.', 'Orange blossom with a warm amber finish.', 'زهر البرتقال مع لمسة عنبر دافئة.', array['orange blossom','amber']),
+  ('2', 'The maker wanted to bottle that little cloud of rosewater when you open a box of Eid sweets.', 'حاول الصانع يحبس في هالزجاجة نفحة ماء الورد يوم تفتح علبة حلاوة العيد.', 'Soft rosewater with a touch of cardamom.', 'ماء ورد ناعم مع لمسة هيل.', array['rosewater','cardamom']),
+  ('3', 'The maker pictured a guest arriving at the door and catching the scent of oud before the first hello.', 'تخيّل الصانع ضيف عند الباب توصله ريحة العود قبل أول هلا.', 'Bold oud and smoky cedar.', 'عود قوي وخشب أرز مدخّن.', array['oud','cedar']),
+  ('4', 'The maker took inspiration from the last glowing embers after an evening of stories under the stars.', 'استلهم الصانع هالدخون من آخر جمرة تلمع بعد ليلة سوالف تحت النجوم.', 'A strong trail of sandalwood and spice.', 'عبير قوي من الصندل والبهارات.', array['sandalwood','spice']),
+  ('5', 'A sprig of jasmine tucked into a ribbon gave the maker the idea for this scent.', 'غصن فل صغير مربوط بشريطة ألهم الصانع بهالعطر.', 'Jasmine wrapped in gentle musk.', 'فل مع مسك هادئ.', array['jasmine','musk']),
+  ('7', 'The maker imagined a breeze carrying the scent of the garden through an open majlis window.', 'تخيّل الصانع نسمة تحمل ريحة الحديقة من دريشة المجلس المفتوحة.', 'A balance of sandalwood and rose.', 'توازن بين الصندل والورد.', array['sandalwood','rose'])
+) as s(suffix,en,ar,description,ar_description,notes)
+where p.is_sample and p.id = ('00000000-0000-4000-b000-00000000000' || s.suffix)::uuid
+  and (p.story_en = '' or p.story_ar = '' or p.description_en like 'SAMPLE — placeholder description%'
+    or p.description_ar like 'عينة — وصف تجريبي%' or p.scent_notes[1] like 'sample note %');
