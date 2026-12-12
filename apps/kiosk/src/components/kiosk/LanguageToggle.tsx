@@ -9,8 +9,6 @@ export function LanguageToggle() {
   const { visit } = useKiosk();
   const language = useKioskStore((s) => s.language);
   const t = useT();
-  const lock = useKioskStore((s) => s.languageLock);
-  if (lock) return null;
   const other = language === "en" ? "ar" : "en";
   return (
     <Chip toggle={false} onClick={() => void visit.switchLanguage(other)}>

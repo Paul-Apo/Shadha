@@ -7,6 +7,7 @@ import {
   type ProductSummary,
   type VoiceMode,
 } from "@shada/shared";
+import type { LanguageSource } from "./language-choice";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { NO_FILTERS, type CatalogFilters, type SuggestionId } from "./catalog-filters";
 import { DEFAULT_LOCALE, type Locale } from "./locale";
@@ -38,6 +39,8 @@ export interface BasketLine {
 
 export interface KioskState {
   language: Locale;
+  /** Who set the language last in this visit; a visitor's tap stops auto-switching. */
+  languageSource: LanguageSource | null;
   sessionId: string | null;
   basket: BasketLine[];
   view: View;
@@ -50,13 +53,12 @@ export interface KioskState {
   /** False after a request fails to reach the API; drives the offline banner. */
   online: boolean;
   pending: number;
-  languageLock: Locale | null;
   voiceEnabled: boolean;
   operatorMode: VoiceMode;
   /** True once the proxy says this screen isn't paired. */
   unpaired: boolean;
 
-  setLanguage(language: Locale): void;
+  setLanguage(language: Locale, source?: LanguageSource): void;
   setSessionId(sessionId: string | null): void;
   setView(view: View): void;
   setFilters(filters: CatalogFilters): void;
@@ -85,7 +87,7 @@ export type KioskStore = StoreApi<KioskState>;
  */
 export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
   const freshVisit = () => ({
-    language: DEFAULT_LOCALE,
+    languageSource: null as LanguageSource | null,
     sessionId: null,
     basket: [],
     view: { name: "attract" } as View,
@@ -100,12 +102,11 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
     catalog: {},
     online: true,
     pending: 0,
-    languageLock: null,
     voiceEnabled: true,
     operatorMode: "push_to_talk",
     unpaired: false,
 
-    setLanguage: (language) => set({ language }),
+    setLanguage: (language, source = "manual") => set({ language, languageSource: source }),
     setSessionId: (sessionId) => set({ sessionId }),
     setView: (view) => set({ view }),
     setFilters: (filters) => set({ filters }),
@@ -141,7 +142,7 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
 
     clearBasket: () => set({ basket: [] }),
 
-    resetVisit: () => set((s) => ({ ...freshVisit(), language: s.languageLock ?? DEFAULT_LOCALE })),
+    resetVisit: () => set({ ...freshVisit(), language: DEFAULT_LOCALE }),
   }));
 }
 

@@ -42,14 +42,14 @@ export function kiosk(page: Page, lang: Lang) {
     async expectAttract() {
       await expect(page.getByRole("button", { name: /Tap to talk/ })).toBeVisible();
     },
-    /** Opens a product from its clipping; the page's main heading is always the English name. */
+    /** Opens a product from its clipping; the page's main heading is the name in the visit's language. */
     async openProduct(product: { en: string; ar: string }) {
       // The clipping's button is named by its content: stamp, product name and price.
       await page
         .getByRole("button")
         .filter({ has: page.getByText(product[lang], { exact: true }) })
         .tap();
-      await expect(page.getByRole("heading", { level: 2, name: product.en })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 2, name: product[lang] })).toBeVisible();
     },
     async addToBasket() {
       await button(t("basket.add")).first().tap();

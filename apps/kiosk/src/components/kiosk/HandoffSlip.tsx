@@ -21,15 +21,16 @@ export function HandoffSlip({ checkout }: { checkout: CheckoutResponse | LocalSl
     <div className="flex size-full flex-col">
       <Masthead size="compact" />
       <div className="flex min-h-0 flex-1 gap-12 px-16 py-10">
+        {/* Read at arm's length by the maker, so Arabic can run a little smaller here. */}
         <section
           // It scrolls when several makers are on the slip, so it must take keyboard focus.
           tabIndex={0}
           aria-labelledby="handoff-title"
-          className="flex min-w-0 flex-1 animate-rise flex-col gap-8 overflow-y-auto border-4 border-double border-ink bg-aged-paper p-10"
+          className="flex min-w-0 flex-1 animate-rise flex-col gap-8 overflow-y-auto border-4 border-double border-ink bg-aged-paper p-10 rtl:gap-5 rtl:py-7 rtl:[--text-body--line-height:1.6] rtl:[--text-body:28px] rtl:[--text-h3:40px] rtl:[--text-lead--line-height:1.6] rtl:[--text-lead:32px]"
         >
           <h2
             id="handoff-title"
-            className="text-center font-headline text-h1 font-bold tracking-wide uppercase"
+            className="text-center font-headline text-h1 font-bold tracking-wide uppercase rtl:text-h3"
           >
             {t("handoff.title")}
           </h2>
@@ -38,15 +39,17 @@ export function HandoffSlip({ checkout }: { checkout: CheckoutResponse | LocalSl
             {/* Order numbers count per maker, so two makers can share one: key by maker. */}
             {checkout.orders.map((order) => (
               <article key={order.maker.id} className="flex flex-col gap-4">
-                <p className="text-h2 font-bold text-sadu-red tabular-nums">
+                <p className="text-h2 font-bold text-sadu-red tabular-nums rtl:text-h3">
                   {t("handoff.order", { orderNo: order.orderNo })}
                 </p>
-                <p className="text-h3">{t("handoff.payAt", { maker: order.maker.displayName })}</p>
+                <p className="text-h3 rtl:text-lead">
+                  {t("handoff.payAt", { maker: order.maker.displayName })}
+                </p>
                 <ul className="flex flex-col gap-2">
                   {order.items.map((item) => (
                     <li
                       key={item.productId}
-                      className="flex items-baseline justify-between gap-6 text-lead"
+                      className="flex items-baseline justify-between gap-6 text-lead rtl:text-body"
                     >
                       <span>{t("handoff.line", { qty: item.quantity, name: item.name })}</span>
                       <Price amount={item.lineTotalAed} />

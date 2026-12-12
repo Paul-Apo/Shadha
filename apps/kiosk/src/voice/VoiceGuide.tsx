@@ -1,5 +1,6 @@
 "use client";
 
+import { detectLanguage, looksLikeGlossaryEcho } from "@shada/shared";
 import type { Emotion, VoiceMode } from "@shada/shared";
 import {
   createContext,
@@ -36,6 +37,10 @@ interface Guide {
   status: GuideStatus;
   mode: VoiceMode;
   stream: MediaStream | null;
+  /** The visitor's microphone while voice is connected, for the level meter. */
+  mic: MediaStream | null;
+  /** "Not what I said": drops a turn from the screen and from the model's conversation. */
+  retract(turnId: string): void;
   notice: "unavailable" | "insecure" | "expired" | "textError" | null;
   press(source: string): void;
   release(source: string): void;
@@ -61,6 +66,7 @@ export function VoiceGuide({
   const [phase, setPhase] = useState<Phase>("ready");
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
   const [stream, setStream] = useState<MediaStream | null>(null);
+  const [mic, setMic] = useState<MediaStream | null>(null);
   const [notice, setNotice] = useState<Guide["notice"]>(null);
   const connection = useRef<ReturnType<typeof connectRealtime> | null>(null);
   const work = useRef<AbortController | null>(null);
@@ -98,7 +104,9 @@ export function VoiceGuide({
         setMode("push_to_talk");
         setNotice(null);
         publish([]);
-      } else if (current.language !== previous.language) {
+      } else if (current.language !== previous.language && current.languageSource !== "auto") {
+        // A switch we detected from speech keeps the call going: the model already answers
+        // in the language it hears, and the next session starts in the new language.
         work.current?.abort();
         closeConnection();
         setStatus("off");
@@ -114,12 +122,21 @@ export function VoiceGuide({
   }, [store, closeConnection, publish]);
 
   const onCaption = useCallback<Parameters<typeof connectRealtime>[0]["onCaption"]>(
-    (side, id, text, final) => {
+    (side, id, raw, final) => {
       const list = history.current;
+      // On noise alone the transcriber can read its glossary prompt back. Don't show that
+      // as the visitor's words, and don't let it switch the language.
+      const echo = side === "heard" && final && looksLikeGlossaryEcho(raw);
+      const text = echo ? "…" : raw;
       let at =
         side === "heard"
           ? list.findIndex((turn) => turn.id === id)
           : list.findIndex((turn) => turn.outputId === id);
+      // The screen follows the language the visitor speaks, in both directions.
+      const spoken = side === "heard" && final && !echo ? detectLanguage(text) : null;
+      if (spoken) {
+        void visit.switchLanguage(spoken, "auto");
+      }
       if (side === "heard" && at === -1) {
         publish([...list, { id, heard: clip(text), saying: "" }]);
         return;
@@ -138,7 +155,7 @@ export function VoiceGuide({
         ),
       );
     },
-    [publish],
+    [publish, visit],
   );
 
   const start = useCallback(async () => {
@@ -176,6 +193,7 @@ export function VoiceGuide({
           }
         },
         onStream: setStream,
+        onMic: setMic,
         onLimit: (seconds) => {
           if (budgetUntil.current !== null) return;
           budgetUntil.current = performance.now() + seconds * 1000;
@@ -268,6 +286,8 @@ export function VoiceGuide({
   async function sendText(raw: string) {
     const text = clip(raw.trim());
     if (!text || work.current) return false;
+    const typed = detectLanguage(text);
+    if (typed) await visit.switchLanguage(typed, "auto");
     closeConnection();
     setStatus("text");
     setPhase("thinking");
@@ -320,6 +340,14 @@ export function VoiceGuide({
     }
   }
 
+  function retract(turnId: string) {
+    const turn = history.current.find((t) => t.id === turnId);
+    if (!turn) return;
+    const ids = [turn.id, turn.outputId].filter((id): id is string => Boolean(id));
+    connection.current?.retract(ids);
+    publish(history.current.filter((t) => t.id !== turnId));
+  }
+
   return (
     <Context.Provider
       value={{
@@ -328,6 +356,8 @@ export function VoiceGuide({
         status,
         mode,
         stream,
+        mic,
+        retract,
         notice,
         press,
         release,

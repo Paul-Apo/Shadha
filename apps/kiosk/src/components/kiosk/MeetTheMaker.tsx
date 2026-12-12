@@ -1,5 +1,6 @@
 "use client";
 
+import { textDirection } from "@/lib/text-direction";
 import type { MakerProfile, PublicContact } from "@shada/shared";
 import Image from "next/image";
 import { useEffect, useId, useState } from "react";
@@ -130,7 +131,11 @@ function MakerCard({ maker, lang }: { maker: MakerProfile; lang: "en" | "ar" }) 
         {maker.contacts.length > 0 ? (
           <ul className="flex flex-col gap-1 text-body">
             {maker.contacts.map((c) => (
-              <li key={`${c.channel}-${c.value}`}>
+              <li
+                key={`${c.channel}-${c.value}`}
+                dir={textDirection(contactLabel(c, lang))}
+                className="rtl:text-right"
+              >
                 <span className="font-bold">
                   <bdi>{contactLabel(c, lang)}</bdi>:{" "}
                 </span>

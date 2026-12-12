@@ -20,6 +20,20 @@ export function useCatalog(): CatalogLoad {
   const [failure, setFailure] = useState<{ language: string; attempt: number } | null>(null);
   const [attempt, setAttempt] = useState(0);
 
+  // Load the other language once too, so cards can show product names in both scripts.
+  const otherLanguage = language === "ar" ? "en" : "ar";
+  const otherItems = useKioskStore((s) => s.catalog[otherLanguage]);
+  useEffect(() => {
+    if (otherItems) return;
+    let cancelled = false;
+    void api.searchProducts({ lang: otherLanguage }).then((r) => {
+      if (!cancelled && r.ok) store.getState().setCatalog(otherLanguage, r.data);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, store, otherLanguage, otherItems]);
+
   useEffect(() => {
     if (items) return;
     let cancelled = false;

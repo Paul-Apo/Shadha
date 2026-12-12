@@ -1,4 +1,5 @@
 import type { RecapMaker, RecapProduct, RecapResponse } from "@shada/shared";
+import { textDirection } from "@/lib/text-direction";
 import { recapT } from "@/i18n/recap";
 import type { Locale } from "@/lib/locale";
 import { RecapMasthead } from "./RecapMasthead";
@@ -75,7 +76,11 @@ function MakerCard({
             {maker.contacts.map((c) => {
               const href = contactHref(c);
               return (
-                <li key={`${c.channel}-${c.value}`}>
+                <li
+                  key={`${c.channel}-${c.value}`}
+                  dir={textDirection(c.label || recapT(lang, `channel.${c.channel}`))}
+                  className="rtl:text-right"
+                >
                   <span className="font-bold">
                     <bdi>{c.label || recapT(lang, `channel.${c.channel}`)}</bdi>:{" "}
                   </span>

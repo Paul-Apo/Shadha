@@ -155,6 +155,7 @@ cp apps/kiosk/.env.example apps/kiosk/.env.local
 | `KIOSK_ID`                     | Kiosk | Name of this screen in visit records (default `kiosk-1`)                                         |
 | `NEXT_PUBLIC_IDLE_RESET_MS`    | Kiosk | Milliseconds without a touch before the kiosk resets (default 60000)                             |
 | `NEXT_PUBLIC_DEFAULT_LANGUAGE` | Kiosk | Language a new visit starts in: `en` (default) or `ar`                                           |
+| `NEXT_PUBLIC_ARABIC_DIGITS`    | Kiosk | `true` shows Arabic-screen prices in Arabic-Indic digits (٨٥); default Western digits (85)       |
 | `NEXT_PUBLIC_CAMEL_ENGINE`     | Kiosk | Camel animation: `motion` (default) or `rive`; see [packages/camel](packages/camel/README.md)    |
 
 The API and the kiosk server check their variables when they start and exit with a list of anything missing.
@@ -188,21 +189,23 @@ google-chrome --kiosk http://localhost:3000
 
 Run these from the repository root:
 
-| Command            | What it does                                                                                  |
-| ------------------ | --------------------------------------------------------------------------------------------- |
-| `pnpm dev`         | Runs the kiosk and the API with live reload                                                   |
-| `pnpm build`       | Builds every app and package                                                                  |
-| `pnpm test`        | Runs the tests                                                                                |
-| `pnpm e2e`         | Runs the kiosk's browser tests (see [apps/kiosk](apps/kiosk/README.md))                       |
-| `pnpm lint`        | Lints the code                                                                                |
-| `pnpm typecheck`   | Type-checks the code                                                                          |
-| `pnpm format`      | Formats the code with Prettier                                                                |
-| `pnpm hygiene`     | Checks for files that must not be committed                                                   |
-| `pnpm db:test`     | Tests the database access rules                                                               |
-| `pnpm db:stop`     | Stops the local database                                                                      |
-| `pnpm eval:smoke`  | Checks the camel's answers against SAMPLE data (mocked OpenAI)                                |
-| `pnpm voice:smoke` | Live check of the OpenAI key, models and voice session settings                               |
-| `pnpm smoke:prod`  | Checks a deployment: set `SMOKE_KIOSK_URL` and `SMOKE_API_URL` (see `scripts/smoke-prod.mjs`) |
+| Command              | What it does                                                                                               |
+| -------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`           | Runs the kiosk and the API with live reload                                                                |
+| `pnpm build`         | Builds every app and package                                                                               |
+| `pnpm test`          | Runs the tests                                                                                             |
+| `pnpm e2e`           | Runs the kiosk's browser tests (see [apps/kiosk](apps/kiosk/README.md))                                    |
+| `pnpm lint`          | Lints the code                                                                                             |
+| `pnpm typecheck`     | Type-checks the code                                                                                       |
+| `pnpm format`        | Formats the code with Prettier                                                                             |
+| `pnpm hygiene`       | Checks for files that must not be committed                                                                |
+| `pnpm db:test`       | Tests the database access rules                                                                            |
+| `pnpm db:stop`       | Stops the local database                                                                                   |
+| `pnpm eval:smoke`    | Checks the camel's answers against SAMPLE data (mocked OpenAI)                                             |
+| `pnpm voice:smoke`   | Live check of the OpenAI key, models and voice session settings                                            |
+| `pnpm smoke:prod`    | Checks a deployment: set `SMOKE_KIOSK_URL` and `SMOKE_API_URL` (see `scripts/smoke-prod.mjs`)              |
+| `pnpm voice:samples` | Speaks three Arabic camel lines in every OpenAI voice, into `../voice-samples`, to pick `OPENAI_TTS_VOICE` |
+| `pnpm noise:test`    | Measures transcription accuracy in synthetic souq noise; writes `../noise-results/<date>.md`               |
 
 ## Using Shada
 

@@ -1,5 +1,6 @@
 import { queueCheckout, type LocalSlip } from "@/offline/checkout";
 import type { CheckoutResponse } from "@shada/shared";
+import type { LanguageSource } from "./language-choice";
 import type { ApiResult, KioskApi } from "./api";
 import type { Locale } from "./locale";
 import type { KioskStore } from "./store";
@@ -128,11 +129,14 @@ export function createVisitController(store: Store, api: SessionApi) {
       }
     },
 
-    async switchLanguage(language: Locale): Promise<void> {
+    /**
+     * Changes the visit's language: "manual" for the visitor's tap, "auto" when they speak
+     * or type the other language. The latest one always wins, in both directions.
+     */
+    async switchLanguage(language: Locale, source: LanguageSource = "manual"): Promise<void> {
       const state = store.getState();
-      if (state.language === language || (state.languageLock && state.languageLock !== language))
-        return;
-      state.setLanguage(language);
+      if (state.language === language) return;
+      state.setLanguage(language, source);
       if (!state.sessionId) return;
 
       const mine = generation;

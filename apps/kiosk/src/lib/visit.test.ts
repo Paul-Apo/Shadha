@@ -203,3 +203,43 @@ describe("visit controller", () => {
     expect(store.getState().view.name).toBe("conversation");
   });
 });
+
+describe("language switching", () => {
+  async function visiting() {
+    const store = createKioskStore({ language: "en" });
+    const api = fakeApi();
+    const visit = createVisitController(store, api);
+    await visit.start();
+    return { store, api, visit };
+  }
+
+  it("switches to Arabic when detected and tells the API", async () => {
+    const { store, api, visit } = await visiting();
+    await visit.switchLanguage("ar", "auto");
+    expect(store.getState()).toMatchObject({ language: "ar", languageSource: "auto" });
+    expect(api.updateSession).toHaveBeenCalledWith(S1, "ar");
+  });
+
+  it("follows the visitor's speech even after they tapped the toggle", async () => {
+    const { store, api, visit } = await visiting();
+    await visit.switchLanguage("ar", "manual");
+    await visit.switchLanguage("en", "auto");
+    expect(store.getState().language).toBe("en");
+    await visit.switchLanguage("ar", "auto");
+    expect(store.getState().language).toBe("ar");
+    expect(api.updateSession).toHaveBeenCalledTimes(3);
+  });
+
+  it("does nothing when the language is already the one detected", async () => {
+    const { api, visit } = await visiting();
+    await visit.switchLanguage("en", "auto");
+    expect(api.updateSession).not.toHaveBeenCalled();
+  });
+
+  it("starts the next visit in the default language", async () => {
+    const { store, visit } = await visiting();
+    await visit.switchLanguage("ar", "auto");
+    visit.end();
+    expect(store.getState()).toMatchObject({ language: "en", languageSource: null });
+  });
+});

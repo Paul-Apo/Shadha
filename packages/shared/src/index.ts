@@ -9,3 +9,5 @@ export * from "./voice.js";
 export * from "./offline.js";
 export * from "./admin.js";
 export * from "./operator.js";
+export * from "./glossary.js";
+export * from "./language-detect.js";

@@ -1,6 +1,7 @@
 /** Space or the KeyboardEvent.code sent by an optional USB button. */
 export const PTT_KEY = process.env.NEXT_PUBLIC_PUSH_TO_TALK_KEY || "Space";
-export const MIN_AUDIO_MS = 180;
+/** Shorter holds are accidental taps: nothing is sent. */
+export const MIN_AUDIO_MS = 400;
 
 export type Phase = "ready" | "listening" | "thinking" | "speaking";
 export type PressEnd = "commit" | "clear" | null;

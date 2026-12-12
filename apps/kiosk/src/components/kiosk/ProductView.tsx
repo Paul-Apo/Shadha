@@ -8,7 +8,7 @@ import type { ProductOrigin } from "@/lib/store";
 import { AddToBasketButton } from "./AddToBasketButton";
 import { AskTheMaker } from "./AskTheMaker";
 import { MeetTheMaker } from "./MeetTheMaker";
-import { useKiosk } from "./KioskProvider";
+import { useKiosk, useKioskStore } from "./KioskProvider";
 import { ProductImage } from "./ProductImage";
 import { useProduct } from "./use-product";
 import { VisitLayout } from "./VisitLayout";
@@ -25,6 +25,8 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** Every field shown comes straight from the approved catalog; empty fields are left out. */
 function ProductClippingDetail({ product }: { product: ProductDetail }) {
   const t = useT();
+  const language = useKioskStore((s) => s.language);
+  const other = language === "ar" ? "en" : "ar";
   return (
     <Clipping className="grid animate-rise grid-cols-[minmax(0,5fr)_minmax(0,7fr)] gap-10">
       <div className="flex flex-col gap-6">
@@ -42,11 +44,12 @@ function ProductClippingDetail({ product }: { product: ProductDetail }) {
 
       <div className="flex flex-col gap-6">
         <header className="flex flex-col gap-2">
-          <h2 lang="en" className="font-headline text-h1 font-bold">
-            {product.names.en}
+          {/* Both scripts, the visit's language first. */}
+          <h2 lang={language} className="text-h1 font-bold">
+            {product.names[language]}
           </h2>
-          <p lang="ar" className="text-h2 font-bold">
-            {product.names.ar}
+          <p lang={other} className="text-h3 text-faded-ink">
+            {product.names[other]}
           </p>
           <p className="text-lead text-faded-ink">
             {t(`category.${product.category}`)} ·{" "}

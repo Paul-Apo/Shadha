@@ -21,6 +21,7 @@ Build-time variables (inlined into the browser bundle, so changing them needs a 
 | ------------------------------ | ------- | -------------------------------------------------- |
 | `NEXT_PUBLIC_IDLE_RESET_MS`    | `60000` | Milliseconds without a touch before a visit resets |
 | `NEXT_PUBLIC_DEFAULT_LANGUAGE` | `en`    | Language of the attract screen (`en` or `ar`)      |
+| `NEXT_PUBLIC_ARABIC_DIGITS`    | `false` | `true`: Arabic prices in Arabic-Indic digits       |
 
 For local development, copy `.env.example` to `.env.local`.
 
@@ -85,6 +86,12 @@ After deploying, open `/pair` on the stall screen and enter `KIOSK_PIN`.
 ## Voice conversation
 
 In **Souq mode**, hold the Talk button or Space to speak, then release to send. Set `NEXT_PUBLIC_PUSH_TO_TALK_KEY` to the `KeyboardEvent.code` of a USB button, such as `F9`. In **Quiet mode**, tap Start once and speak naturally. The mic is muted while the camel speaks. The newspaper shows what the guide heard and said for the last three exchanges.
+
+Souq mode is built for noise. The browser's echo cancellation, noise suppression and gain control are on; a bar on the Talk button shows the mic level while it's held; holds shorter than 400 ms are treated as accidental taps and nothing is sent. If the stall stays very loud while nobody is talking, the kiosk suggests tapping a question instead. Every turn shows "I heard: …", and "Not what I said" removes that turn (from the screen and the model's conversation) so the visitor can try again.
+
+### Language
+
+A visit starts in `NEXT_PUBLIC_DEFAULT_LANGUAGE`. The screen and the voice session follow the language the visitor speaks or types, in both directions; the language toggle switches at once, and the next full sentence still decides. A word or two (such as "OK" or a brand name) never switches it. Arabic screens use a larger type scale for reading from 2–3 m, show product names in both scripts, and keep prices in Western digits unless `NEXT_PUBLIC_ARABIC_DIGITS=true`.
 
 The guide switches to text if voice is off or a voice connection fails. Type in the question field or tap a suggestion. Catalog browsing and the basket remain available when the guide cannot answer. The idle reset clears the conversation and releases the mic.
 

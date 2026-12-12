@@ -148,7 +148,10 @@
     "recap.meet.loading",
     "recap.meet.unavailable",
     "recap.meet.photo",
-    "voice.insecure"
+    "voice.insecure",
+    "voice.notWhatISaid",
+    "voice.loud",
+    "voice.unclear"
   ],
   "reviewed": []
 }
