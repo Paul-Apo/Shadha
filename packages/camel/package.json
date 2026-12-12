@@ -16,9 +16,11 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "export:svg": "tsc -p tsconfig.build.json && node scripts/export-svg.mjs"
+    "export:svg": "tsc -p tsconfig.build.json && node scripts/export-svg.mjs",
+    "sync:rive": "node scripts/sync-rive-assets.mjs"
   },
   "dependencies": {
+    "@rive-app/react-canvas": "4.41.0",
     "@shada/shared": "workspace:*",
     "motion": "^15.0.2"
   },
