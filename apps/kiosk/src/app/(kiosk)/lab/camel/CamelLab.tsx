@@ -5,6 +5,7 @@ import {
   CamelRandom,
   MotionCamel,
   RiveCamelEngine,
+  ThreeCamelEngine,
   TRIGGERS,
   createFakeSpeech,
   seededRandom,
@@ -13,6 +14,7 @@ import {
   type CamelProps,
   type RiveCamelStatus,
 } from "@shada/camel";
+import { cx } from "@shada/ui";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 type MouthSource = "slider" | "fake" | "mic";
@@ -94,11 +96,13 @@ function Stage({
   label,
   testId,
   status,
+  tall,
   children,
 }: {
   label: string;
   testId: string;
   status?: string;
+  tall?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -108,7 +112,10 @@ function Stage({
         {status ? <span className="ms-1.5 type-caption">({status})</span> : null}
       </figcaption>
       <div
-        className="relative flex h-95 items-end justify-center overflow-hidden bg-surface hairline border-line"
+        className={cx(
+          "relative flex items-end justify-center overflow-hidden bg-surface hairline border-line",
+          tall ? "h-150" : "h-95",
+        )}
         data-testid={testId}
       >
         {children}
@@ -119,6 +126,7 @@ function Stage({
 
 /** The Motion and Rive camels side by side, driven by the same controls. */
 export function CamelLab() {
+  const three = useRef<CamelHandle>(null);
   const motion = useRef<CamelHandle>(null);
   const rive = useRef<CamelHandle>(null);
   const [riveBox, riveStatus] = useRiveStatus();
@@ -164,6 +172,9 @@ export function CamelLab() {
   return (
     <CamelRandom.Provider value={random}>
       <section className="flex flex-col gap-4">
+        <Stage label="3D" testId="three-camel" tall>
+          <ThreeCamelEngine ref={three} {...camelProps} size="100%" />
+        </Stage>
         <div className="grid grid-cols-2 gap-3">
           <Stage label="Motion" testId="live-camel">
             <MotionCamel ref={motion} {...camelProps} />
@@ -192,6 +203,7 @@ export function CamelLab() {
                 key={t}
                 on={false}
                 onClick={() => {
+                  three.current?.[t]();
                   motion.current?.[t]();
                   rive.current?.[t]();
                 }}
