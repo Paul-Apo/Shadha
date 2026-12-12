@@ -155,7 +155,6 @@ cp apps/kiosk/.env.example apps/kiosk/.env.local
 | `KIOSK_ID`                     | Kiosk | Name of this screen in visit records (default `kiosk-1`)                                         |
 | `NEXT_PUBLIC_IDLE_RESET_MS`    | Kiosk | Milliseconds without a touch before the kiosk resets (default 60000)                             |
 | `NEXT_PUBLIC_DEFAULT_LANGUAGE` | Kiosk | Language a new visit starts in: `en` (default) or `ar`                                           |
-| `NEXT_PUBLIC_LANGUAGE_LOCK`    | Kiosk | `en` or `ar` keeps every visit in that language and hides the toggle (empty: no lock)            |
 | `NEXT_PUBLIC_ARABIC_DIGITS`    | Kiosk | `true` shows Arabic-screen prices in Arabic-Indic digits (٨٥); default Western digits (85)       |
 | `NEXT_PUBLIC_CAMEL_ENGINE`     | Kiosk | Camel animation: `motion` (default) or `rive`; see [packages/camel](packages/camel/README.md)    |
 

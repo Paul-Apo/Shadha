@@ -220,30 +220,26 @@ describe("language switching", () => {
     expect(api.updateSession).toHaveBeenCalledWith(S1, "ar");
   });
 
-  it("keeps the visitor's own choice over detection", async () => {
+  it("follows the visitor's speech even after they tapped the toggle", async () => {
     const { store, api, visit } = await visiting();
-    await visit.switchLanguage("en", "manual");
-    await visit.switchLanguage("ar", "auto");
+    await visit.switchLanguage("ar", "manual");
+    await visit.switchLanguage("en", "auto");
     expect(store.getState().language).toBe("en");
+    await visit.switchLanguage("ar", "auto");
+    expect(store.getState().language).toBe("ar");
+    expect(api.updateSession).toHaveBeenCalledTimes(3);
+  });
+
+  it("does nothing when the language is already the one detected", async () => {
+    const { api, visit } = await visiting();
+    await visit.switchLanguage("en", "auto");
     expect(api.updateSession).not.toHaveBeenCalled();
   });
 
-  it("forgets the visitor's choice when the visit ends", async () => {
+  it("starts the next visit in the default language", async () => {
     const { store, visit } = await visiting();
-    await visit.switchLanguage("ar", "manual");
+    await visit.switchLanguage("ar", "auto");
     visit.end();
-    expect(store.getState().languageSource).toBeNull();
-  });
-
-  it("obeys an operator lock over both the visitor and detection, across visits", async () => {
-    const { store, api, visit } = await visiting();
-    store.setState({ languageLock: "ar" });
-    await visit.switchLanguage("ar", "manual");
-    await visit.switchLanguage("en", "manual");
-    await visit.switchLanguage("en", "auto");
-    expect(store.getState().language).toBe("ar");
-    expect(api.updateSession).toHaveBeenCalledTimes(1);
-    visit.end();
-    expect(store.getState().language).toBe("ar");
+    expect(store.getState()).toMatchObject({ language: "en", languageSource: null });
   });
 });

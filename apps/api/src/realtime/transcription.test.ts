@@ -1,20 +1,16 @@
-import { describe, expect, it } from "vitest";
 import { SOUQ_GLOSSARY } from "@shada/shared";
+import { describe, expect, it } from "vitest";
 import { transcriptionSettings } from "./transcription.js";
 
 describe("transcriptionSettings", () => {
-  it("pins Arabic for Arabic visits and passes the Arabic glossary", () => {
-    expect(transcriptionSettings("ar", "m")).toEqual({
-      model: "m",
-      language: "ar",
-      prompt: SOUQ_GLOSSARY.ar,
-    });
+  it("leaves the language open in both visits, so either language is heard", () => {
+    expect(transcriptionSettings("ar", "m")).not.toHaveProperty("language");
+    expect(transcriptionSettings("en", "m")).not.toHaveProperty("language");
   });
 
-  it("leaves the language open for English visits, so Arabic speech is still detected", () => {
-    const settings = transcriptionSettings("en", "m");
-    expect(settings).not.toHaveProperty("language");
-    expect(settings.prompt).toBe(SOUQ_GLOSSARY.en);
+  it("sends the souq glossary of the visit's language", () => {
+    expect(transcriptionSettings("ar", "m")).toEqual({ model: "m", prompt: SOUQ_GLOSSARY.ar });
+    expect(transcriptionSettings("en", "m")).toEqual({ model: "m", prompt: SOUQ_GLOSSARY.en });
   });
 
   it("includes the souq and greeting words in the Arabic glossary", () => {

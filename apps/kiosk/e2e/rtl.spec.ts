@@ -75,7 +75,9 @@ test("every main screen lays out right-to-left in Arabic", async ({ page }) => {
   });
 });
 
-test("typing Arabic switches the screen to Arabic, and a manual choice wins", async ({ page }) => {
+test("the screen follows the language the visitor types, both ways, even after a tap", async ({
+  page,
+}) => {
   const en = kiosk(page, "en");
   await mockGuideOffline(page);
   await page.goto("/");
@@ -83,19 +85,29 @@ test("typing Arabic switches the screen to Arabic, and a manual choice wins", as
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   const question = page.locator("#guide-question");
-  await question.fill("شو هو البخور؟");
-  await question.press("Enter");
+  const ask = async (text: string) => {
+    await question.fill(text);
+    // Wait for the guide's answer, so the next question isn't dropped as "still thinking".
+    await Promise.all([page.waitForResponse("**/api/k/chat/text"), question.press("Enter")]);
+  };
+  await ask("شو هو البخور؟");
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
-  // The visitor taps English: from now on Arabic input doesn't switch it back.
+  await ask("Where do I pay?");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+
+  // A tap changes it at once; the next thing the visitor says still decides.
   await page
-    .getByRole("button", { name: /Switch to English|English/ })
+    .getByRole("button", { name: /العربية/ })
     .first()
     .tap();
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await ask("How much is the perfume?");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await question.fill("كم سعر العطر؟");
-  await question.press("Enter");
+
+  // A word or two isn't enough to switch.
+  await ask("OK");
   await page.waitForTimeout(500);
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });

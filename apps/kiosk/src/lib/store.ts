@@ -7,7 +7,7 @@ import {
   type ProductSummary,
   type VoiceMode,
 } from "@shada/shared";
-import { LANGUAGE_LOCK, type LanguageSource } from "./language-choice";
+import type { LanguageSource } from "./language-choice";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { NO_FILTERS, type CatalogFilters, type SuggestionId } from "./catalog-filters";
 import { DEFAULT_LOCALE, type Locale } from "./locale";
@@ -41,8 +41,6 @@ export interface KioskState {
   language: Locale;
   /** Who set the language last in this visit; a visitor's tap stops auto-switching. */
   languageSource: LanguageSource | null;
-  /** Operator language lock; every visit stays in this language. Starts from NEXT_PUBLIC_LANGUAGE_LOCK. */
-  languageLock: Locale | null;
   sessionId: string | null;
   basket: BasketLine[];
   view: View;
@@ -100,8 +98,7 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
 
   return createStore<KioskState>()((set) => ({
     ...freshVisit(),
-    language: LANGUAGE_LOCK ?? init.language ?? DEFAULT_LOCALE,
-    languageLock: LANGUAGE_LOCK,
+    language: init.language ?? DEFAULT_LOCALE,
     catalog: {},
     online: true,
     pending: 0,
@@ -145,7 +142,7 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
 
     clearBasket: () => set({ basket: [] }),
 
-    resetVisit: () => set((s) => ({ ...freshVisit(), language: s.languageLock ?? DEFAULT_LOCALE })),
+    resetVisit: () => set({ ...freshVisit(), language: DEFAULT_LOCALE }),
   }));
 }
 

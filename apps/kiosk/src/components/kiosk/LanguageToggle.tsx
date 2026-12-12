@@ -10,9 +10,6 @@ export function LanguageToggle() {
   const language = useKioskStore((s) => s.language);
   const t = useT();
   const other = language === "en" ? "ar" : "en";
-  // The operator has locked the language: nothing to switch.
-  const lock = useKioskStore((s) => s.languageLock);
-  if (lock) return null;
   return (
     <Chip toggle={false} onClick={() => void visit.switchLanguage(other)}>
       <span lang={other}>{t("language.toggle")}</span>

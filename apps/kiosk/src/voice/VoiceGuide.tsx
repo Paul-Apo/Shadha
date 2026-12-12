@@ -1,7 +1,6 @@
 "use client";
 
-import { looksLikeGlossaryEcho } from "@shada/shared";
-import { detectArabic } from "@/lib/language-choice";
+import { detectLanguage, looksLikeGlossaryEcho } from "@shada/shared";
 import type { Emotion, VoiceMode } from "@shada/shared";
 import {
   createContext,
@@ -133,8 +132,10 @@ export function VoiceGuide({
         side === "heard"
           ? list.findIndex((turn) => turn.id === id)
           : list.findIndex((turn) => turn.outputId === id);
-      if (side === "heard" && final && !echo && detectArabic(text)) {
-        void visit.switchLanguage("ar", "auto");
+      // The screen follows the language the visitor speaks, in both directions.
+      const spoken = side === "heard" && final && !echo ? detectLanguage(text) : null;
+      if (spoken) {
+        void visit.switchLanguage(spoken, "auto");
       }
       if (side === "heard" && at === -1) {
         publish([...list, { id, heard: clip(text), saying: "" }]);
@@ -285,7 +286,8 @@ export function VoiceGuide({
   async function sendText(raw: string) {
     const text = clip(raw.trim());
     if (!text || work.current) return false;
-    if (detectArabic(text)) await visit.switchLanguage("ar", "auto");
+    const typed = detectLanguage(text);
+    if (typed) await visit.switchLanguage(typed, "auto");
     closeConnection();
     setStatus("text");
     setPhase("thinking");

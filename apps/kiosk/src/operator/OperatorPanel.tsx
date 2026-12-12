@@ -9,7 +9,6 @@ import {
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { z } from "zod";
 import { useKiosk, useKioskStore } from "@/components/kiosk/KioskProvider";
-import { isLocale } from "@/lib/locale";
 import { snapshot } from "@/offline/storage";
 import { useVoiceGuide } from "@/voice/VoiceGuide";
 import styles from "./operator.module.css";
@@ -156,7 +155,7 @@ function Light({ name, ok }: { name: string; ok: boolean | null }) {
 
 function Dashboard({ token }: { token: string }) {
   const { store, visit } = useKiosk();
-  const { pending, voiceEnabled, operatorMode, languageLock } = useKioskStore((s) => s);
+  const { pending, voiceEnabled, operatorMode } = useKioskStore((s) => s);
   const [orders, setOrders] = useState<OperatorOrder[]>([]);
   const [message, setMessage] = useState("");
   const [api, setApi] = useState<boolean | null>(null);
@@ -211,22 +210,6 @@ function Dashboard({ token }: { token: string }) {
         >
           Reset session
         </button>
-        <label>
-          Language lock
-          <select
-            value={languageLock ?? "auto"}
-            onChange={(e) => {
-              const value = e.target.value;
-              const lock = isLocale(value) ? value : null;
-              store.setState({ languageLock: lock });
-              if (lock) void visit.switchLanguage(lock);
-            }}
-          >
-            <option value="auto">Auto</option>
-            <option value="en">EN</option>
-            <option value="ar">AR</option>
-          </select>
-        </label>
         <label>
           <input
             type="checkbox"

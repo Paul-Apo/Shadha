@@ -34,11 +34,10 @@ test("only a paired screen can unlock the operator panel, and idle locks it", as
   await pin.fill(E2E_PIN);
   await panel.getByRole("button", { name: "Unlock" }).click();
   await expect(panel.getByText("API · Ready", { exact: false })).toBeVisible();
-  await panel.getByLabel("Language lock").selectOption("ar");
   await panel.getByLabel("Voice enabled").uncheck();
   await panel.getByLabel("Sound mode").selectOption("quiet");
   await panel.getByRole("button", { name: "Reset session" }).click();
-  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await panel.screenshot({ path: "test-results/operator.jpg", quality: 85 });
   await panel.getByRole("button", { name: "Close" }).click();
   await expect(panel).not.toBeVisible();
