@@ -9,9 +9,9 @@ export function normalise(text) {
     .replace(/[أإآٱ]/g, "ا")
     .replace(/ة/g, "ه")
     .replace(/ى/g, "ي")
-    .replace(/ء(?=\s|$)/g, "") // شيء and شي are the same word
     .replace(/[\p{P}\p{S}]+/gu, " ")
     .split(/\s+/)
+    .map((word) => word.replace(/ء$/, "")) // شيء and شي are the same word
     .filter(Boolean);
 }
 
