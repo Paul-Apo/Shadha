@@ -14,6 +14,13 @@ describe("matchProxyRoute", () => {
     ["POST", `sessions/${ID}/end`],
     ["POST", `sessions/${ID}/checkout`],
     ["POST", `events`],
+    ["GET", `realtime/health`],
+    ["POST", `realtime/session`],
+    ["POST", `realtime/usage`],
+    ["POST", `chat/text`],
+    ["POST", `tools/search_products`],
+    ["POST", `tools/get_product`],
+    ["POST", `tools/get_maker`],
   ])("allows %s %s", (method, path) => {
     expect(matchProxyRoute(method, path.split("/"))).not.toBeNull();
   });

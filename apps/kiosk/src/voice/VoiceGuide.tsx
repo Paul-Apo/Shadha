@@ -17,6 +17,10 @@ import { dispatchVoiceTool } from "./dispatcher";
 import { createPushToTalk, PTT_KEY, type Phase } from "./push-to-talk";
 import { connectRealtime } from "./realtime";
 
+export function microphoneAllowed(): boolean {
+  return window.isSecureContext && typeof navigator.mediaDevices?.getUserMedia === "function";
+}
+
 export interface Exchange {
   id: string;
   heard: string;
@@ -32,7 +36,7 @@ interface Guide {
   status: GuideStatus;
   mode: VoiceMode;
   stream: MediaStream | null;
-  notice: "unavailable" | "expired" | "textError" | null;
+  notice: "unavailable" | "insecure" | "expired" | "textError" | null;
   press(source: string): void;
   release(source: string): void;
   selectMode(mode: VoiceMode): void;
@@ -141,6 +145,12 @@ export function VoiceGuide({
     if (work.current || connection.current || status === "text") return;
     if (budgetUntil.current !== null && performance.now() >= budgetUntil.current) {
       expire();
+      return;
+    }
+    // Browsers only give the microphone to https pages and localhost.
+    if (!microphoneAllowed()) {
+      setStatus("text");
+      setNotice("insecure");
       return;
     }
     const operation = new AbortController();
