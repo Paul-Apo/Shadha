@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * Still-life drawings standing in for product photos on the review page (SAMPLE only).
- * Drawn in colour roles so they follow the palette switch.
+ * Drawn in colour roles, like everything else on the page.
  */
 export type ArtKind = "perfume" | "bakhoor" | "dates" | "pouch";
 

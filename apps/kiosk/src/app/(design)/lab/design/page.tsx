@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 
 /**
  * The design system review page: tokens, type, components and five SAMPLE mock screens.
- * `?screen=attract&lang=ar&pairing=b&palette=dune` shows one screen alone at full size.
+ * `?screen=attract&lang=ar` shows one screen alone at full size.
  */
 export default async function DesignLabPage({
   searchParams,
@@ -24,14 +24,10 @@ export default async function DesignLabPage({
   const settings = readSettings(await searchParams);
   if (settings.screen) {
     return (
-      <main
-        data-palette={settings.palette}
-        data-pairing={settings.pairing}
-        data-testid="design-screen"
-      >
+      <main data-testid="design-screen">
         <Screen id={settings.screen} lang={settings.lang} />
       </main>
     );
   }
-  return <DesignLab initial={settings} />;
+  return <DesignLab initialLang={settings.lang} />;
 }

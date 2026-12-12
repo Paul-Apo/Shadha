@@ -1,22 +1,13 @@
 "use client";
 
-import {
-  Button,
-  Chip,
-  Eyebrow,
-  PAIRINGS,
-  PALETTE_NAMES,
-  type Lang,
-  type PairingId,
-  type PaletteId,
-} from "@shada/ui";
+import { Button, Chip, Eyebrow, TYPEFACES, type Lang } from "@shada/ui";
 import { useEffect, useState } from "react";
 import { SCREEN_NAMES, SCREENS, Screen, isPhone } from "./screens";
 import { Gallery } from "./sections/Gallery";
 import { Section } from "./sections/Section";
 import { Tokens } from "./sections/Tokens";
 import { TypeSpecimens } from "./sections/TypeSpecimens";
-import { settingsQuery, type LabSettings } from "./settings";
+import { settingsQuery } from "./settings";
 
 function Switch<T extends string>({
   label,
@@ -46,7 +37,7 @@ function Switch<T extends string>({
   );
 }
 
-function ScreenPreview({ id, settings }: { id: (typeof SCREENS)[number]; settings: LabSettings }) {
+function ScreenPreview({ id, lang }: { id: (typeof SCREENS)[number]; lang: Lang }) {
   const phone = isPhone(id);
   return (
     <figure className="flex flex-col gap-2">
@@ -54,7 +45,7 @@ function ScreenPreview({ id, settings }: { id: (typeof SCREENS)[number]; setting
         <span className="type-body-strong text-ink">{SCREEN_NAMES[id]}</span>
         <a
           className="type-label text-bronze-ink underline decoration-gold underline-offset-4"
-          href={settingsQuery(settings, id)}
+          href={settingsQuery(lang, id)}
           target="_blank"
           rel="noreferrer"
         >
@@ -69,32 +60,24 @@ function ScreenPreview({ id, settings }: { id: (typeof SCREENS)[number]; setting
         }
       >
         <div style={phone ? undefined : { zoom: 0.36 }}>
-          <Screen id={id} lang={settings.lang} />
+          <Screen id={id} lang={lang} />
         </div>
       </div>
     </figure>
   );
 }
 
-/** The review page for the design system, with switches for the type pairing, palette and language. */
-export function DesignLab({ initial }: { initial: LabSettings }) {
-  const [settings, setSettings] = useState(initial);
+/** The review page for the design system, with a language switch. */
+export function DesignLab({ initialLang }: { initialLang: Lang }) {
+  const [lang, setLang] = useState(initialLang);
   const [replay, setReplay] = useState(0);
-  const update = (change: Partial<LabSettings>) =>
-    setSettings((current) => ({ ...current, ...change }));
 
   useEffect(() => {
-    window.history.replaceState(null, "", settingsQuery(settings));
-  }, [settings]);
+    window.history.replaceState(null, "", settingsQuery(lang));
+  }, [lang]);
 
   return (
-    <div
-      data-palette={settings.palette}
-      data-pairing={settings.pairing}
-      data-preset="desktop"
-      data-testid="design-lab"
-      className="min-h-screen bg-canvas text-ink"
-    >
+    <div data-preset="desktop" data-testid="design-lab" className="min-h-screen bg-canvas text-ink">
       <header className="layer-sticky sticky top-0 flex flex-wrap items-center justify-between gap-4 bg-canvas/95 px-8 py-3 hairline-b border-line">
         <div className="flex flex-col">
           <Eyebrow>Shada · design system v2</Eyebrow>
@@ -102,31 +85,13 @@ export function DesignLab({ initial }: { initial: LabSettings }) {
         </div>
         <div className="flex flex-wrap items-center gap-6">
           <Switch
-            label="Type"
-            value={settings.pairing}
-            options={(Object.keys(PAIRINGS) as PairingId[]).map((id) => ({
-              id,
-              name: PAIRINGS[id].name,
-            }))}
-            onChange={(pairing) => update({ pairing })}
-          />
-          <Switch
-            label="Palette"
-            value={settings.palette}
-            options={(Object.keys(PALETTE_NAMES) as PaletteId[]).map((id) => ({
-              id,
-              name: PALETTE_NAMES[id],
-            }))}
-            onChange={(palette) => update({ palette })}
-          />
-          <Switch
             label="Language"
-            value={settings.lang}
+            value={lang}
             options={[
               { id: "en" as Lang, name: "English" },
               { id: "ar" as Lang, name: "العربية" },
             ]}
-            onChange={(lang) => update({ lang })}
+            onChange={setLang}
           />
           <Button size="compact" variant="ghost" onClick={() => setReplay((count) => count + 1)}>
             Replay motion
@@ -142,17 +107,17 @@ export function DesignLab({ initial }: { initial: LabSettings }) {
         >
           <div className="flex flex-wrap items-start gap-8">
             {SCREENS.map((id) => (
-              <ScreenPreview key={id} id={id} settings={settings} />
+              <ScreenPreview key={id} id={id} lang={lang} />
             ))}
           </div>
         </Section>
         <Section
           id="type"
           eyebrow="2 · Type"
-          title={PAIRINGS[settings.pairing].name}
+          title={TYPEFACES.name}
           note="Every text style is a named token. Specimens are at their real size in each preset."
         >
-          <TypeSpecimens pairing={settings.pairing} />
+          <TypeSpecimens />
         </Section>
         <Section
           id="components"
@@ -160,7 +125,7 @@ export function DesignLab({ initial }: { initial: LabSettings }) {
           title="The pieces"
           note="Right-to-left aware throughout: switch the language to see every component mirror."
         >
-          <Gallery lang={settings.lang} />
+          <Gallery lang={lang} />
         </Section>
         <Section
           id="tokens"
