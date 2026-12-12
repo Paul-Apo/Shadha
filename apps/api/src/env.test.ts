@@ -4,6 +4,7 @@ import { parseEnv } from "./env.js";
 const valid = {
   CORS_ORIGINS: "http://localhost:3000, https://kiosk.example",
   SUPABASE_URL: "http://127.0.0.1:54321",
+  SUPABASE_ANON_KEY: "test-anon-key",
   SUPABASE_SERVICE_ROLE_KEY: "test-service-role-key",
   OPENAI_API_KEY: "test-openai-key",
   OPENAI_REALTIME_MODEL: "test-realtime-model",

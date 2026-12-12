@@ -1,0 +1,274 @@
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { adminCatalogSchema, operatorOrders, uploadResponse } from "@shada/shared";
+import { beforeAll, afterAll, expect, it } from "vitest";
+import request from "supertest";
+import sharp from "sharp";
+import { z } from "zod";
+import { createApp } from "../app.js";
+import { createDb } from "../db/client.js";
+
+const env = z
+  .object({
+    SUPABASE_URL: z.url(),
+    SUPABASE_SERVICE_ROLE_KEY: z.string(),
+    SUPABASE_ANON_KEY: z.string(),
+  })
+  .parse(process.env);
+const url = env.SUPABASE_URL,
+  anonKey = env.SUPABASE_ANON_KEY;
+if (!["127.0.0.1", "localhost"].includes(new URL(url).hostname))
+  throw new Error("Local tests only");
+const db = createDb(env);
+const client = createClient(url, anonKey, {
+  auth: { persistSession: false, autoRefreshToken: false },
+});
+const kioskToken = randomUUID();
+const app = createApp({
+  db,
+  kioskToken,
+  corsOrigins: [],
+  recapBaseUrl: "https://example.test/r",
+  admin: { url, anonKey, origins: [] },
+});
+const a = randomUUID(),
+  b = randomUUID(),
+  pa = randomUUID(),
+  pb = randomUUID(),
+  channel = randomUUID(),
+  session = randomUUID(),
+  order = randomUUID(),
+  kioskId = randomUUID();
+const otherChannel = randomUUID(),
+  question = randomUUID();
+let user = "",
+  jwt = "",
+  recap = "";
+const auth = () => ({ authorization: "Bearer " + jwt });
+const kiosk = { "x-kiosk-token": kioskToken };
+const edit = (path: string, body: object) =>
+  request(app)
+    .patch("/admin/" + path)
+    .set(auth())
+    .send(body);
+const phone = "+971500000000";
+beforeAll(async () => {
+  const email = "admin-" + randomUUID() + "@example.test",
+    password = randomUUID();
+  const created = await db.auth.admin.createUser({ email, password, email_confirm: true });
+  if (created.error) throw created.error;
+  user = created.data.user.id;
+  await db
+    .from("makers")
+    .insert(
+      [a, b].map((id) => ({
+        id,
+        slug: "test-" + id,
+        display_name_en: "Sample",
+        display_name_ar: "عينة",
+        is_sample: true,
+      })),
+    )
+    .throwOnError();
+  await db.from("maker_users").insert({ maker_id: a, user_id: user }).throwOnError();
+  await db
+    .from("products")
+    .insert(
+      [
+        { id: pa, maker_id: a },
+        { id: pb, maker_id: b },
+      ].map((p) => ({
+        ...p,
+        name_en: "Sample",
+        name_ar: "عينة",
+        price_aed: 35,
+        category: "craft",
+        approved_at: new Date().toISOString(),
+        is_sample: true,
+      })),
+    )
+    .throwOnError();
+  await db
+    .from("maker_contacts")
+    .insert(
+      [
+        { id: channel, maker_id: a },
+        { id: otherChannel, maker_id: b },
+      ].map((c) => ({
+        ...c,
+        value: phone,
+        channel: "whatsapp",
+        consent_at: new Date().toISOString(),
+        show_on_screen: true,
+        show_on_recap: true,
+      })),
+    )
+    .throwOnError();
+  await db
+    .from("product_faq")
+    .insert({
+      id: question,
+      product_id: pb,
+      question_en: "Q",
+      answer_en: "A",
+      question_ar: "س",
+      answer_ar: "ج",
+    })
+    .throwOnError();
+  const visit = await db
+    .from("sessions")
+    .insert({ id: session, kiosk_id: kioskId })
+    .select("recap_token")
+    .single()
+    .throwOnError();
+  recap = z.object({ recap_token: z.string() }).parse(visit.data).recap_token;
+  await db
+    .from("orders")
+    .insert({
+      id: order,
+      maker_id: a,
+      session_id: session,
+      order_no: "T-" + order,
+      total_aed: 35,
+      items: [{ product_id: pa, quantity: 1, price_aed: 35 }],
+    })
+    .throwOnError();
+  const login = await client.auth.signInWithPassword({ email, password });
+  if (login.error) throw login.error;
+  jwt = login.data.session.access_token;
+});
+afterAll(async () => {
+  await db.from("orders").delete().eq("id", order);
+  await db.from("sessions").delete().eq("id", session);
+  await db.from("makers").delete().in("id", [a, b]);
+  if (user) await db.auth.admin.deleteUser(user);
+});
+
+it("rejects anonymous requests and isolates all four editable resources", async () => {
+  await request(app).get("/admin/catalog").set(kiosk).expect(401);
+  await request(app).get("/admin/catalog").set("authorization", "Bearer invalid").expect(401);
+  const read = await request(app).get("/admin/catalog").set(auth()).expect(200);
+  const data = adminCatalogSchema.parse(read.body);
+  expect(data.makers.map((m) => m.id)).toEqual([a]);
+  expect(data.products.map((p) => p.id)).toEqual([pa]);
+  expect(data.faq).toEqual([]);
+  expect(data.contacts.map((c) => c.id)).toEqual([channel]);
+  await edit("makers/" + b, { bio_en: "test" }).expect(404);
+  await edit("products/" + pb, { price_aed: 1 }).expect(404);
+  await edit("products/" + pb + "/approval", { approved: false }).expect(404);
+  await edit("contacts/" + otherChannel, {
+    value: phone,
+    label: "",
+    consented: false,
+    show_on_screen: false,
+    show_on_recap: false,
+  }).expect(404);
+  await edit("faq/" + question, {
+    question_en: "Q",
+    answer_en: "A",
+    question_ar: "س",
+    answer_ar: "ج",
+  }).expect(404);
+  await request(app)
+    .post("/admin/faq")
+    .set(auth())
+    .send({ product_id: pb, question_en: "Q", answer_en: "A", question_ar: "س", answer_ar: "ج" })
+    .expect(400);
+  await edit("products/" + pa, { maker_id: b }).expect(400);
+  await edit("products/" + pa, { size_label: "Small" }).expect(200);
+  await edit("products/" + pa + "/approval", { approved: false }).expect(200);
+  await request(app)
+    .get("/products/" + pa)
+    .set(kiosk)
+    .expect(404);
+  await edit("products/" + pa + "/approval", { approved: true }).expect(200);
+  await request(app)
+    .get("/products/" + pa)
+    .set(kiosk)
+    .expect(200);
+});
+
+it("revokes consent on the screen, existing recap and redirect and audits fields only", async () => {
+  const screen = () =>
+    request(app)
+      .get("/makers/" + a)
+      .set(kiosk);
+  const page = () => request(app).get("/recap/" + recap);
+  const redirect = () => request(app).get("/r/" + recap + "/reorder/" + a);
+  expect((await screen().expect(200)).text).toContain(phone);
+  expect((await page().expect(200)).text).toContain(phone);
+  await redirect().expect(302);
+  await edit("contacts/" + channel, {
+    label: "Sample label",
+    value: phone,
+    show_on_screen: true,
+    show_on_recap: true,
+    consented: false,
+  }).expect(200);
+  expect((await screen().expect(200)).body.contacts).toEqual([]);
+  expect((await page().expect(200)).body.makers[0]).toMatchObject({
+    contacts: [],
+    reorderLinks: [],
+  });
+  await redirect().expect(404);
+  const audit = await db
+    .from("audit_log")
+    .select("*")
+    .eq("actor_id", user)
+    .eq("record_id", channel)
+    .throwOnError();
+  expect(audit.data).toContainEqual(
+    expect.objectContaining({ maker_id: a, field: "consent_at", channel: "whatsapp" }),
+  );
+  expect(JSON.stringify(audit.data)).not.toContain(phone);
+  expect(JSON.stringify(audit.data)).not.toContain("Sample label");
+  expect((await client.from("audit_log").select("*")).error).toBeTruthy();
+});
+
+it("checks actual bytes and size, resizes photos, and enforces the folder policy", async () => {
+  const png = await sharp({
+    create: { width: 1500, height: 600, channels: 3, background: "white" },
+  })
+    .png()
+    .toBuffer();
+  const upload = (id: string, bytes: Buffer, mime = "image/png") =>
+    request(app)
+      .post("/admin/makers/" + id + "/image")
+      .set(auth())
+      .set("Content-Type", mime)
+      .send(bytes);
+  await upload(b, png).expect(404);
+  await upload(a, png, "image/jpeg").expect(400);
+  await upload(a, Buffer.from("not an image")).expect(400);
+  await upload(a, Buffer.alloc(2097153)).expect(413);
+  const foreign = await client.storage
+    .from("product-images")
+    .upload(b + "/" + randomUUID() + ".png", png, { contentType: "image/png" });
+  expect(foreign.error).toBeTruthy();
+  const result = await upload(a, png).expect(201);
+  const link = uploadResponse.parse(result.body).url;
+  try {
+    const image = await fetch(link);
+    expect(image.ok).toBe(true);
+    expect(await sharp(Buffer.from(await image.arrayBuffer())).metadata()).toMatchObject({
+      width: 1280,
+      format: "webp",
+    });
+    await edit("makers/" + a, { photo_url: link }).expect(200);
+  } finally {
+    await db.storage.from("product-images").remove([a + "/" + link.split("/").at(-1)]);
+  }
+});
+
+it("restricts the order list and pending transitions to the selected kiosk", async () => {
+  const decide = (id: string, status: "fulfilled" | "cancelled") =>
+    request(app)
+      .post("/operator/orders")
+      .set(kiosk)
+      .send({ kioskId: id, decision: { id: order, status } });
+  await request(app).post("/operator/orders").send({ kioskId }).expect(401);
+  await decide(randomUUID(), "cancelled").expect(404);
+  const response = await decide(kioskId, "fulfilled").expect(200);
+  expect(operatorOrders.parse(response.body)).toMatchObject([{ id: order, status: "fulfilled" }]);
+  await decide(kioskId, "cancelled").expect(409);
+});

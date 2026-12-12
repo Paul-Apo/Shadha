@@ -1,13 +1,21 @@
 # Shada API
 
-Express 5 + TypeScript API for the Shada kiosk. It serves the approved catalog, runs kiosk visits and checkout, and serves the visitor's recap page data and WhatsApp reorder links. It talks to Supabase (Postgres) with the service role; the kiosk and visitors' phones never reach the database directly.
+Express 5 + TypeScript API for the Shada kiosk. It serves the approved catalog, runs kiosk visits and checkout, and serves the visitor's recap page data and WhatsApp reorder links. The kiosk API talks to Supabase (Postgres) with the service role; the kiosk and visitors' phones never reach the database directly.
 
-The full, machine-readable description is at `GET /openapi.json` (OpenAPI 3.1, generated from the shared zod schemas in `packages/shared`).
+The kiosk API description is at `GET /openapi.json` (OpenAPI 3.1, generated from the shared zod schemas in `packages/shared`).
 
 ## Authentication
 
 - **Kiosk endpoints** need the shared kiosk token in the `x-kiosk-token` header. A missing or wrong token gets `401`, including on unknown paths.
 - **Public endpoints** (`/health`, `/openapi.json`, recap links) need no token. Recap links are protected by their unguessable 128-bit token and expire after `RECAP_TTL_DAYS`.
+
+## Maker and operator access
+
+Add the kiosk origin to `CORS_ORIGINS` and its exact `/admin` URL to the Supabase Auth redirect allowlist. Set `SUPABASE_ANON_KEY` on the API using the project's anon or publishable key. The browser uses this key for Auth only.
+
+From the repository root run `pnpm admin:invite <email> <makerId>` locally with the API environment configured. This creates a new account linked to an existing maker. Open `/admin` on an unpaired browser and request a sign-in link. The API verifies the Supabase access token and uses the maker's database permissions for all catalog and storage requests. Only `GET /admin/auth` and `POST /admin/login` allow anonymous access under this prefix.
+
+On a paired kiosk hold the upper-left corner for three seconds and enter `KIOSK_PIN`. The panel locks after 30 seconds of inactivity. The server uses the kiosk token for `POST /operator/orders`. Settings survive a visitor reset and clear on reload.
 
 ## Endpoints
 
@@ -52,6 +60,7 @@ Copy `.env.example` to `.env`. The API checks every variable at startup and exit
 | `PORT`                      | no       | Port to listen on (default 4000; hosts usually set it)               |
 | `CORS_ORIGINS`              | yes      | Comma-separated browser origins allowed to call the API              |
 | `SUPABASE_URL`              | yes      | Supabase project URL                                                 |
+| `SUPABASE_ANON_KEY`         | yes      | Anon or publishable key for maker authentication                     |
 | `SUPABASE_SERVICE_ROLE_KEY` | yes      | Service role (secret) key. Server only                               |
 | `OPENAI_API_KEY`            | yes      | OpenAI key for the voice and text guide                              |
 | `OPENAI_REALTIME_MODEL`     | yes      | Realtime model name                                                  |

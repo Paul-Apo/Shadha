@@ -130,7 +130,8 @@ export function createVisitController(store: Store, api: SessionApi) {
 
     async switchLanguage(language: Locale): Promise<void> {
       const state = store.getState();
-      if (state.language === language) return;
+      if (state.language === language || (state.languageLock && state.languageLock !== language))
+        return;
       state.setLanguage(language);
       if (!state.sessionId) return;
 

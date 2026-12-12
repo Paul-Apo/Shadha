@@ -5,6 +5,7 @@ import {
   type CheckoutResponse,
   type MakerProfile,
   type ProductSummary,
+  type VoiceMode,
 } from "@shada/shared";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { NO_FILTERS, type CatalogFilters, type SuggestionId } from "./catalog-filters";
@@ -49,6 +50,9 @@ export interface KioskState {
   /** False after a request fails to reach the API; drives the offline banner. */
   online: boolean;
   pending: number;
+  languageLock: Locale | null;
+  voiceEnabled: boolean;
+  operatorMode: VoiceMode;
   /** True once the proxy says this screen isn't paired. */
   unpaired: boolean;
 
@@ -96,6 +100,9 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
     catalog: {},
     online: true,
     pending: 0,
+    languageLock: null,
+    voiceEnabled: true,
+    operatorMode: "push_to_talk",
     unpaired: false,
 
     setLanguage: (language) => set({ language }),
@@ -134,7 +141,7 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
 
     clearBasket: () => set({ basket: [] }),
 
-    resetVisit: () => set(freshVisit()),
+    resetVisit: () => set((s) => ({ ...freshVisit(), language: s.languageLock ?? DEFAULT_LOCALE })),
   }));
 }
 
