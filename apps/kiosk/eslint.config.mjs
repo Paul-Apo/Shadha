@@ -8,6 +8,7 @@ export default defineConfig([
   globalIgnores([
     ".next/**",
     ".next-e2e/**",
+    "public/sw.js",
     "out/**",
     "build/**",
     "playwright-report/**",

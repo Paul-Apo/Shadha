@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3000",
-    "build": "next build",
+    "build": "next build && node build-worker.mjs",
     "start": "next start --port 3000",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
@@ -15,12 +15,14 @@
   "dependencies": {
     "@shada/camel": "workspace:*",
     "@shada/shared": "workspace:*",
+    "idb": "8.0.3",
     "jose": "^6.3.1",
     "next": "16.5.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1",
+    "serwist": "9.2.1",
     "zod": "^4.6.7",
     "zustand": "^5.1.0"
   },
@@ -34,6 +36,7 @@
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "0.25.12",
     "eslint-config-next": "16.5.1",
     "jsdom": "^31.1.0",
     "jsqr": "^1.4.0",

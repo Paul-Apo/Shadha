@@ -1,3 +1,4 @@
+import type { LocalSlip } from "@/offline/checkout";
 import {
   MAX_BASKET_LINES,
   MAX_ITEM_QUANTITY,
@@ -20,7 +21,7 @@ export type View =
   | { name: "voice-maker"; maker: MakerProfile }
   | { name: "product"; productId: string; from: ProductOrigin }
   /** The order slip after checkout, with the server's orders and totals. */
-  | { name: "handoff"; checkout: CheckoutResponse };
+  | { name: "handoff"; checkout: CheckoutResponse | LocalSlip };
 
 /** The most of one product a visitor can put in the basket at the kiosk. */
 export const MAX_QTY = Math.min(10, MAX_ITEM_QUANTITY);
@@ -47,6 +48,7 @@ export interface KioskState {
   catalog: Partial<Record<Locale, ProductSummary[]>>;
   /** False after a request fails to reach the API; drives the offline banner. */
   online: boolean;
+  pending: number;
   /** True once the proxy says this screen isn't paired. */
   unpaired: boolean;
 
@@ -93,6 +95,7 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
     language: init.language ?? DEFAULT_LOCALE,
     catalog: {},
     online: true,
+    pending: 0,
     unpaired: false,
 
     setLanguage: (language) => set({ language }),

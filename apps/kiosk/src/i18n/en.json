@@ -75,7 +75,7 @@
   "error.askMaker.title": "This page went astray",
   "error.askMaker.body": "Please ask the maker at the counter.",
   "error.retry": "Try again",
-  "offline.banner": "Connection lost. The maker at the counter can still help you.",
+  "offline.banner": "Offline mode",
   "pair.title": "Pair this screen",
   "pair.instructions": "Enter the stall PIN to pair this screen.",
   "pair.pin": "PIN",
@@ -147,5 +147,7 @@
     "meet.loading": "Fetching the maker's story…",
     "meet.unavailable": "Ask the maker at the counter.",
     "meet.photo": "Photo of {name}"
-  }
+  },
+  "offline.caption": "I’m offline, but I can still show you everything!",
+  "offline.pending": "Orders waiting to sync · {count}"
 }

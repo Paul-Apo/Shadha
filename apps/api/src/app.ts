@@ -1,3 +1,4 @@
+import { orderSyncRouter } from "./routes/order-sync.js";
 import cors from "cors";
 import express from "express";
 import { rateLimit } from "express-rate-limit";
@@ -128,6 +129,7 @@ export function createApp({
   kiosk.use(requireKioskToken(kioskToken));
   kiosk.use(catalogRouter(db));
   kiosk.use(makersRouter(db));
+  kiosk.use(orderSyncRouter(db));
   kiosk.use(sessionsRouter(db));
   kiosk.use(checkoutRouter(db, recapBaseUrl));
   kiosk.use(eventsRouter(db));

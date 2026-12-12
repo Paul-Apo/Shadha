@@ -66,7 +66,7 @@ export default defineConfig({
     },
     {
       name: "kiosk",
-      command: `pnpm exec next build && pnpm exec next start --port ${KIOSK_PORT}`,
+      command: `pnpm build && pnpm exec next start --port ${KIOSK_PORT}`,
       url: `http://localhost:${KIOSK_PORT}/pair`,
       env: {
         NEXT_DIST_DIR: ".next-e2e",

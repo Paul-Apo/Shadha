@@ -10,7 +10,13 @@
         "NEXT_PUBLIC_DEFAULT_LANGUAGE",
         "NEXT_PUBLIC_IDLE_RESET_MS"
       ],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"]
+      "outputs": [
+        "dist/**",
+        ".next/**",
+        "!.next/cache/**",
+        "public/sw.js",
+        "public/camel/camel-layered.svg"
+      ]
     },
     "dev": {
       "dependsOn": ["^build"],

@@ -38,3 +38,7 @@ Thumbs.db
 
 # Next.js generated types
 next-env.d.ts
+
+# Generated service worker and bundled illustration
+apps/kiosk/public/sw.js
+apps/kiosk/public/camel/camel-layered.svg

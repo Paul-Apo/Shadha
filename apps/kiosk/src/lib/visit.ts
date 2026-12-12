@@ -1,3 +1,4 @@
+import { queueCheckout, type LocalSlip } from "@/offline/checkout";
 import type { CheckoutResponse } from "@shada/shared";
 import type { ApiResult, KioskApi } from "./api";
 import type { Locale } from "./locale";
@@ -81,7 +82,7 @@ export function createVisitController(store: Store, api: SessionApi) {
      * Sends the basket (product ids and quantities only) and, on success, shows the
      * handoff slip with the server's prices. The API ends the visit at checkout.
      */
-    async checkout(): Promise<ApiResult<CheckoutResponse> | null> {
+    async checkout(): Promise<ApiResult<CheckoutResponse | LocalSlip> | null> {
       if (checkingOut) return null;
       checkingOut = true;
       try {
@@ -97,7 +98,18 @@ export function createVisitController(store: Store, api: SessionApi) {
           return api.checkout(sessionId, { items });
         };
 
-        let result = await send();
+        let result: ApiResult<CheckoutResponse | LocalSlip>;
+        // Never enqueue after an ambiguous online POST. The server may already have accepted it.
+        if (
+          !store.getState().online ||
+          (typeof navigator !== "undefined" && navigator.onLine === false)
+        ) {
+          try {
+            result = { ok: true, data: await queueCheckout(store.getState().language, items) };
+          } catch {
+            return { ok: false, error: { kind: "offline" } };
+          }
+        } else result = await send();
         if (isSessionEnded(result) && mine === generation) {
           // The visit timed out on the API (5 minutes without writes): open a new one and retry once.
           store.getState().setSessionId(null);
