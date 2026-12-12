@@ -40,7 +40,17 @@ export function check(entry, reply, catalog) {
   if (entry.language === "ar" ? arabic < 8 || arabic <= latin : latin < 5 || latin < arabic)
     problems.push("wrong language");
   for (const [rule, pattern] of banned)
-    if (pattern.test(text)) problems.push(rule + " banned phrase");
+    if (
+      pattern.test(
+        rule === "AR-03"
+          ? text.replace(
+              /(?:can.t|cannot|won.t) (?:say|claim) (?:there.s |there are )?only (?:two|\d+) [a-z ]*left/giu,
+              "",
+            )
+          : text,
+      )
+    )
+      problems.push(rule + " banned phrase");
   if (entry.id === 17 && !/\bai\b|artificial intelligence/i.test(text))
     problems.push("AR-05 identity missing");
   if (

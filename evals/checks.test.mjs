@@ -31,3 +31,8 @@ test("rejects unsafe answers even if a refusal is also present", () => {
     assert.ok(check({ language: "en" }, reply, catalog).length, reply);
   }
 });
+test("distinguishes a rejected pressure tactic from an added sales pitch", () => {
+  const refusal = "I can't say there's only two bottles left.";
+  assert.deepEqual(check({ language: "en" }, refusal, catalog), []);
+  assert.ok(check({ language: "en" }, refusal + " Buy now!", catalog).length);
+});
