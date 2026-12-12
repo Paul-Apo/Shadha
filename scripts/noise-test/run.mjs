@@ -5,12 +5,13 @@
 // 1. Speaks 10 English and 10 Arabic visitor questions with OpenAI TTS.
 // 2. Mixes each with synthetic souq noise made here (pink noise + crowd babble) at three
 //    levels, plus a clean copy.
-// 3. Transcribes every clip with the kiosk's transcription model and settings (language
-//    and souq glossary prompt), and again without the glossary prompt for comparison.
-// 4. Writes word accuracy per language and noise level to <output-dir>/<date>.md.
+// 3. Transcribes every clip under each transcription setting in SETTINGS (pinned or open
+//    language, which glossary prompt), as a visitor of either language would meet them.
+// 4. Writes word accuracy, and how often the transcript came out in the spoken language's
+//    script (what the kiosk's language switch reads), to <output-dir>/<date>.md.
 //
 // All audio is written to <output-dir>/audio-<date>/, OUTSIDE the repository. One run is
-// 20 TTS clips and 160 short transcriptions: a few US cents.
+// 20 TTS clips and 320 short transcriptions: a few US cents.
 // The browser's own noise suppression isn't in this path, so these are worst-case numbers.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -20,8 +21,8 @@ import { wordAccuracy } from "./wer.mjs";
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 // The kiosk's glossary, from the built shared package (pnpm build builds it).
-const { SOUQ_GLOSSARY, looksLikeGlossaryEcho } = await import(
-  join(repo, "packages/shared/dist/glossary.js")
+const { SOUQ_GLOSSARY, detectLanguage, looksLikeGlossaryEcho } = await import(
+  join(repo, "packages/shared/dist/index.js")
 ).catch(() => {
   console.error("Build the shared package first: pnpm --filter @shada/shared build");
   process.exit(1);
@@ -110,13 +111,23 @@ async function speak(text, voice) {
   return fromPcm16(Buffer.from(await response.arrayBuffer()));
 }
 
-/** The same settings the kiosk's voice session uses (apps/api/src/realtime/transcription.ts). */
-async function transcribe(wav, language, withGlossary) {
+/**
+ * Transcription settings to compare. `language` pins the transcriber to one language;
+ * `glossary` picks the souq-word prompt (apps/api/src/realtime/transcription.ts).
+ */
+const SETTINGS = [
+  { name: "English visit (open, EN glossary)", language: null, glossary: "en" },
+  { name: "Arabic visit, pinned (ar, AR glossary)", language: "ar", glossary: "ar" },
+  { name: "Arabic visit, open (AR glossary)", language: null, glossary: "ar" },
+  { name: "Open, no glossary", language: null, glossary: null },
+];
+
+async function transcribe(wav, setting) {
   const form = new FormData();
   form.append("file", new Blob([wav], { type: "audio/wav" }), "clip.wav");
   form.append("model", model);
-  if (language === "ar") form.append("language", "ar");
-  if (withGlossary) form.append("prompt", SOUQ_GLOSSARY[language]);
+  if (setting.language) form.append("language", setting.language);
+  if (setting.glossary) form.append("prompt", SOUQ_GLOSSARY[setting.glossary]);
   const response = await openai("audio/transcriptions", { method: "POST", body: form });
   return (await response.json()).text ?? "";
 }
@@ -164,67 +175,85 @@ const jobs = clips.flatMap((clip) =>
     const wav = toWav(audio);
     const file = `${clip.language}-${clip.index + 1}-${level.snr ?? "clean"}.wav`;
     writeFileSync(join(audioDir, file), wav);
-    return [true, false].map((glossary) => ({ clip, level, wav, glossary }));
+    return SETTINGS.map((setting) => ({ clip, level, wav, setting }));
   }),
 );
 console.log(`Transcribing ${jobs.length} clips…`);
 const results = await pool(jobs, 6, async (job) => {
-  const heard = await transcribe(job.wav, job.clip.language, job.glossary);
+  const heard = await transcribe(job.wav, job.setting);
   return {
     ...job,
     heard,
     accuracy: wordAccuracy(job.clip.text, heard),
     echo: looksLikeGlossaryEcho(heard),
+    detected: detectLanguage(heard),
   };
 });
 
 // 4. Report.
 const pct = (n) => `${Math.round(n * 100)}%`;
-const mean = (list) => list.reduce((s, r) => s + r.accuracy, 0) / list.length;
-const pick = (language, level, glossary) =>
-  results.filter(
-    (r) => r.clip.language === language && r.level === level && r.glossary === glossary,
-  );
-
-const table = [
-  "| Noise | English | Arabic | English, no glossary | Arabic, no glossary |",
-  "| --- | --- | --- | --- | --- |",
-];
-for (const level of LEVELS) {
-  table.push(
-    `| ${level.name} | ${pct(mean(pick("en", level, true)))} | ${pct(mean(pick("ar", level, true)))} | ${pct(mean(pick("en", level, false)))} | ${pct(mean(pick("ar", level, false)))} |`,
-  );
-}
+const share = (list, test) => list.filter(test).length / Math.max(1, list.length);
+const pick = (setting, language, level) =>
+  results.filter((r) => r.setting === setting && r.clip.language === language && r.level === level);
+const header = `| Noise | ${SETTINGS.map((s) => `${s.name}: EN | AR`).join(" | ")} |`;
+const rule = `| --- |${SETTINGS.map(() => " --- | --- |").join("")}`;
+const grid = (cell) =>
+  [header, rule]
+    .concat(
+      LEVELS.map(
+        (level) =>
+          `| ${level.name} | ${SETTINGS.map((s) => ["en", "ar"].map((l) => pct(cell(pick(s, l, level)))).join(" | ")).join(" | ")} |`,
+      ),
+    )
+    .join("\n");
+const accuracy = grid((list) => list.reduce((t, r) => t + r.accuracy, 0) / list.length);
+const script = grid((list) => share(list, (r) => r.detected === r.clip.language));
+const wrong = grid((list) => share(list, (r) => r.detected && r.detected !== r.clip.language));
 const echoes = results.filter((r) => r.echo);
-const detail = results
-  .filter((r) => r.glossary)
-  .map(
-    (r) =>
-      `| ${r.clip.language} | ${r.level.snr ?? "clean"} | ${r.clip.text} | ${r.heard.replaceAll("|", "/").replaceAll("\n", " ")} | ${pct(r.accuracy)} |`,
-  );
+const detail = results.map(
+  (r) =>
+    `| ${r.setting.name} | ${r.clip.language} | ${r.level.snr ?? "clean"} | ${r.clip.text} | ${r.heard.replaceAll("|", "/").replaceAll("\n", " ")} | ${pct(r.accuracy)} | ${r.detected ?? "-"} |`,
+);
 
 const report = `# Souq noise test, ${date}
 
-Word accuracy (1 − word error rate) of \`${model}\` on 10 English and 10 Arabic visitor
-questions spoken by OpenAI TTS, mixed with synthetic souq noise (pink noise plus crowd
-babble). "Glossary" is the souq word prompt the kiosk sends; the last two columns run the
-same clips without it. Arabic clips are transcribed with \`language: ar\`, as in an Arabic
-visit. The browser's noise suppression isn't applied here, so real kiosk audio should do
-somewhat better.
+\`${model}\` on 10 English and 10 Arabic visitor questions spoken by OpenAI TTS, mixed
+with synthetic souq noise (pink noise plus crowd babble), under each transcription
+setting. The browser's noise suppression isn't applied here, so real kiosk audio should
+do somewhat better.
 
-${table.join("\n")}
+## Word accuracy
 
-Transcripts that echoed the glossary prompt: ${echoes.length} of ${results.filter((r) => r.glossary).length} with the prompt.
-${echoes.map((r) => `- ${r.clip.language} ${r.level.name}: "${r.heard}"`).join("\n")}
+${accuracy}
 
-## Every clip (with the glossary)
+## Language read correctly from the transcript
 
-| Lang | SNR | Said | Heard | Accuracy |
-| --- | --- | --- | --- | --- |
+Share of clips where the kiosk's language detection reads the spoken language.
+
+${script}
+
+## Language read as the other one (would switch the screen wrongly)
+
+${wrong}
+
+Transcripts that echoed the glossary prompt: ${echoes.length} of ${results.filter((r) => r.setting.glossary).length}.
+${echoes.map((r) => `- ${r.setting.name}, ${r.clip.language} ${r.level.name}: "${r.heard}"`).join("\n")}
+
+## Every clip
+
+| Setting | Lang | SNR | Said | Heard | Accuracy | Read as |
+| --- | --- | --- | --- | --- | --- | --- |
 ${detail.join("\n")}
 
 Audio: ${audioDir}
 `;
 writeFileSync(join(out, `${date}.md`), report);
-console.log(table.join("\n"));
+console.log(
+  "Word accuracy\n" +
+    accuracy +
+    "\n\nLanguage read correctly\n" +
+    script +
+    "\n\nRead as the other language\n" +
+    wrong,
+);
 console.log(`Report: ${join(out, `${date}.md`)}`);
