@@ -45,7 +45,7 @@ export interface CamelSceneProps {
  * How far the camel turns from facing the viewer: a three-quarter view, so nods and head tosses
  * (which happen along its length) read from across the stall.
  */
-const TURN_DEG = 46;
+const TURN_DEG = 30;
 const TURN = MathUtils.degToRad(TURN_DEG);
 const FOV = 28;
 const KEY = 1.1;
