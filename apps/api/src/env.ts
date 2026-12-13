@@ -2,6 +2,12 @@ import { z } from "zod";
 
 const required = z.string({ error: "is required" }).trim().min(1, "is required");
 
+export const voiceSchema = z
+  .string()
+  .trim()
+  .optional()
+  .transform((voice) => voice || "ash");
+
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   PORT: z.coerce.number().int().min(1).max(65535).default(4000),
@@ -18,7 +24,7 @@ const envSchema = z.object({
   OPENAI_REALTIME_MODEL: required,
   OPENAI_TEXT_MODEL: required,
   CAMEL_PERSONA_GENDER: z.enum(["neutral", "female"]).default("neutral"),
-  OPENAI_TTS_VOICE: required,
+  OPENAI_TTS_VOICE: voiceSchema,
   OPENAI_TRANSCRIPTION_MODEL: required,
   VOICE_ENABLED: z
     .enum(["true", "false"])
