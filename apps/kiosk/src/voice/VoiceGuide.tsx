@@ -57,8 +57,6 @@ interface Guide {
   stream: MediaStream | null;
   /** The visitor's microphone while voice is connected, for the level meter. */
   mic: MediaStream | null;
-  /** "Not what I said": drops a turn from the screen and from the model's conversation. */
-  retract(turnId: string): void;
   notice: "permission" | "unavailable" | "insecure" | "expired" | "textError" | null;
   press(source: string): void;
   release(source: string): void;
@@ -441,14 +439,6 @@ export function VoiceGuide({
     }
   }
 
-  function retract(turnId: string) {
-    const turn = history.current.find((t) => t.id === turnId);
-    if (!turn) return;
-    const ids = [turn.id, turn.outputId].filter((id): id is string => Boolean(id));
-    connection.current?.retract(ids);
-    publish(history.current.filter((t) => t.id !== turnId));
-  }
-
   return (
     <Context.Provider
       value={{
@@ -458,7 +448,6 @@ export function VoiceGuide({
         mode,
         stream,
         mic,
-        retract,
         notice,
         press,
         release,

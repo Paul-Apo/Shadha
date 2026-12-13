@@ -87,7 +87,7 @@ After deploying, open `/pair` on the stall screen and enter `KIOSK_PIN`.
 
 In **Souq mode**, hold the Talk button or Space to speak, then release to send. Set `NEXT_PUBLIC_PUSH_TO_TALK_KEY` to the `KeyboardEvent.code` of a USB button, such as `F9`. In **Quiet mode**, tap Start once and speak naturally. The mic is muted while the camel speaks. While Shada speaks, tap **Interrupt** or press Space to stop playback. In Souq mode keep holding to add context, then release to send. In Quiet mode the microphone reopens automatically. Space still types a space in the question field.
 
-Souq mode is built for noise. The browser's echo cancellation, noise suppression and gain control are on; a bar on the Talk button shows the mic level while it's held; holds shorter than 400 ms are treated as accidental taps and nothing is sent. If the stall stays very loud while nobody is talking, the kiosk suggests tapping a question instead. Every turn shows "I heard: …", and "Not what I said" removes that turn (from the screen and the model's conversation) so the visitor can try again.
+Souq mode is built for noise. The browser's echo cancellation, noise suppression and gain control are on; a bar on the Talk button shows the mic level while it's held; holds shorter than 400 ms are treated as accidental taps and nothing is sent. If the stall stays very loud while nobody is talking, the kiosk suggests tapping a question instead.
 
 ### Language
 

@@ -64,7 +64,7 @@ interface ConnectionOptions {
   onTool: (call: VoiceCall, signal: AbortSignal) => Promise<unknown>;
 }
 
-const RETRACT_PREFIX = "retract-";
+const INTERRUPT_PREFIX = "interrupt-";
 
 /** Opens the connection on a visitor gesture. Closing also releases the microphone promptly. */
 export function connectRealtime(options: ConnectionOptions) {
@@ -78,7 +78,6 @@ export function connectRealtime(options: ConnectionOptions) {
     sync: () => call.sync(),
     interrupt: () => call.interrupt(),
     announce: (reply: string) => call.announce(reply),
-    retract: (ids: readonly string[]) => call.retract(ids),
   };
 }
 
@@ -400,8 +399,8 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
         if (event.response) void handleResponse(event.response).catch(fail);
         break;
       case "error":
-        // Undoing a turn can race the model (nothing left to cancel); that isn't a failure.
-        if (event.error?.event_id?.startsWith(RETRACT_PREFIX)) break;
+        // Interrupting playback can race the model (nothing left to cancel); that isn't a failure.
+        if (event.error?.event_id?.startsWith(INTERRUPT_PREFIX)) break;
         fail();
         break;
     }
@@ -471,25 +470,6 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
     }
   }
 
-  /**
-   * "Not what I said": stops any reply in progress and removes the visitor's turn and the
-   * reply from the model's conversation, so the next question starts clean.
-   */
-  function retract(itemIds: readonly string[]) {
-    if (pendingTranscript && itemIds.includes(pendingTranscript)) {
-      pendingTranscript = undefined;
-      clearTimeout(transcriptTimer);
-    }
-    const id = () => `${RETRACT_PREFIX}${crypto.randomUUID()}`;
-    if (ptt.phase() === "thinking" || ptt.phase() === "speaking") {
-      send({ type: "response.cancel", event_id: id() });
-      send({ type: "output_audio_buffer.clear", event_id: id() });
-    }
-    for (const itemId of itemIds)
-      send({ type: "conversation.item.delete", item_id: itemId, event_id: id() });
-    phase("ready");
-  }
-
   function interrupt() {
     if (!ready || abort.signal.aborted || ptt.phase() !== "speaking") return;
     // response.done may already have arrived while the speaker is still playing.
@@ -499,8 +479,8 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
     responsesWithAudio = 0;
     handlingTools = false;
     performance = null;
-    send({ type: "response.cancel", event_id: RETRACT_PREFIX + crypto.randomUUID() });
-    send({ type: "output_audio_buffer.clear", event_id: RETRACT_PREFIX + crypto.randomUUID() });
+    send({ type: "response.cancel", event_id: INTERRUPT_PREFIX + crypto.randomUUID() });
+    send({ type: "output_audio_buffer.clear", event_id: INTERRUPT_PREFIX + crypto.randomUUID() });
     phase("ready");
   }
 
@@ -511,5 +491,5 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
     phase("thinking");
     send(hostResponse(reply));
   }
-  return { close, sync, retract, announce, interrupt };
+  return { close, sync, announce, interrupt };
 }

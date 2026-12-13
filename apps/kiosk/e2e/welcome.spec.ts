@@ -126,6 +126,8 @@ test("Space interrupts, preserves English through an Arabic transcript and lets 
   });
   await expect(interrupt).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByText("I heard:", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Not what I said" })).toHaveCount(0);
   await interrupt.tap();
   await expect.poll(() => events.filter((e) => e === "output_audio_buffer.clear").length).toBe(2);
   await expect(page.getByRole("button", { name: "Hold to talk" })).toBeVisible();
