@@ -188,7 +188,7 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
     <div className="flex size-full flex-col">
       <KioskHeader />
       {/* The camel in the middle, the conversation on one side, its picks on the other. */}
-      <div className="grid min-h-0 flex-1 grid-cols-[5fr_4fr_5fr] gap-10 px-12 pb-8">
+      <div className="grid min-h-0 flex-1 grid-cols-[8fr_9fr_9fr] gap-10 px-12 pb-4">
         <div className="flex min-h-0 flex-col gap-4 pt-2">
           <Transcript
             lines={lines}
@@ -242,10 +242,7 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
           <LiveCaption />
         </div>
 
-        <div className="flex min-h-0 flex-col gap-4">
-          <CamelStage size="full" className="min-h-0 flex-1" />
-          <VoiceControls />
-        </div>
+        <CamelStage size="full" />
 
         <aside className="flex min-h-0 flex-col justify-center-safe gap-8 overflow-y-auto overscroll-contain pt-2 pb-4">
           {suggestion && suggestion !== "everything" ? (
@@ -255,6 +252,7 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
           )}
         </aside>
       </div>
+      <VoiceControls className="px-12 pb-5" />
     </div>
   );
 }

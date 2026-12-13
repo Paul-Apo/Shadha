@@ -1,6 +1,6 @@
 "use client";
 
-import { Camel, useAudioLevel } from "@shada/camel";
+import { Camel, useVoiceShape } from "@shada/camel";
 import { cx } from "@shada/ui";
 import { useT } from "@/i18n/use-t";
 import { useVoiceGuide } from "@/voice/VoiceGuide";
@@ -20,7 +20,7 @@ export function CamelStage({ size, className }: { size: keyof typeof WIDTHS; cla
   const attach = director?.attach;
   const guide = useVoiceGuide();
   const talking = guide?.phase === "speaking";
-  const mouthOpen = useAudioLevel(talking ? (guide?.stream ?? null) : null);
+  const voice = useVoiceShape(talking ? (guide?.stream ?? null) : null);
   const emotion = director?.lastCue?.startsWith("express:")
     ? director.emotion
     : guide?.phase === "thinking"
@@ -51,7 +51,8 @@ export function CamelStage({ size, className }: { size: keyof typeof WIDTHS; cla
             emotion={emotion}
             isListening={guide?.phase === "listening"}
             isTalking={talking}
-            mouthOpen={mouthOpen}
+            mouthOpen={voice.mouthOpen}
+            voiceBrightness={voice.brightness}
             size="min(100cqh, 112.5cqw)"
           />
         </div>

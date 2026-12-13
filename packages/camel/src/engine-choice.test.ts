@@ -13,4 +13,11 @@ describe("resolveEngine", () => {
     expect(resolveEngine("rive")).toBe("rive");
     expect(resolveEngine(" Rive ")).toBe("rive");
   });
+
+  it("uses the 3D camel when asked for, or by default once its model is configured", () => {
+    expect(resolveEngine("three")).toBe("three");
+    expect(resolveEngine(undefined, "https://example.com/models/camel.glb")).toBe("three");
+    expect(resolveEngine("motion", "https://example.com/models/camel.glb")).toBe("motion");
+    expect(resolveEngine(undefined, " ")).toBe("motion");
+  });
 });

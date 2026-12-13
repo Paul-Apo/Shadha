@@ -20,8 +20,23 @@ async function loadShell(request) {
 self.addEventListener("install", (event) =>
   event.waitUntil(loadShell(new Request("/", { credentials: "same-origin", cache: "reload" }))),
 );
+// The 3D camel's model (camel.glb and camel-lite.glb, wherever it is hosted) is kept after its
+// first download, so the camel still loads offline. A new model gets a new file name or query.
+const models = "shada-camel-model";
+async function loadModel(request) {
+  const cache = await caches.open(models);
+  const saved = await cache.match(request);
+  if (saved) return saved;
+  const response = await fetch(request);
+  if (response.ok) await cache.put(request, response.clone());
+  return response;
+}
 self.addEventListener("fetch", (event) => {
   const url = new URL(event.request.url);
+  if (event.request.method === "GET" && /\/camel(-lite)?\.glb$/.test(url.pathname)) {
+    event.respondWith(loadModel(event.request));
+    return;
+  }
   if (
     event.request.mode === "navigate" &&
     url.origin === self.location.origin &&
