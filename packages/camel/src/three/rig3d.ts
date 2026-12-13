@@ -41,6 +41,10 @@ export interface Rig3dOptions {
 
 /** Held poses settle in about 300 ms. */
 const BLEND_MS = 100;
+/** The model's head is sculpted turned about 11° aside; looking at the camera makes up for it. */
+const HEAD_YAW = 12;
+/** A slightly lowered nose reads as looking at the visitor rather than over them. */
+const FACE_PITCH = 4;
 const MOUTH_ATTACK_MS = 35;
 const MOUTH_RELEASE_MS = 80;
 /** How far the jaw opens at full voice. */
@@ -67,7 +71,7 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
   let nextBlink = between(random, 1500, 4000);
   let blinkAt = -1e9;
   let doubleBlink = false;
-  let nextLook = between(random, 2500, 5000);
+  let nextLook = 0;
   let look = { yaw: 0, pitch: 0 };
   let lookTarget = { yaw: 0, pitch: 0 };
   let nextShift = between(random, 5000, 8000);
@@ -133,17 +137,19 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
       pose.lift += breath * 0.002 * a;
       add(pose, neck(beat(0.083) * 3 * a, beat(0.051) * 5 * a, beat(0.067) * 2 * a));
 
-      // Gaze: wanders between visitors, sometimes glancing at the camera; holds on the camera
-      // while engaged.
+      // Gaze: home is the visitor. The head and neck turn to the camera and stay there, with a
+      // brief glance aside now and then; while engaged it never looks away.
+      const face = cameraTurn * dir + HEAD_YAW;
+      if (nextLook === 0) look = lookTarget = { yaw: face, pitch: FACE_PITCH };
       if (now > nextLook) {
-        const glance = random() < 0.35;
-        lookTarget = glance
-          ? { yaw: cameraTurn * dir * 0.55, pitch: -2 }
-          : { yaw: between(random, -14, 14) + 4 * dir, pitch: between(random, -6, 5) };
-        nextLook = now + (glance ? between(random, 1200, 2200) : between(random, 2500, 5500));
-        if (glance && random() < 0.5) blinkAt = now + 80;
+        const aside = nextLook !== 0 && random() < 0.3;
+        lookTarget = aside
+          ? { yaw: face + between(random, -18, 18), pitch: between(random, -6, 4) }
+          : { yaw: face + between(random, -3, 3), pitch: FACE_PITCH + between(random, -2, 2) };
+        nextLook = now + (aside ? between(random, 900, 1600) : between(random, 3000, 6000));
+        if (!aside && random() < 0.4) blinkAt = now + 80;
       }
-      const gaze = engaged ? { yaw: cameraTurn * dir * 0.5, pitch: -2 } : lookTarget;
+      const gaze = engaged ? { yaw: face, pitch: FACE_PITCH } : lookTarget;
       const gk = 1 - Math.exp(-dt / (engaged ? 220 : 520));
       look = {
         yaw: look.yaw + (gaze.yaw - look.yaw) * gk,
