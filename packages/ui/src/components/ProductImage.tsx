@@ -7,7 +7,7 @@ export interface ProductImageProps {
   /** Shown when there is no photo yet. */
   placeholder?: ReactNode;
   ratio?: "portrait" | "square" | "landscape";
-  /** A quiet mark in the corner, such as "SAMPLE". */
+  /** Optional corner mark for placeholders only. */
   badge?: string;
   className?: string;
 }
@@ -19,7 +19,7 @@ const ratios = {
 } as const;
 
 /**
- * A product photo, framed like a print: a soft sand ground and a gold hairline set in from the edge.
+ * Keep photos unobstructed and frame only the placeholder.
  * The photo eases in a touch on hover.
  */
 export function ProductImage({
@@ -43,11 +43,13 @@ export function ProductImage({
           {placeholder ?? <ProductPlaceholder name={alt} />}
         </div>
       )}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-2 hairline border-gold/60"
-      />
-      {badge && (
+      {!src && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-2 hairline border-gold/60"
+        />
+      )}
+      {!src && badge && (
         <span className="absolute end-4 top-4 bg-surface/90 px-1.5 type-label text-ink-muted">
           {badge}
         </span>
@@ -56,7 +58,7 @@ export function ProductImage({
   );
 }
 
-/** Set inside the photo frame so the gold hairline is shared with the real photos. */
+/** Product name for a missing photograph. */
 export function ProductPlaceholder({ name }: { name: string }) {
   return (
     <div
