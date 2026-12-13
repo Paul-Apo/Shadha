@@ -11,7 +11,7 @@ test("the camel stands on attract, greets on the first tap, is curious about a p
   const k = kiosk(page, "en");
   await mockGuideOffline(page);
   await page.goto("/");
-  await expect(camel(page).locator("#head")).toBeVisible();
+  await expect(camel(page)).toBeAttached();
   await expect(camel(page)).toHaveAttribute("data-camel-emotion", "idle");
 
   await k.attract().tap();
@@ -40,9 +40,9 @@ test("the camel never blocks a touch target", async ({ page }) => {
   await expect(camel(page)).toHaveCSS("pointer-events", "none");
 });
 
-test("idle animation keeps the main thread free (10 s)", async ({ page }) => {
+test("the idle kiosk keeps the main thread free (10 s)", async ({ page }) => {
   await page.goto("/");
-  await expect(camel(page).locator("#head")).toBeVisible();
+  await expect(camel(page)).toBeAttached();
   const report = await page.evaluate(async () => {
     const long: number[] = [];
     const observer = new PerformanceObserver((list) => {
@@ -65,6 +65,6 @@ test("idle animation keeps the main thread free (10 s)", async ({ page }) => {
   });
   mkdirSync("test-results", { recursive: true });
   writeFileSync("test-results/camel-idle-perf.json", `${JSON.stringify(report, null, 2)}\n`);
-  console.log("Camel idle, 10 s:", JSON.stringify(report));
+  console.log("Kiosk idle, 10 s:", JSON.stringify(report));
   expect(report.longTasks).toEqual([]);
 });

@@ -3,18 +3,14 @@
 import { Canvas } from "@react-three/fiber";
 import {
   Component,
-  useImperativeHandle,
   Suspense,
   useCallback,
   useContext,
   useEffect,
-  useRef,
   useState,
   type ReactNode,
 } from "react";
-import { useReducedMotion } from "motion/react";
-import type { CamelEngineProps, CamelHandle } from "../camel-props.js";
-import { MotionCamel } from "../motion/MotionCamel.js";
+import type { CamelEngineProps } from "../camel-props.js";
 import { CamelRandom } from "../random-context.js";
 import { CamelScene } from "./CamelScene.js";
 
@@ -26,8 +22,6 @@ const QUALITY: "high" | "low" =
   (typeof process === "undefined" ? undefined : process.env.NEXT_PUBLIC_CAMEL_QUALITY) === "low"
     ? "low"
     : "high";
-/** Longer than this and the 2D camel stays. */
-const LOAD_TIMEOUT_MS = 10_000;
 
 /** The low-quality model sits next to the full one: camel.glb → camel-lite.glb. */
 export function liteUrl(url: string): string {
@@ -59,6 +53,18 @@ class SceneBoundary extends Component<
   }
 }
 
+function useReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const read = () => setReduced(query.matches);
+    read();
+    query.addEventListener("change", read);
+    return () => query.removeEventListener("change", read);
+  }, []);
+  return reduced;
+}
+
 function usePageDirection(): 1 | -1 {
   const [dir, setDir] = useState<1 | -1>(1);
   useEffect(() => {
@@ -72,11 +78,11 @@ function usePageDirection(): 1 | -1 {
   return dir;
 }
 
-export type ThreeCamelStatus = "loading" | "ready" | "fallback";
+export type ThreeCamelStatus = "loading" | "ready" | "failed";
 
 /**
- * The 3D camel. The 2D Motion camel shows while the model loads and stays if WebGL is missing,
- * the model fails, or it takes longer than 10 s. Same props and handle as every engine.
+ * The 3D camel. Its stage stays empty while the model loads, and the camel fades in when ready.
+ * If WebGL is missing or neither model loads, the stage stays empty and the kiosk carries on.
  */
 export default function ThreeCamel(
   props: CamelEngineProps & {
@@ -87,57 +93,36 @@ export default function ThreeCamel(
 ) {
   const { size, onStatus } = props;
   const random = useContext(CamelRandom);
-  const reduced = useReducedMotion() ?? false;
+  const reduced = useReducedMotion();
   const dir = usePageDirection();
   const [status, setStatus] = useState<ThreeCamelStatus>("loading");
   const [url, setUrl] = useState(QUALITY === "low" ? liteUrl(MODEL_URL) : MODEL_URL);
-  const statusRef = useRef(status);
-  statusRef.current = status;
 
   const update = useCallback(
     (next: ThreeCamelStatus) => {
       setStatus(next);
       onStatus?.(next);
+      if (next === "failed")
+        console.warn("The 3D camel could not be shown (no WebGL or no model).");
     },
     [onStatus],
   );
 
   useEffect(() => {
-    if (!webglAvailable()) {
-      update("fallback");
-      return;
-    }
-    const timer = setTimeout(() => {
-      if (statusRef.current === "loading") update("fallback");
-    }, LOAD_TIMEOUT_MS);
-    return () => clearTimeout(timer);
+    if (!webglAvailable()) update("failed");
   }, [update]);
 
   const failed = useCallback(() => {
-    // The full model failed: try the small one once, then stay 2D.
+    // The full model failed: try the small one once, then give up.
     if (url !== liteUrl(MODEL_URL)) setUrl(liteUrl(MODEL_URL));
-    else update("fallback");
+    else update("failed");
   }, [url, update]);
   const ready = useCallback(() => update("ready"), [update]);
 
-  // The 3D camel frames itself to its box, so it fills the stage rather than the 2D artwork's shape.
+  // The camel frames itself to its box.
   const height = typeof size === "number" ? size : "100%";
   const { emotion, isListening, isTalking, mouthOpen, voiceBrightness, ref } = props;
-  // One handle for the page, forwarded to whichever camel is showing.
-  const sceneHandle = useRef<CamelHandle>(null);
-  const flatHandle = useRef<CamelHandle>(null);
-  const showing = () => (statusRef.current === "ready" ? sceneHandle : flatHandle).current;
-  useImperativeHandle(
-    ref,
-    () => ({
-      greet: () => showing()?.greet(),
-      hop: () => showing()?.hop(),
-      bow: () => showing()?.bow(),
-    }),
-    [],
-  );
-  const flat = <MotionCamel {...props} ref={flatHandle} />;
-  if (status === "fallback") return flat;
+  if (status === "failed") return null;
 
   return (
     <div
@@ -145,11 +130,6 @@ export default function ThreeCamel(
       data-camel-engine="three"
       data-camel-status={status}
     >
-      {status !== "ready" && (
-        <div style={{ position: "absolute", inset: 0, display: "flex", justifyContent: "center" }}>
-          {flat}
-        </div>
-      )}
       <div
         style={{
           position: "absolute",
@@ -181,7 +161,7 @@ export default function ThreeCamel(
                 quality={QUALITY}
                 timeScale={props.timeScale}
                 onReady={ready}
-                handle={sceneHandle}
+                handle={ref}
               />
             </Suspense>
           </Canvas>

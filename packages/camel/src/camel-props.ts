@@ -12,8 +12,8 @@ export interface CamelProps {
   /** How far the mouth is open, from 0 (closed) to 100 (wide), driven by the voice's volume. */
   mouthOpen: number;
   /**
-   * Optional: how bright the voice sounds, 0–1 (see useVoiceShape). The 3D camel widens and lifts
-   * its lips on bright sounds; other engines ignore it.
+   * Optional: how bright the voice sounds, 0–1 (see useVoiceShape). The camel widens and lifts
+   * its lips on bright sounds.
    */
   voiceBrightness?: number;
   /** Rendered height (a number is pixels). Defaults to filling its container's height. */
