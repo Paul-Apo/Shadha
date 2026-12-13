@@ -42,10 +42,10 @@ export interface CamelSceneProps {
 }
 
 /**
- * How far the camel turns from facing the viewer: a three-quarter view, so nods and head tosses
- * (which happen along its length) read from across the stall.
+ * How far the camel turns from facing the viewer. Square on (0), it faces the visitor directly
+ * and, being narrow from the front, fills its stage's height.
  */
-const TURN_DEG = 30;
+const TURN_DEG = 0;
 const TURN = MathUtils.degToRad(TURN_DEG);
 const FOV = 28;
 const KEY = 1.1;
@@ -111,7 +111,7 @@ function findMaterial(scene: Object3D, name: string): MeshStandardMaterial | nul
 function useFitDistance(height: number, width: number): number {
   const aspect = useThree((s) => s.size.width / Math.max(1, s.size.height));
   const half = Math.tan(MathUtils.degToRad(FOV / 2));
-  return Math.max(height / (2 * half), width / (2 * half * aspect)) * 1.05;
+  return Math.max(height / (2 * half), width / (2 * half * aspect)) * 1.02;
 }
 
 /**
@@ -144,10 +144,10 @@ export function CamelScene(props: CamelSceneProps) {
 
   // The model's size, for framing, and its feet, for the shadow and the sand.
   const box = useMemo(() => new Box3().setFromObject(scene), [scene]);
-  const distance = useFitDistance(
-    box.max.y - box.min.y + 0.1,
-    Math.max(box.max.z - box.min.z, 1) * 0.95,
-  );
+  // Framed by the width the camel shows at its turn (nose-to-tail length seen at an angle, plus
+  // its own width), so a camel facing the visitor fills its stage's height.
+  const shown = (box.max.z - box.min.z) * Math.sin(TURN) + (box.max.x - box.min.x) * Math.cos(TURN);
+  const distance = useFitDistance(box.max.y - box.min.y + 0.04, shown);
 
   useEffect(() => {
     scene.traverse((o: Object3D) => {
