@@ -11,7 +11,6 @@ import {
   type CamelHandle,
   type CamelProps,
 } from "@shada/camel";
-import { cx } from "@shada/ui";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 type MouthSource = "slider" | "fake" | "mic";

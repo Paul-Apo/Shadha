@@ -31,7 +31,7 @@ export function CamelStage({ size, className }: { size: keyof typeof WIDTHS; cla
       aria-label={t("camel.label")}
       className={cx("relative shrink-0 transition-[width] motion-slow", WIDTHS[size], className)}
     >
-      <div aria-hidden="true" className="absolute inset-x-4 top-2 bottom-0">
+      <div aria-hidden="true" className="absolute inset-x-4 top-0 bottom-0">
         <div className="absolute inset-0 rounded-t-round bg-surface/70" />
         <div className="absolute inset-0 rounded-t-round bg-radial-[at_50%_85%] from-canvas/0 via-canvas/0 to-sunken/60" />
         <div className="absolute inset-x-2 top-2 bottom-0 rounded-t-round hairline border-gold/70" />
@@ -44,7 +44,7 @@ export function CamelStage({ size, className }: { size: keyof typeof WIDTHS; cla
           data-camel-emotion={emotion}
           data-camel-cue={director.lastCue ?? ""}
           data-camel-trigger={director.lastTrigger ?? ""}
-          className="pointer-events-none absolute inset-x-[8%] top-[14%] bottom-6 flex items-end justify-center [container-type:size]"
+          className="pointer-events-none absolute inset-x-[8%] top-[8%] bottom-6 flex items-end justify-center [container-type:size]"
         >
           <Camel
             ref={attach}

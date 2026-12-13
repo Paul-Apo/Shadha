@@ -2,7 +2,7 @@
 
 import { scentPicks, guidePick, occasionPick, welcome, type ProductSummary } from "@shada/shared";
 import { Button, ChatBubble, Chip, Skeleton } from "@shada/ui";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/use-t";
 import {
   SUGGESTIONS,
@@ -88,15 +88,7 @@ type Line = { id: string; from: "camel" | "visitor"; text: string; lead?: boolea
  * pitch for the question the visitor tapped) is the page's heading; every turn after it is the
  * same size, for the camel and the visitor alike.
  */
-function Transcript({
-  lines,
-  thinking,
-  after,
-}: {
-  lines: Line[];
-  thinking: boolean;
-  after?: React.ReactNode;
-}) {
+function Transcript({ lines, thinking }: { lines: Line[]; thinking: boolean }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const count = lines.length;
@@ -123,7 +115,6 @@ function Transcript({
             )}
           </ChatBubble>
         ))}
-        {after}
         {thinking ? (
           <ChatBubble size="compact" from="camel" label={t("voice.shada")} pending />
         ) : null}
@@ -144,6 +135,7 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
   const language = useKioskStore((s) => s.language);
   const items = useKioskStore((s) => s.catalog[s.language]);
   const online = useKioskStore((s) => s.online);
+  const [chatOpen, setChatOpen] = useState(false);
   const options: ProductSummary[] =
     items && suggestion ? scentPicks(recommend(items, suggestion)) : [];
   const responseFor = (id: SuggestionId, first?: ProductSummary) => {
@@ -187,38 +179,43 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
   return (
     <div className="flex size-full flex-col">
       <KioskHeader />
-      {/* The camel in the middle, the conversation on one side, its picks on the other. */}
-      <div className="grid min-h-0 flex-1 grid-cols-[8fr_9fr_9fr] gap-10 px-12 pb-4">
-        <div className="flex min-h-0 flex-col gap-4 pt-2">
-          <Transcript
-            lines={lines}
-            thinking={guide?.phase === "thinking"}
-            after={
-              pitch && options.length > 0 ? (
-                <div className="flex flex-wrap gap-2 ps-3">
-                  {options.slice(0, 2).map((item) => (
-                    <Chip
-                      key={item.id}
-                      size="compact"
-                      className="min-h-6"
-                      onClick={() => {
-                        store.getState().setView({
-                          name: "product",
-                          productId: item.id,
-                          from: { name: "conversation", suggestion },
-                        });
-                        const line = guidePick(item, language);
-                        if (line) guide?.announce(line, false);
-                      }}
-                    >
-                      {t("conversation.explore", { name: item.name })}
-                    </Chip>
-                  ))}
-                </div>
-              ) : null
-            }
-          />
-          {/* Questions to tap, as quick replies under the camel's line. */}
+      {/* The camel in the middle, the questions to tap on one side, its picks on the other. The
+          conversation itself stays tucked away until the visitor opens it. */}
+      <div className="relative grid min-h-0 flex-1 grid-cols-[6fr_11fr_8fr] gap-10 px-12 pb-4">
+        <div className="flex min-h-0 flex-col justify-center-safe gap-6 pt-2">
+          <Chip
+            className="self-start"
+            selected={chatOpen}
+            aria-expanded={chatOpen}
+            aria-controls="chat-panel"
+            aria-pressed={undefined}
+            onClick={() => setChatOpen(!chatOpen)}
+          >
+            {t("conversation.chat")}
+          </Chip>
+          {pitch && options.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {options.slice(0, 2).map((item) => (
+                <Chip
+                  key={item.id}
+                  size="compact"
+                  className="min-h-6"
+                  onClick={() => {
+                    store.getState().setView({
+                      name: "product",
+                      productId: item.id,
+                      from: { name: "conversation", suggestion },
+                    });
+                    const line = guidePick(item, language);
+                    if (line) guide?.announce(line, false);
+                  }}
+                >
+                  {t("conversation.explore", { name: item.name })}
+                </Chip>
+              ))}
+            </div>
+          ) : null}
+          {/* Questions to tap. */}
           <div className="flex flex-wrap gap-2">
             {SUGGESTION_IDS.map((id) => (
               <Chip
@@ -251,6 +248,22 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
             <Highlights />
           )}
         </aside>
+
+        {chatOpen ? (
+          <aside
+            id="chat-panel"
+            aria-label={t("conversation.chat")}
+            className="layer-overlay absolute inset-y-0 start-0 flex w-[30%] animate-rise flex-col gap-4 border-e border-gold/40 bg-canvas px-12 pt-2 pb-4 shadow-lift"
+          >
+            <div className="flex items-center justify-between">
+              <p className="type-label text-bronze-ink">{t("conversation.chat")}</p>
+              <Button variant="ghost" onClick={() => setChatOpen(false)}>
+                {t("conversation.closeChat")}
+              </Button>
+            </div>
+            <Transcript lines={lines} thinking={guide?.phase === "thinking"} />
+          </aside>
+        ) : null}
       </div>
       <VoiceControls className="px-12 pb-5" />
     </div>
