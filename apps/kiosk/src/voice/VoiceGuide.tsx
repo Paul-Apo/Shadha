@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  clearMatch,
+  quietReply,
   catalogAnswer,
   privateRecipeReply,
   budgetRequest,
@@ -249,16 +251,18 @@ export function VoiceGuide({
             const s = store.getState();
             const lang = detectLanguage(text) ?? s.language;
             const direct =
-              privateRecipeReply(text, lang) ?? catalogAnswer(text, lang, s.catalog[lang] ?? []);
+              quietReply(text, lang) ??
+              privateRecipeReply(text, lang) ??
+              catalogAnswer(text, lang, s.catalog[lang] ?? []);
             if (direct) return direct;
             const reply = pairingReply(text, lang, s.catalog[lang] ?? [], s.pairingDiscussed);
             if (reply) store.setState({ pairingDiscussed: true });
-            const budget =
-              !reply &&
-              !history.current.some((turn) => turn.heard && turn.saying) &&
-              budgetRequest(text);
-            if (budget) {
-              const offer = budgetReply(budget, lang, s.catalog[lang] ?? []);
+            if (!reply && !history.current.some((turn) => turn.heard && turn.saying)) {
+              const budget = budgetRequest(text);
+              const items = s.catalog[lang] ?? [];
+              const offer = budget
+                ? budgetReply(budget, lang, items)
+                : clearMatch(text, lang, items);
               if (offer) {
                 express("excited");
                 void dispatchVoiceTool(kiosk, sessionId, offer.show, operation.signal, express);

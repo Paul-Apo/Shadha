@@ -104,6 +104,25 @@ export async function textChat(
           usage,
         };
       }
+      // Keep any useful answer but drop a trailing request for more background.
+      // Direct shopping actions (e.g. offering to add the item) are still allowed.
+      if (reply && history.length && !shown) {
+        const closing = reply.match(
+          /(?:^|[.!?؟]\s+)([^.!?؟]*(?:tell me more|tell me a (?:bit|little) more|what else do you|share more|احكي لي أكثر|قول لي أكثر|خبرني أكثر)[^.!?؟]*[.!?؟]?)$/iu,
+        );
+        if (closing?.[1]) {
+          const answer = reply.slice(0, -closing[1].length).trim();
+          return {
+            reply:
+              answer ||
+              (language === "ar"
+                ? "خذوا راحتكم في تصفّح المنتجات."
+                : "Take your time browsing the stall."),
+            clientToolCalls,
+            usage,
+          };
+        }
+      }
       if (reply) return { reply, clientToolCalls, usage };
       break;
     }

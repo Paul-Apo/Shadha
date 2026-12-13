@@ -1,4 +1,7 @@
 import {
+  endDiscoveryEvent,
+  clearMatch,
+  quietReply,
   catalogAnswer,
   performanceLine,
   privateRecipeReply,
@@ -112,17 +115,20 @@ export async function realtime(send, visit, products = []) {
             type: "conversation.item.create",
             item: { type: "message", role: "user", content: [{ type: "input_text", text }] },
           });
-        if (text) visitorTurns++;
+        if (text && ++visitorTurns === 2) emit(endDiscoveryEvent());
         if (text)
           caption =
+            quietReply(text, visit.language) ??
             privateRecipeReply(text, visit.language) ??
             catalogAnswer(text, visit.language, products) ??
             caption;
         if (text && !caption) {
           const pairing = pairingReply(text, visit.language, products, paired);
-          const budget = !pairing && visitorTurns === 1 && budgetRequest(text);
-          if (budget) {
-            const offer = budgetReply(budget, visit.language, products);
+          if (!pairing && visitorTurns === 1) {
+            const budget = budgetRequest(text);
+            const offer = budget
+              ? budgetReply(budget, visit.language, products)
+              : clearMatch(text, visit.language, products);
             if (offer) {
               caption = offer.reply;
               clientToolCalls.push(

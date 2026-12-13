@@ -90,6 +90,21 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
     );
     expect(onTool).toHaveBeenCalledTimes(1);
     expect(channel.send).toHaveBeenCalledWith(expect.stringContaining("function_call_output"));
+    const ended = () =>
+      channel.send.mock.calls.filter(([event]) => String(event).includes("Discovery is over"));
+    expect(ended()).toHaveLength(0);
+    for (const id of ["second", "third"]) {
+      emit("input_audio_buffer.committed", { item_id: id });
+      emit("conversation.item.input_audio_transcription.completed", {
+        item_id: id,
+        transcript: "I like welcoming friends.",
+      });
+    }
+    expect(ended()).toHaveLength(1);
+    expect(JSON.parse(String(ended()[0]?.[0]))).toMatchObject({
+      type: "conversation.item.create",
+      item: { role: "system" },
+    });
     expect(onFailure).not.toHaveBeenCalled();
   } finally {
     call.close();

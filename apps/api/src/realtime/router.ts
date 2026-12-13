@@ -1,4 +1,7 @@
 import {
+  DISCOVERY_COMPLETE,
+  clearMatch,
+  quietReply,
   catalogAnswer,
   privateRecipeReply,
   startTour,
@@ -124,6 +127,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
 
     const products = await listApprovedProducts(db, request.language);
     const direct =
+      quietReply(request.text, request.language) ??
       privateRecipeReply(request.text, request.language) ??
       catalogAnswer(request.text, request.language, products);
     if (direct) {
@@ -141,9 +145,11 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
       return;
     }
     // Follow-ups need the preferences from the earlier exchange.
-    const budget = !request.history.length && budgetRequest(request.text);
-    if (budget) {
-      const offer = budgetReply(budget, request.language, products);
+    if (!request.history.length) {
+      const budget = budgetRequest(request.text);
+      const offer = budget
+        ? budgetReply(budget, request.language, products)
+        : clearMatch(request.text, request.language, products);
       if (offer) {
         res.set("Cache-Control", "no-store").json({
           reply: offer.reply,
@@ -163,7 +169,8 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
       db,
       config,
       request,
-      await instructions(request.language, products),
+      (await instructions(request.language, products)) +
+        (request.history.length ? "\n" + DISCOVERY_COMPLETE : ""),
     );
     req.log?.info({ sessionId: request.sessionId, channel: "text", ...usage }, "voice usage");
     res.set("Cache-Control", "no-store").json(reply);

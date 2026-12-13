@@ -1,4 +1,5 @@
 import {
+  endDiscoveryEvent,
   detectLanguage,
   performanceLine,
   hostResponse,
@@ -78,12 +79,15 @@ export function connectRealtime(options: ConnectionOptions) {
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let draining: ReturnType<typeof setTimeout> | undefined;
   let performance: string | null = null;
+  let visitorTurns = 0;
   let pendingTranscript: string | undefined;
   let transcriptTimer: ReturnType<typeof setTimeout> | undefined;
   function answer(text: string) {
     if (!pendingTranscript) return;
     pendingTranscript = undefined;
     clearTimeout(transcriptTimer);
+    // Send once, even if transcription timed out. Session rules and catalog stay in force.
+    if (++visitorTurns === 2) send(endDiscoveryEvent());
     performance = performanceLine(text, detectLanguage(text) ?? language);
     const caption = options.onTranscript(text);
     send(caption ? hostResponse(caption) : { type: "response.create" });
