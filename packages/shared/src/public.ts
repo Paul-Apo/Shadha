@@ -3,7 +3,7 @@
 import { z } from "zod";
 import { aed, id } from "./common.js";
 import { contactChannelSchema } from "./maker.js";
-import { productCategorySchema, strengthSchema } from "./product.js";
+import { photoCreditSchema, productCategorySchema, strengthSchema } from "./product.js";
 
 const bilingual = z.object({ en: z.string(), ar: z.string() });
 
@@ -27,6 +27,7 @@ export const publicProductSchema = z.object({
   maker_name: z.string().optional(),
   maker_story: z.string().optional(),
   in_stock: z.boolean(),
+  ...photoCreditSchema.shape,
   image_url: z.url().nullable(),
   is_sample: z.boolean(),
 });

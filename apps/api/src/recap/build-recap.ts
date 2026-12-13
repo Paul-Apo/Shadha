@@ -1,3 +1,4 @@
+import { photoCreditSchema } from "@shada/shared";
 import type { Language, RecapMaker, RecapResponse, Session } from "@shada/shared";
 import type { Db } from "../db/client.js";
 import {
@@ -67,6 +68,7 @@ export async function buildRecap(
             category: p.category,
             priceAed: p.price_aed,
             imageUrl: p.image_url,
+            ...photoCreditSchema.parse(p),
             howToUse: p.how_to_use,
             story: p.story,
             isSample: p.is_sample,

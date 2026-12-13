@@ -33,9 +33,9 @@ afterEach(() => {
 });
 it("rotates silent clippings without starting a session", () => {
   const { api } = setup(true);
-  expect(screen.getByText(first.name)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: first.name })).toBeTruthy();
   act(() => vi.advanceTimersByTime(7000));
-  expect(screen.getByText(second.name)).toBeTruthy();
+  expect(screen.getByRole("heading", { name: second.name })).toBeTruthy();
   expect(api.startSession).not.toHaveBeenCalled();
 });
 it("shows two picks then spotlights each once on silence and resets per visit", () => {

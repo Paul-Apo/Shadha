@@ -35,7 +35,9 @@ export function KioskProductCard({
       price={product.price_aed}
       maker={product.maker_name}
       note={note === null ? undefined : (note ?? product.featured_note ?? undefined)}
-      badge={product.is_sample ? t("stamp.sample") : undefined}
+      badge={
+        product.is_sample ? t(product.image_url ? "photo.illustrative" : "stamp.sample") : undefined
+      }
       image={{ ...productImage(product), alt: "", ratio }}
       layout={layout}
       onSelect={onSelect}

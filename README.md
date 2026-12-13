@@ -242,3 +242,7 @@ Every endpoint except `/health` and the recap links needs the kiosk's token in t
 ## Sample data
 
 Until a maker agrees to share their real products, the app runs on clearly labelled **SAMPLE** makers and products with placeholder contacts (`+971500000000`). Real maker data is never committed to this repository.
+
+## Sample photography
+
+See [product photo credits and local installation](CREDITS.md). The public photo index is available at `/credits` in the kiosk app.

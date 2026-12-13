@@ -1,4 +1,5 @@
 import {
+  photoCreditSchema,
   localise,
   makerSchema,
   productSchema,
@@ -65,6 +66,7 @@ export function toPublicProduct(product: ApprovedProduct, lang: Language): Publi
     size_label: product.size_label,
     in_stock: product.in_stock,
     image_url: product.image_url,
+    ...photoCreditSchema.parse(product),
     is_sample: product.is_sample,
   };
 }

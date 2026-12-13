@@ -4,6 +4,7 @@
 
 @source "./";
 @source "../../components/kiosk";
+@source "../../components/PhotoByline.tsx";
 @source "../../voice";
 @source "../../operator";
 @source "../../../../../packages/ui/src";

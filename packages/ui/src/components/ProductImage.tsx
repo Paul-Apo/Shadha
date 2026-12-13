@@ -40,7 +40,7 @@ export function ProductImage({
         />
       ) : (
         <div className="size-full transition motion-drawn group-hover:scale-[1.03]">
-          {placeholder}
+          {placeholder ?? <ProductPlaceholder name={alt} />}
         </div>
       )}
       <span
@@ -53,5 +53,17 @@ export function ProductImage({
         </span>
       )}
     </figure>
+  );
+}
+
+/** Set inside the photo frame so the gold hairline is shared with the real photos. */
+export function ProductPlaceholder({ name }: { name: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="grid size-full place-items-center bg-surface p-4 text-center type-body text-bronze-ink wrap-anywhere"
+    >
+      {name}
+    </div>
   );
 }

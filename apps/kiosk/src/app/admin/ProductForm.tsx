@@ -114,7 +114,15 @@ export function ProductForm({
         send={send}
         maker={p.maker_id}
         url={p.image_url}
-        set={(image_url) => change({ image_url })}
+        set={(image_url) =>
+          change({
+            image_url,
+            image_credit_author: null,
+            image_credit_source: null,
+            image_credit_url: null,
+            image_license: null,
+          })
+        }
       />
       <label>
         <input
