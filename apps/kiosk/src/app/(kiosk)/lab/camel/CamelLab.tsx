@@ -2,10 +2,7 @@
 
 import { EMOTIONS, type Emotion } from "@shada/shared";
 import {
-  CAMEL_ENGINE,
   CamelRandom,
-  MotionCamel,
-  RiveCamelEngine,
   ThreeCamelEngine,
   TRIGGERS,
   createFakeSpeech,
@@ -13,7 +10,6 @@ import {
   useAudioLevel,
   type CamelHandle,
   type CamelProps,
-  type RiveCamelStatus,
 } from "@shada/camel";
 import { cx } from "@shada/ui";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -71,68 +67,20 @@ function useFakeSpeech(active: boolean): number {
   return level;
 }
 
-const RIVE_STATUS: Record<RiveCamelStatus, string> = {
-  loading: "loading…",
-  rive: "live",
-  fallback: "unavailable, showing the Motion camel",
-};
-
-/** What the Rive camel is showing, read from its data-camel-engine attribute. */
-function useRiveStatus(): [(el: HTMLDivElement | null) => void, RiveCamelStatus | null] {
-  const [el, setEl] = useState<HTMLDivElement | null>(null);
-  const [status, setStatus] = useState<RiveCamelStatus | null>(null);
-  useEffect(() => {
-    if (!el) return;
-    const read = () => {
-      const value = el.querySelector("[data-camel-engine]")?.getAttribute("data-camel-engine");
-      setStatus(value === "loading" || value === "rive" || value === "fallback" ? value : null);
-    };
-    read();
-    const observer = new MutationObserver(read);
-    observer.observe(el, { subtree: true, childList: true, attributes: true });
-    return () => observer.disconnect();
-  }, [el]);
-  return [setEl, status];
-}
-
-function Stage({
-  label,
-  testId,
-  status,
-  tall,
-  children,
-}: {
-  label: string;
-  testId: string;
-  status?: string;
-  tall?: boolean;
-  children: ReactNode;
-}) {
+function Stage({ children }: { children: ReactNode }) {
   return (
-    <figure className="flex flex-col gap-1">
-      <figcaption className="type-label text-ink-muted">
-        {label}
-        {status ? <span className="ms-1.5 type-caption">({status})</span> : null}
-      </figcaption>
-      <div
-        className={cx(
-          "relative flex items-end justify-center overflow-hidden bg-surface hairline border-line",
-          tall ? "h-150" : "h-95",
-        )}
-        data-testid={testId}
-      >
-        {children}
-      </div>
-    </figure>
+    <div
+      className="relative flex h-150 items-end justify-center overflow-hidden bg-surface hairline border-line"
+      data-testid="three-camel"
+    >
+      {children}
+    </div>
   );
 }
 
-/** The Motion and Rive camels side by side, driven by the same controls. */
+/** The 3D camel with every control the kiosk can send it. */
 export function CamelLab() {
   const three = useRef<CamelHandle>(null);
-  const motion = useRef<CamelHandle>(null);
-  const rive = useRef<CamelHandle>(null);
-  const [riveBox, riveStatus] = useRiveStatus();
   const [random] = useState(() => seededRandom(1));
   const [emotion, setEmotion] = useState<Emotion>("idle");
   const [listening, setListening] = useState(false);
@@ -144,15 +92,13 @@ export function CamelLab() {
   const fake = useFakeSpeech(source === "fake");
   const micLevel = useAudioLevel(source === "mic" ? mic : null);
   const mouthOpen = source === "fake" ? fake : source === "mic" ? micLevel : slider;
-  // The 3D camel shows when it is the kiosk's engine, or with ?three; ?slow=8 runs its clock 8x
-  // slower, for frame-by-frame review captures.
+  // ?slow=8 runs the camel's clock 8x slower, for frame-by-frame review captures.
   const query = useSyncExternalStore(
     noSubscribe,
     () => window.location.search,
     () => "",
   );
   const params = new URLSearchParams(query);
-  const showThree = CAMEL_ENGINE === "three" || params.has("three");
   const slow = Number(params.get("slow")) || 1;
 
   const camelProps: CamelProps = {
@@ -185,25 +131,9 @@ export function CamelLab() {
   return (
     <CamelRandom.Provider value={random}>
       <section className="flex flex-col gap-4">
-        {showThree ? (
-          <Stage label="3D" testId="three-camel" tall>
-            <ThreeCamelEngine ref={three} {...camelProps} size="100%" timeScale={slow} />
-          </Stage>
-        ) : null}
-        <div className="grid grid-cols-2 gap-3">
-          <Stage label="Motion" testId="live-camel">
-            <MotionCamel ref={motion} {...camelProps} />
-          </Stage>
-          <Stage
-            label="Rive"
-            testId="rive-camel"
-            status={riveStatus ? RIVE_STATUS[riveStatus] : undefined}
-          >
-            <div ref={riveBox} className="contents" data-rive-status={riveStatus ?? ""}>
-              <RiveCamelEngine ref={rive} {...camelProps} />
-            </div>
-          </Stage>
-        </div>
+        <Stage>
+          <ThreeCamelEngine ref={three} {...camelProps} size="100%" timeScale={slow} />
+        </Stage>
         <div className="grid grid-cols-2 gap-4">
           <Group title="Emotion">
             {EMOTIONS.map((e) => (
@@ -219,8 +149,6 @@ export function CamelLab() {
                 on={false}
                 onClick={() => {
                   three.current?.[t]();
-                  motion.current?.[t]();
-                  rive.current?.[t]();
                 }}
               >
                 {t}

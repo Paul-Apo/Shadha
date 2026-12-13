@@ -84,7 +84,7 @@ flowchart LR
 | API                    | Express, TypeScript, zod                       |
 | Database               | Supabase (Postgres with row-level security)    |
 | Voice and conversation | OpenAI Realtime API over WebRTC                |
-| Camel animation        | SVG with Motion; Rive version in progress      |
+| Camel animation        | 3D with three.js and React Three Fiber         |
 | Monorepo               | pnpm workspaces, Turborepo                     |
 | Tests                  | Vitest, Playwright, gitleaks in CI             |
 
@@ -96,7 +96,7 @@ apps/
   api/        Express API the kiosk talks to
 packages/
   shared/     zod schemas and types shared by the apps
-  camel/      the camel avatar (Motion and Rive)
+  camel/      the 3D camel avatar
   ui/         the design system: tokens, type scale and components
 supabase/     database migrations, access policies and SAMPLE data
 evals/        scripted questions that check the camel's answers
@@ -133,33 +133,33 @@ cp apps/api/.env.example apps/api/.env
 cp apps/kiosk/.env.example apps/kiosk/.env.local
 ```
 
-| Variable                       | App   | What it is                                                                                                                                          |
-| ------------------------------ | ----- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                         | API   | Port for the API (default 4000)                                                                                                                     |
-| `CORS_ORIGINS`                 | API   | Comma-separated list of allowed origins, e.g. `http://localhost:3000`                                                                               |
-| `SUPABASE_URL`                 | API   | URL of your Supabase project                                                                                                                        |
-| `SUPABASE_SERVICE_ROLE_KEY`    | API   | Supabase service role key; keep it secret                                                                                                           |
-| `OPENAI_API_KEY`               | API   | Your OpenAI key; keep it secret                                                                                                                     |
-| `OPENAI_REALTIME_MODEL`        | API   | The OpenAI Realtime model to use                                                                                                                    |
-| `OPENAI_TEXT_MODEL`            | API   | The text model used when live voice is unavailable                                                                                                  |
-| `OPENAI_TRANSCRIPTION_MODEL`   | API   | Writes down what the visitor said, for captions                                                                                                     |
-| `OPENAI_TTS_VOICE`             | API   | The camel's voice, default `ash`                                                                                                                    |
-| `VOICE_ENABLED`                | API   | `true` to allow voice (default `false`); text and touch work either way                                                                             |
-| `KIOSK_TOKEN`                  | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`)                                                    |
-| `PUBLIC_RECAP_BASE_URL`        | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                                                                          |
-| `RECAP_TTL_DAYS`               | API   | Days a recap link keeps working (default 90)                                                                                                        |
-| `TRUST_PROXY_HOPS`             | API   | Proxies in front of the API, for rate limiting by client IP (default 1)                                                                             |
-| `API_URL`                      | Kiosk | Where the API runs, e.g. `http://localhost:4000`. Server only                                                                                       |
-| `KIOSK_TOKEN`                  | Kiosk | The same value as the API's `KIOSK_TOKEN`. Server only                                                                                              |
-| `KIOSK_PIN`                    | Kiosk | 6–12 digit PIN the operator enters once on `/pair`                                                                                                  |
-| `KIOSK_COOKIE_SECRET`          | Kiosk | Signs the pairing cookie; at least 32 characters                                                                                                    |
-| `KIOSK_ID`                     | Kiosk | Name of this screen in visit records (default `kiosk-1`)                                                                                            |
-| `NEXT_PUBLIC_IDLE_RESET_MS`    | Kiosk | Milliseconds without a touch before the kiosk resets (default 60000)                                                                                |
-| `NEXT_PUBLIC_DEFAULT_LANGUAGE` | Kiosk | Language a new visit starts in: `en` (default) or `ar`                                                                                              |
-| `NEXT_PUBLIC_ARABIC_DIGITS`    | Kiosk | `true` shows Arabic-screen prices in Arabic-Indic digits (٨٥); default Western digits (85)                                                          |
-| `NEXT_PUBLIC_CAMEL_ENGINE`     | Kiosk | Camel animation: `three`, `motion` or `rive`; unset, `three` when a model URL is set, else `motion`; see [packages/camel](packages/camel/README.md) |
-| `NEXT_PUBLIC_CAMEL_MODEL_URL`  | Kiosk | Where the 3D camel model (`camel.glb`) is hosted; defaults to `/camel/camel.glb`                                                                    |
-| `NEXT_PUBLIC_CAMEL_QUALITY`    | Kiosk | `high` (default) or `low`, which uses the lighter model for weaker screens                                                                          |
+| Variable                       | App   | What it is                                                                                                                       |
+| ------------------------------ | ----- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                         | API   | Port for the API (default 4000)                                                                                                  |
+| `CORS_ORIGINS`                 | API   | Comma-separated list of allowed origins, e.g. `http://localhost:3000`                                                            |
+| `SUPABASE_URL`                 | API   | URL of your Supabase project                                                                                                     |
+| `SUPABASE_SERVICE_ROLE_KEY`    | API   | Supabase service role key; keep it secret                                                                                        |
+| `OPENAI_API_KEY`               | API   | Your OpenAI key; keep it secret                                                                                                  |
+| `OPENAI_REALTIME_MODEL`        | API   | The OpenAI Realtime model to use                                                                                                 |
+| `OPENAI_TEXT_MODEL`            | API   | The text model used when live voice is unavailable                                                                               |
+| `OPENAI_TRANSCRIPTION_MODEL`   | API   | Writes down what the visitor said, for captions                                                                                  |
+| `OPENAI_TTS_VOICE`             | API   | The camel's voice, default `ash`                                                                                                 |
+| `VOICE_ENABLED`                | API   | `true` to allow voice (default `false`); text and touch work either way                                                          |
+| `KIOSK_TOKEN`                  | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`)                                 |
+| `PUBLIC_RECAP_BASE_URL`        | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                                                       |
+| `RECAP_TTL_DAYS`               | API   | Days a recap link keeps working (default 90)                                                                                     |
+| `TRUST_PROXY_HOPS`             | API   | Proxies in front of the API, for rate limiting by client IP (default 1)                                                          |
+| `API_URL`                      | Kiosk | Where the API runs, e.g. `http://localhost:4000`. Server only                                                                    |
+| `KIOSK_TOKEN`                  | Kiosk | The same value as the API's `KIOSK_TOKEN`. Server only                                                                           |
+| `KIOSK_PIN`                    | Kiosk | 6–12 digit PIN the operator enters once on `/pair`                                                                               |
+| `KIOSK_COOKIE_SECRET`          | Kiosk | Signs the pairing cookie; at least 32 characters                                                                                 |
+| `KIOSK_ID`                     | Kiosk | Name of this screen in visit records (default `kiosk-1`)                                                                         |
+| `NEXT_PUBLIC_IDLE_RESET_MS`    | Kiosk | Milliseconds without a touch before the kiosk resets (default 60000)                                                             |
+| `NEXT_PUBLIC_DEFAULT_LANGUAGE` | Kiosk | Language a new visit starts in: `en` (default) or `ar`                                                                           |
+| `NEXT_PUBLIC_ARABIC_DIGITS`    | Kiosk | `true` shows Arabic-screen prices in Arabic-Indic digits (٨٥); default Western digits (85)                                       |
+| `NEXT_PUBLIC_CAMEL_ENGINE`     | Kiosk | `none` leaves the camel's stage empty (browser tests); unset, the 3D camel shows; see [packages/camel](packages/camel/README.md) |
+| `NEXT_PUBLIC_CAMEL_MODEL_URL`  | Kiosk | Where the 3D camel model (`camel.glb`) is hosted; defaults to `/camel/camel.glb`                                                 |
+| `NEXT_PUBLIC_CAMEL_QUALITY`    | Kiosk | `high` (default) or `low`, which uses the lighter model for weaker screens                                                       |
 
 The API and the kiosk server check their variables when they start and exit with a list of anything missing.
 

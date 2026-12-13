@@ -2,55 +2,33 @@
 
 import { lazy, Suspense } from "react";
 import type { CamelEngineProps } from "./camel-props.js";
-import { resolveEngine } from "./engine-choice.js";
-import { MotionCamel } from "./motion/MotionCamel.js";
 
-// Inlined by Next.js at build time.
-const ENGINE = resolveEngine(
-  typeof process === "undefined" ? undefined : process.env.NEXT_PUBLIC_CAMEL_ENGINE,
-  typeof process === "undefined" ? undefined : process.env.NEXT_PUBLIC_CAMEL_MODEL_URL,
-);
+/**
+ * NEXT_PUBLIC_CAMEL_ENGINE=none leaves the camel's stage empty: for browser tests, since headless
+ * Chrome draws WebGL in software at a frame or two a second. Inlined by Next.js at build time.
+ */
+const OFF =
+  (typeof process === "undefined" ? undefined : process.env.NEXT_PUBLIC_CAMEL_ENGINE)
+    ?.trim()
+    .toLowerCase() === "none";
 
-/** The engine this build uses for the camel. */
-export const CAMEL_ENGINE = ENGINE;
-
-// three.js and the model are only downloaded when the 3D engine is used.
+// three.js and the model are only downloaded in the browser, after the page itself.
 const LazyThreeCamel = lazy(() => import("./three/ThreeCamel.js"));
 
-/** The 3D camel, loaded on demand; the Motion camel stands in until it is ready. */
+/** The 3D camel, always on: the lab uses it to review the camel even where the kiosk's is off. */
 export function ThreeCamelEngine(props: CamelEngineProps & { timeScale?: number }) {
   return (
-    <Suspense fallback={<MotionCamel {...props} />}>
+    <Suspense fallback={null}>
       <LazyThreeCamel {...props} />
     </Suspense>
   );
 }
 
-// The Rive runtime is only downloaded when the Rive engine is used.
-const LazyRiveCamel = lazy(() => import("./rive/RiveCamel.js"));
-
-/** The Rive camel, loaded on demand; the Motion camel stands in until it is ready. */
-export function RiveCamelEngine(props: CamelEngineProps) {
-  return (
-    <Suspense fallback={<MotionCamel {...props} />}>
-      <LazyRiveCamel {...props} />
-    </Suspense>
-  );
-}
-
 /**
- * The animated camel. `<Camel emotion isListening isTalking mouthOpen size? ref />`;
- * the ref exposes greet(), hop() and bow(). The same API is kept by every engine,
- * chosen with NEXT_PUBLIC_CAMEL_ENGINE (three, motion or rive). Unset, it is three when
- * NEXT_PUBLIC_CAMEL_MODEL_URL is set and motion otherwise.
+ * The animated 3D camel. `<Camel emotion isListening isTalking mouthOpen size? ref />`; the ref
+ * exposes greet(), hop() and bow(). The stage stays empty until the model is ready, then the camel
+ * fades in.
  */
 export function Camel(props: CamelEngineProps) {
-  switch (ENGINE) {
-    case "motion":
-      return <MotionCamel {...props} />;
-    case "rive":
-      return <RiveCamelEngine {...props} />;
-    case "three":
-      return <ThreeCamelEngine {...props} />;
-  }
+  return OFF ? null : <ThreeCamelEngine {...props} />;
 }
