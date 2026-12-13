@@ -1,5 +1,6 @@
 import {
   DISCOVERY_COMPLETE,
+  MAX_FOLLOW_UPS,
   clearMatch,
   quietReply,
   catalogAnswer,
@@ -170,7 +171,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
       config,
       request,
       (await instructions(request.language, products)) +
-        (request.history.length ? "\n" + DISCOVERY_COMPLETE : ""),
+        (request.history.length >= MAX_FOLLOW_UPS ? "\n" + DISCOVERY_COMPLETE : ""),
     );
     req.log?.info({ sessionId: request.sessionId, channel: "text", ...usage }, "voice usage");
     res.set("Cache-Control", "no-store").json(reply);

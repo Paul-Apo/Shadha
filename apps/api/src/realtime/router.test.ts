@@ -97,7 +97,7 @@ describe("voice endpoints", () => {
     await post("/chat/text")
       .send({ ...visit, text, history: [{ heard, reply }] })
       .expect(200);
-    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)).instructions).toContain(
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)).instructions).not.toContain(
       "Discovery is over",
     );
     expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)).input).toEqual([
@@ -106,6 +106,29 @@ describe("voice endpoints", () => {
       { role: "user", content: text },
     ]);
   });
+
+  it.each([0, 1, 2, 3])(
+    "ends discovery after three follow-ups with %i previous answers",
+    async (count) => {
+      const { post, fetch } = fixture();
+      const history = [
+        { heard: "I love weekend dinners.", reply: "What makes them special?" },
+        { heard: "Hosting friends.", reply: "What do you like to set out for them?" },
+        { heard: "Incense.", reply: "Do you prefer a bold or gentle scent?" },
+      ].slice(0, count);
+      fetch.mockResolvedValueOnce(
+        Response.json({
+          output: [{ type: "message", content: [{ type: "output_text", text: "Thanks!" }] }],
+        }),
+      );
+      await post("/chat/text")
+        .send({ ...visit, text: "Something warm.", history })
+        .expect(200);
+      const { instructions } = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body));
+      expect(instructions).toContain("limit of 3 follow-up questions");
+      expect(instructions.includes("Discovery is over")).toBe(count === 3);
+    },
+  );
 
   it("stops probing when the visitor is unsure without requesting a model response", async () => {
     const { post, fetch } = fixture();

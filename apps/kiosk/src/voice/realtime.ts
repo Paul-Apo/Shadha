@@ -1,4 +1,5 @@
 import {
+  MAX_FOLLOW_UPS,
   endDiscoveryEvent,
   detectLanguage,
   performanceLine,
@@ -42,6 +43,8 @@ const eventSchema = z.object({
 const argumentsSchema = z.record(z.string(), z.unknown());
 
 interface ConnectionOptions {
+  /** Preserve the visit limit when switching from text or reconnecting. */
+  previousTurns?: number;
   sessionId: string;
   language: Language;
   mode: VoiceMode;
@@ -79,7 +82,7 @@ export function connectRealtime(options: ConnectionOptions) {
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let draining: ReturnType<typeof setTimeout> | undefined;
   let performance: string | null = null;
-  let visitorTurns = 0;
+  let visitorTurns = Math.min(options.previousTurns ?? 0, MAX_FOLLOW_UPS);
   let pendingTranscript: string | undefined;
   let transcriptTimer: ReturnType<typeof setTimeout> | undefined;
   function answer(text: string) {
@@ -87,7 +90,7 @@ export function connectRealtime(options: ConnectionOptions) {
     pendingTranscript = undefined;
     clearTimeout(transcriptTimer);
     // Send once, even if transcription timed out. Session rules and catalog stay in force.
-    if (++visitorTurns === 2) send(endDiscoveryEvent());
+    if (++visitorTurns === MAX_FOLLOW_UPS + 1) send(endDiscoveryEvent());
     performance = performanceLine(text, detectLanguage(text) ?? language);
     const caption = options.onTranscript(text);
     send(caption ? hostResponse(caption) : { type: "response.create" });

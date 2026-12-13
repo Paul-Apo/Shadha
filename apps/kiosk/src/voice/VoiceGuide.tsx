@@ -221,6 +221,7 @@ export function VoiceGuide({
         }
         const language = store.getState().language;
         connection.current = connectRealtime({
+          previousTurns: history.current.filter((turn) => turn.heard.trim()).length,
           sessionId,
           language,
           mode,
@@ -381,10 +382,10 @@ export function VoiceGuide({
     work.current = operation;
     const id = crypto.randomUUID();
     const previous = history.current
-      .slice(-CONTEXT_TURNS)
       .flatMap((turn) =>
         turn.heard.trim() && turn.saying.trim() ? [{ heard: turn.heard, reply: turn.saying }] : [],
-      );
+      )
+      .slice(-CONTEXT_TURNS);
     publish([...history.current, { id, heard: text, saying: "" }]);
     try {
       const sessionId = await visit.ensureSession();

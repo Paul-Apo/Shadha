@@ -93,12 +93,13 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
     const ended = () =>
       channel.send.mock.calls.filter(([event]) => String(event).includes("Discovery is over"));
     expect(ended()).toHaveLength(0);
-    for (const id of ["second", "third"]) {
+    for (const id of ["second", "third", "fourth", "fifth"]) {
       emit("input_audio_buffer.committed", { item_id: id });
       emit("conversation.item.input_audio_transcription.completed", {
         item_id: id,
         transcript: "I like welcoming friends.",
       });
+      expect(ended()).toHaveLength(id === "second" || id === "third" ? 0 : 1);
     }
     expect(ended()).toHaveLength(1);
     expect(JSON.parse(String(ended()[0]?.[0]))).toMatchObject({

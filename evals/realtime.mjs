@@ -1,4 +1,5 @@
 import {
+  MAX_FOLLOW_UPS,
   endDiscoveryEvent,
   clearMatch,
   quietReply,
@@ -115,7 +116,7 @@ export async function realtime(send, visit, products = []) {
             type: "conversation.item.create",
             item: { type: "message", role: "user", content: [{ type: "input_text", text }] },
           });
-        if (text && ++visitorTurns === 2) emit(endDiscoveryEvent());
+        if (text && ++visitorTurns === MAX_FOLLOW_UPS + 1) emit(endDiscoveryEvent());
         if (text)
           caption =
             quietReply(text, visit.language) ??

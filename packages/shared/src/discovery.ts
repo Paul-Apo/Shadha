@@ -2,6 +2,9 @@ import type { ProductSummary } from "./api.js";
 import type { Language } from "./session.js";
 import { scentPicks } from "./story.js";
 
+/** The kiosk has already asked the opener before the first visitor answer. */
+export const MAX_FOLLOW_UPS = 3;
+
 /** Shared by text and speech. A tool call is never another visitor turn. */
 export const DISCOVERY_COMPLETE =
   "Discovery is over for this visit. No more questions about the visitor, no requests for more detail. Use what they already said. If there is a genuine match, take the lead now: express excitement, show one available product and explain the fit, maker and AED price. Invite a concrete next step without asking for more background. If nothing fits, acknowledge their answer and let them browse in peace. Respect refusals and answer direct requests first. Never repeat a pitch.";
