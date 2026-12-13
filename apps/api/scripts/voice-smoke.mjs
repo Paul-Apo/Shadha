@@ -1,6 +1,7 @@
 // Live check of the voice setup: mints a short-lived session with the real settings
 // and tools, then sends one text question over the Realtime API and prints the reply.
 // Uses the OpenAI key from apps/api/.env (or the environment). Costs a fraction of a cent.
+import { voiceSchema } from "../dist/env.js";
 import { voiceTools } from "../dist/ai/tools.js";
 import { voiceInstructions } from "../dist/ai/prompt.js";
 
@@ -11,11 +12,10 @@ try {
 }
 
 const { OPENAI_API_KEY: key, OPENAI_REALTIME_MODEL: model } = process.env;
-const { OPENAI_TRANSCRIPTION_MODEL: transcription, OPENAI_TTS_VOICE: voice } = process.env;
-if (!key || !model || !transcription || !voice) {
-  console.error(
-    "Set OPENAI_API_KEY, OPENAI_REALTIME_MODEL, OPENAI_TRANSCRIPTION_MODEL and OPENAI_TTS_VOICE.",
-  );
+const { OPENAI_TRANSCRIPTION_MODEL: transcription } = process.env;
+const voice = voiceSchema.parse(process.env.OPENAI_TTS_VOICE);
+if (!key || !model || !transcription) {
+  console.error("Set OPENAI_API_KEY, OPENAI_REALTIME_MODEL and OPENAI_TRANSCRIPTION_MODEL.");
   process.exit(1);
 }
 

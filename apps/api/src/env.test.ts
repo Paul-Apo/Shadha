@@ -18,11 +18,16 @@ const valid = {
 describe("parseEnv", () => {
   it("parses a valid environment and applies defaults", () => {
     const env = parseEnv(valid);
+    expect(env.OPENAI_TTS_VOICE).toBe("test-voice");
     expect(env.PORT).toBe(4000);
     expect(env.NODE_ENV).toBe("development");
     expect(env.CORS_ORIGINS).toEqual(["http://localhost:3000", "https://kiosk.example"]);
     expect(env.RECAP_TTL_DAYS).toBe(90);
     expect(env.PUBLIC_RECAP_BASE_URL).toBe("http://localhost:3000/r");
+  });
+
+  it.each([undefined, "", "  "])("defaults the voice to Ash for %j", (voice) => {
+    expect(parseEnv({ ...valid, OPENAI_TTS_VOICE: voice }).OPENAI_TTS_VOICE).toBe("ash");
   });
 
   it("rejects a short kiosk token", () => {

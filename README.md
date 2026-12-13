@@ -143,7 +143,7 @@ cp apps/kiosk/.env.example apps/kiosk/.env.local
 | `OPENAI_REALTIME_MODEL`        | API   | The OpenAI Realtime model to use                                                                                                                    |
 | `OPENAI_TEXT_MODEL`            | API   | The text model used when live voice is unavailable                                                                                                  |
 | `OPENAI_TRANSCRIPTION_MODEL`   | API   | Writes down what the visitor said, for captions                                                                                                     |
-| `OPENAI_TTS_VOICE`             | API   | The camel's voice, e.g. `marin`                                                                                                                     |
+| `OPENAI_TTS_VOICE`             | API   | The camel's voice, default `ash`                                                                                                                    |
 | `VOICE_ENABLED`                | API   | `true` to allow voice (default `false`); text and touch work either way                                                                             |
 | `KIOSK_TOKEN`                  | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`)                                                    |
 | `PUBLIC_RECAP_BASE_URL`        | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                                                                          |

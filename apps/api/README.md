@@ -37,7 +37,7 @@ For optional email set `RESEND_API_KEY` and a verified sender in `RESEND_FROM` (
 
 ## Voice and recap
 
-`CAMEL_PERSONA_GENDER` accepts `neutral` (default) or `female`. Set `OPENAI_TTS_VOICE` to a [Realtime voice](https://developers.openai.com/api/docs/guides/realtime-conversations). For preview generation set `OPENAI_TTS_MODEL` in the API environment. The [speech previews](https://developers.openai.com/api/docs/guides/text-to-speech) include three extra choices, fable, nova and onyx, which are unavailable in Realtime.
+`CAMEL_PERSONA_GENDER` accepts `neutral` (default) or `female`. The voice defaults to `ash` when unset or blank. To override it, set `OPENAI_TTS_VOICE` to a [Realtime voice](https://developers.openai.com/api/docs/guides/realtime-conversations). For preview generation set `OPENAI_TTS_MODEL` in the API environment. The [speech previews](https://developers.openai.com/api/docs/guides/text-to-speech) include three extra choices, fable, nova and onyx, which are unavailable in Realtime.
 
 The profile editor lets a maker opt in to showing a photo on visitor recaps. The recap can download a vCard or follow an Instagram link when consent permits it. Both actions check current consent and require a valid recap for that maker. A saved download cannot be revoked remotely.
 
@@ -134,7 +134,7 @@ All guide routes require a kiosk token. `POST /realtime/session` checks the acti
 | `OPENAI_REALTIME_MODEL`      | Realtime speech model available to the project                              |
 | `OPENAI_TEXT_MODEL`          | Model with Responses API function calling                                   |
 | `OPENAI_TRANSCRIPTION_MODEL` | Realtime input-audio transcription model                                    |
-| `OPENAI_TTS_VOICE`           | Built-in voice supported by the Realtime model                              |
+| `OPENAI_TTS_VOICE`           | Realtime voice (defaults to `ash`)                                          |
 | `VOICE_ENABLED`              | Set to `true` to allow voice. Defaults to `false`. Text still works.        |
 | `OPENAI_SESSION_MAX_SECONDS` | Maximum voice connection time on the kiosk, 1–300 seconds. Defaults to 300. |
 
