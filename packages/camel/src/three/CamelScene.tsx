@@ -41,11 +41,8 @@ export interface CamelSceneProps {
   handle?: Ref<CamelHandle>;
 }
 
-/**
- * How far the camel turns from facing the viewer. Square on (0), it faces the visitor directly
- * and, being narrow from the front, fills its stage's height.
- */
-const TURN_DEG = 0;
+// Turn the torso toward the sculpt's natural head angle in both screen languages.
+const TURN_DEG = 30;
 const TURN = MathUtils.degToRad(TURN_DEG);
 const FOV = 28;
 /** Room left above the camel's head, as a share of its height. */
@@ -203,7 +200,7 @@ export function CamelScene(props: CamelSceneProps) {
     const view = controller.send({ type: "tick" }, t);
     const { mouthOpen, voiceBrightness, dir } = live.current;
     const pose = rig.frame(
-      { view, mouthOpen, brightness: voiceBrightness, dir, cameraTurn: TURN_DEG },
+      { view, mouthOpen, brightness: voiceBrightness, dir, cameraTurn: -TURN_DEG },
       t,
       (dt * 1000) / Math.max(1, live.current.timeScale ?? 1),
     );
@@ -223,7 +220,7 @@ export function CamelScene(props: CamelSceneProps) {
     }
     if (group.current) {
       group.current.position.set(pose.shift, -0.02 + pose.lift, 0);
-      group.current.rotation.y = -TURN * dir;
+      group.current.rotation.y = TURN;
     }
     dust.current = pose.dust;
     // Light: a little brighter when happy, cooler when serious; the eyes catch more of it when
