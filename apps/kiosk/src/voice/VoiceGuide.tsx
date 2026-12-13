@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  clearMatch,
+  quietReply,
   catalogAnswer,
   privateRecipeReply,
   budgetRequest,
@@ -219,7 +221,9 @@ export function VoiceGuide({
         }
         const language = store.getState().language;
         connection.current = connectRealtime({
+          previousTurns: history.current.filter((turn) => turn.heard.trim()).length,
           sessionId,
+          welcomeIndex: store.getState().welcomeIndex,
           language,
           mode,
           ptt,
@@ -249,14 +253,20 @@ export function VoiceGuide({
             const s = store.getState();
             const lang = detectLanguage(text) ?? s.language;
             const direct =
-              privateRecipeReply(text, lang) ?? catalogAnswer(text, lang, s.catalog[lang] ?? []);
+              quietReply(text, lang) ??
+              privateRecipeReply(text, lang) ??
+              catalogAnswer(text, lang, s.catalog[lang] ?? []);
             if (direct) return direct;
             const reply = pairingReply(text, lang, s.catalog[lang] ?? [], s.pairingDiscussed);
             if (reply) store.setState({ pairingDiscussed: true });
-            const budget = !reply && budgetRequest(text);
-            if (budget) {
-              const offer = budgetReply(budget, lang, s.catalog[lang] ?? []);
+            if (!reply && !history.current.some((turn) => turn.heard && turn.saying)) {
+              const budget = budgetRequest(text);
+              const items = s.catalog[lang] ?? [];
+              const offer = budget
+                ? budgetReply(budget, lang, items)
+                : clearMatch(text, lang, items);
               if (offer) {
+                express("excited");
                 void dispatchVoiceTool(kiosk, sessionId, offer.show, operation.signal, express);
                 return offer.reply;
               }
@@ -373,10 +383,10 @@ export function VoiceGuide({
     work.current = operation;
     const id = crypto.randomUUID();
     const previous = history.current
-      .slice(-CONTEXT_TURNS)
       .flatMap((turn) =>
         turn.heard.trim() && turn.saying.trim() ? [{ heard: turn.heard, reply: turn.saying }] : [],
-      );
+      )
+      .slice(-CONTEXT_TURNS);
     publish([...history.current, { id, heard: text, saying: "" }]);
     try {
       const sessionId = await visit.ensureSession();
@@ -387,6 +397,7 @@ export function VoiceGuide({
         {
           sessionId,
           language: store.getState().language,
+          welcomeIndex: store.getState().welcomeIndex,
           text,
           pairingDiscussed,
           history: previous,

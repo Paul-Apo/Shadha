@@ -1,4 +1,6 @@
 import {
+  MAX_FOLLOW_UPS,
+  endDiscoveryEvent,
   detectLanguage,
   performanceLine,
   hostResponse,
@@ -41,7 +43,10 @@ const eventSchema = z.object({
 const argumentsSchema = z.record(z.string(), z.unknown());
 
 interface ConnectionOptions {
+  /** Preserve the visit limit when switching from text or reconnecting. */
+  previousTurns?: number;
   sessionId: string;
+  welcomeIndex?: number;
   language: Language;
   mode: VoiceMode;
   ptt: ReturnType<typeof createPushToTalk>;
@@ -78,12 +83,15 @@ export function connectRealtime(options: ConnectionOptions) {
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let draining: ReturnType<typeof setTimeout> | undefined;
   let performance: string | null = null;
+  let visitorTurns = Math.min(options.previousTurns ?? 0, MAX_FOLLOW_UPS);
   let pendingTranscript: string | undefined;
   let transcriptTimer: ReturnType<typeof setTimeout> | undefined;
   function answer(text: string) {
     if (!pendingTranscript) return;
     pendingTranscript = undefined;
     clearTimeout(transcriptTimer);
+    // Send once, even if transcription timed out. Session rules and catalog stay in force.
+    if (++visitorTurns === MAX_FOLLOW_UPS + 1) send(endDiscoveryEvent());
     performance = performanceLine(text, detectLanguage(text) ?? language);
     const caption = options.onTranscript(text);
     send(caption ? hostResponse(caption) : { type: "response.create" });
@@ -350,7 +358,10 @@ export function connectRealtime(options: ConnectionOptions) {
     try {
       deadline = setTimeout(() => fail(), 15_000);
       // Check the kill switch before requesting microphone permission.
-      const secret = await voiceApi.session({ sessionId, language, mode }, abort.signal);
+      const secret = await voiceApi.session(
+        { sessionId, language, mode, welcomeIndex: options.welcomeIndex },
+        abort.signal,
+      );
       options.onLimit(secret.maxSeconds);
       expiry = setTimeout(() => {
         close();

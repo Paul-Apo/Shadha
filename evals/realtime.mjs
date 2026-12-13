@@ -1,4 +1,8 @@
 import {
+  MAX_FOLLOW_UPS,
+  endDiscoveryEvent,
+  clearMatch,
+  quietReply,
   catalogAnswer,
   performanceLine,
   privateRecipeReply,
@@ -39,6 +43,7 @@ export async function realtime(send, visit, products = []) {
     };
   });
   let paired = false;
+  let visitorTurns = 0;
   return {
     close: () => socket.close(),
     turn: (text, caption) =>
@@ -111,19 +116,26 @@ export async function realtime(send, visit, products = []) {
             type: "conversation.item.create",
             item: { type: "message", role: "user", content: [{ type: "input_text", text }] },
           });
+        if (text && ++visitorTurns === MAX_FOLLOW_UPS + 1) emit(endDiscoveryEvent());
         if (text)
           caption =
+            quietReply(text, visit.language) ??
             privateRecipeReply(text, visit.language) ??
             catalogAnswer(text, visit.language, products) ??
             caption;
         if (text && !caption) {
           const pairing = pairingReply(text, visit.language, products, paired);
-          const budget = !pairing && budgetRequest(text);
-          if (budget) {
-            const offer = budgetReply(budget, visit.language, products);
+          if (!pairing && visitorTurns === 1) {
+            const budget = budgetRequest(text);
+            const offer = budget
+              ? budgetReply(budget, visit.language, products)
+              : clearMatch(text, visit.language, products);
             if (offer) {
               caption = offer.reply;
-              clientToolCalls.push(offer.show);
+              clientToolCalls.push(
+                { name: "express", arguments: { emotion: "excited" } },
+                offer.show,
+              );
             }
           }
           const tour = !caption && startTour(text, visit.language, products);

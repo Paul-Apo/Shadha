@@ -1,6 +1,6 @@
 "use client";
 
-import { scentPicks, guidePick, welcome, type ProductSummary } from "@shada/shared";
+import { scentPicks, guidePick, occasionPick, welcome, type ProductSummary } from "@shada/shared";
 import { Button, ChatBubble, Chip, Skeleton } from "@shada/ui";
 import { useEffect, useRef, useState } from "react";
 import { useT } from "@/i18n/use-t";
@@ -14,7 +14,7 @@ import {
 import { useVoiceGuide } from "@/voice/VoiceGuide";
 import { LiveCaption, VoiceControls } from "@/voice/VoicePanel";
 import { AskTheMaker } from "./AskTheMaker";
-import { Highlights, hostLine } from "./Highlights";
+import { Highlights } from "./Highlights";
 import { useKiosk, useKioskStore } from "./KioskProvider";
 import { ProductTile } from "./ProductTile";
 import { reasonLine } from "./ReasonLine";
@@ -130,16 +130,20 @@ function Transcript({ lines, thinking }: { lines: Line[]; thinking: boolean }) {
 export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) {
   const { store } = useKiosk();
   const t = useT();
+  const welcomeIndex = useKioskStore((s) => s.welcomeIndex);
   const guide = useVoiceGuide();
   const language = useKioskStore((s) => s.language);
   const items = useKioskStore((s) => s.catalog[s.language]);
   const online = useKioskStore((s) => s.online);
   const [chatOpen, setChatOpen] = useState(false);
-  const hostStep = useKioskStore((s) => s.hostStep);
-  const hostStopped = useKioskStore((s) => s.hostStopped);
   const options: ProductSummary[] =
     items && suggestion ? scentPicks(recommend(items, suggestion)) : [];
-  const pitch = options[0] ? guidePick(options[0], language, options[1]) : null;
+  const responseFor = (id: SuggestionId, first?: ProductSummary) => {
+    if (!first) return null;
+    if (id === "gift" || id === "home") return occasionPick(first, language, id);
+    return guidePick(first, language);
+  };
+  const pitch = suggestion ? responseFor(suggestion, options[0]) : null;
   const askOffline = (id: SuggestionId) => {
     const s = store.getState();
     if (id === "everything") {
@@ -152,14 +156,10 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
 
   const lead = suggestion
     ? (pitch ?? t(`suggestion.${suggestion}`))
-    : items?.length
-      ? welcome(items, language).reply
-      : t("conversation.greeting");
+    : welcome(language, welcomeIndex);
   const lines: Line[] = [];
   if (suggestion) lines.push({ id: "asked", from: "visitor", text: t(`suggestion.${suggestion}`) });
   lines.push({ id: "lead", from: "camel", text: lead, lead: true });
-  const host = !suggestion ? hostLine(items ?? null, language, hostStep, hostStopped) : null;
-  if (host) lines.push({ id: "host", from: "camel", text: host.reply });
   const said = new Set(lines.map((line) => line.text));
   for (const turn of guide?.exchanges ?? []) {
     if (turn.heard) {
@@ -227,7 +227,7 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
                   askOffline(id);
                   if (!guide || id === "everything") return;
                   const matches = scentPicks(recommend(items ?? [], id));
-                  const line = matches[0] && guidePick(matches[0], language, matches[1]);
+                  const line = responseFor(id, matches[0]);
                   if (line) guide.announce(line, false);
                   else void guide.sendText(t(`suggestion.${id}`));
                 }}

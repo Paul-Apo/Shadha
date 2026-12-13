@@ -21,7 +21,7 @@ export async function buyTwoItems(
   await expect(
     page.getByRole("heading", {
       level: 2,
-      name: lang === "en" ? /Sample Maker A/ : /صانع تجريبي أ/,
+      name: lang === "en" ? /Shada.*\?/ : /شذى.*؟/,
     }),
   ).toBeVisible();
   await k.closeChat();

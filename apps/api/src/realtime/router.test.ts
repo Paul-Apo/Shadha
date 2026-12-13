@@ -66,6 +66,7 @@ describe("voice endpoints", () => {
       expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toMatchObject({
         session: {
           model: "test-realtime",
+          instructions: expect.stringContaining("Story first, product second"),
           audio: {
             input: {
               transcription: { model: "test-transcription" },
@@ -77,6 +78,93 @@ describe("voice endpoints", () => {
       });
     },
   );
+
+  it("keeps the visitor’s story when a follow-up asks for a budget pick", async () => {
+    const { post, fetch } = fixture();
+    const heard = "I love hosting friends after a night of stargazing.";
+    const reply = "What makes those evenings special?";
+    const text = "Show me a gift under AED 100.";
+    fetch.mockResolvedValueOnce(
+      Response.json({
+        output: [
+          {
+            type: "message",
+            content: [{ type: "output_text", text: "What scents do you like when friends visit?" }],
+          },
+        ],
+      }),
+    );
+    await post("/chat/text")
+      .send({ ...visit, text, history: [{ heard, reply }] })
+      .expect(200);
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)).instructions).not.toContain(
+      "Discovery is over",
+    );
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)).input).toEqual([
+      { role: "user", content: heard },
+      { role: "assistant", content: reply },
+      { role: "user", content: text },
+    ]);
+  });
+
+  it.each([0, 1, 2, 3])(
+    "ends discovery after three follow-ups with %i previous answers",
+    async (count) => {
+      const { post, fetch } = fixture();
+      const history = [
+        { heard: "I love weekend dinners.", reply: "What makes them special?" },
+        { heard: "Hosting friends.", reply: "What do you like to set out for them?" },
+        { heard: "Incense.", reply: "Do you prefer a bold or gentle scent?" },
+      ].slice(0, count);
+      fetch.mockResolvedValueOnce(
+        Response.json({
+          output: [{ type: "message", content: [{ type: "output_text", text: "Thanks!" }] }],
+        }),
+      );
+      await post("/chat/text")
+        .send({ ...visit, text: "Something warm.", history })
+        .expect(200);
+      const { instructions } = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body));
+      expect(instructions).toContain("limit of 3 follow-up questions");
+      expect(instructions.includes("Discovery is over")).toBe(count === 3);
+    },
+  );
+
+  it("stops probing when the visitor is unsure without requesting a model response", async () => {
+    const { post, fetch } = fixture();
+    const res = await post("/chat/text")
+      .send({ ...visit, text: "I don’t know." })
+      .expect(200);
+    expect(res.body.clientToolCalls).toEqual([]);
+    expect(res.body.reply).not.toContain("?");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+  it("drops a repeated request for more background while keeping the useful reply", async () => {
+    const { post, fetch } = fixture();
+    fetch.mockResolvedValueOnce(
+      Response.json({
+        output: [
+          {
+            type: "message",
+            content: [
+              {
+                type: "output_text",
+                text: "That sounds like a lovely evening. Can you tell me more?",
+              },
+            ],
+          },
+        ],
+      }),
+    );
+    const res = await post("/chat/text")
+      .send({
+        ...visit,
+        text: "Watching the stars.",
+        history: [{ heard: "Camping.", reply: "What do you enjoy most?" }],
+      })
+      .expect(200);
+    expect(res.body.reply).toBe("That sounds like a lovely evening.");
+  });
 
   it("rejects client tools and invalid server arguments", async () => {
     const { post } = fixture();
@@ -131,7 +219,7 @@ describe("voice endpoints", () => {
           output: [
             {
               type: "message",
-              content: [{ type: "output_text", text: "Hala wallah! What are you looking for?" }],
+              content: [{ type: "output_text", text: "Here’s the full stall. Take your time!" }],
             },
           ],
         }),
@@ -139,11 +227,12 @@ describe("voice endpoints", () => {
     const reply = await post("/chat/text").send({ ...visit, text: "Show me the catalog" });
     expect(reply.status).toBe(200);
     expect(reply.body).toEqual({
-      reply: "Hala wallah! What are you looking for?",
+      reply: "Here’s the full stall. Take your time!",
       clientToolCalls: [{ name: "show", arguments: { view: "grid" } }],
     });
     expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body))).toMatchObject({
       model: "test-text",
+      instructions: expect.stringContaining("Story first, product second"),
       store: false,
       input: expect.arrayContaining([
         { type: "function_call_output", call_id: "search", output: "[]" },

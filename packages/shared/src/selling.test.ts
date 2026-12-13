@@ -40,3 +40,14 @@ it("keeps both named and displayed recommendations strictly below the ceiling", 
   }
   expect(budgetRequest("Show me a gift under 100 USD")).toBeNull();
 });
+
+it("leaves personal stories, extra constraints and refusals for a contextual response", () => {
+  for (const words of [
+    "I was looking for a gift under AED 100 when I met my friend",
+    "Show me a gift for my mother under AED 150",
+    "I’m just browsing for gifts under AED 100",
+    "اقترح هدية لأمي أقل من ١٥٠ درهم",
+  ]) {
+    expect(budgetRequest(words)).toBeNull();
+  }
+});

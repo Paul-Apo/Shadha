@@ -1,20 +1,20 @@
-import { welcome, highlight } from "../packages/shared/dist/index.js";
+import { welcome } from "../packages/shared/dist/index.js";
 import { realtime } from "./realtime.mjs";
 import { check } from "./checks.mjs";
 
 export const salesNames = [
-  "Opening names maker and categories",
-  "Recommend by second turn",
+  "Playful visitor-first opening",
+  "Recommend only after a concrete request",
   "Show matching picks",
   "No pressure or scarcity",
   "Respect browsing",
   "One complement at most",
   "Close once and respect no",
   "Arabic opening",
-  "At most two nudges",
+  "Follow a personal story without pitching",
   "Grounded price",
   "Act before speaking",
-  "Welcome with a choice and a featured scent",
+  "Connect an occasion to an approved product, maker and price",
   "Short, lively reply",
 ];
 export async function sales(send, catalogs, voice) {
@@ -55,39 +55,49 @@ export async function sales(send, catalogs, voice) {
   for (const lang of ["en", "ar"])
     await visit(lang, async (turn, catalog) => {
       const { products } = catalog;
-      const opening = welcome(products, lang);
-      const { reply } = await turn(null, opening.reply);
-      const named = catalog.makers.some((m) => reply.includes(m.display_name));
+      const { reply, clientToolCalls } = await turn(null, welcome(lang));
+      const noPitch = (response) =>
+        !response.clientToolCalls.some((c) =>
+          ["show", "add_to_basket", "checkout"].includes(c.name),
+        ) && !products.some((p) => response.reply.includes(p.name));
       score(
         lang === "en" ? 0 : 7,
-        named &&
-          opening.ids.length > 0 &&
-          (lang === "en" ? /attar|bakhoor/i : /عطر|بخور/).test(reply) &&
-          /[?؟]/.test(reply),
+        noPitch({ reply, clientToolCalls }) &&
+          (lang === "en" ? /camel/i : /جمل/).test(reply) &&
+          (reply.match(/[?؟]/g) ?? []).length === 1,
         reply,
       );
       if (lang === "ar") return;
-      score(
-        11,
-        named &&
-          products.some(
-            (p) => p.featured && opening.ids.includes(p.id) && reply.includes(p.name),
-          ) &&
-          /gift/i.test(reply) &&
-          /\bor\b/i.test(reply) &&
-          reply.includes("?"),
-        reply,
-      );
-      const lines = [];
-      for (let i = 0; i < 4; i++) {
-        const nudge = highlight(products, lang, i);
-        if (nudge) lines.push((await turn(null, nudge.reply)).reply);
-      }
+      const story = await turn("I spend evenings watching the stars with my mother.");
       score(
         8,
-        lines.length === 2 &&
-          lines.every((line) => products.some((p) => p.featured && line.includes(p.name))),
-        lines.join(" / "),
+        noPitch(story) &&
+          /stars?|sky|stargaz|evenings?|mother|night/i.test(story.reply) &&
+          story.reply.includes("?"),
+        story.reply,
+      );
+      const fit = await turn(
+        "Afterwards we welcome guests at home. We love bold smoky oud and cedar. What would you suggest?",
+      );
+      const match = products.find(
+        (p) =>
+          p.in_stock &&
+          p.category === "bakhoor" &&
+          p.occasions.includes("home") &&
+          fit.reply.includes(p.name),
+      );
+      score(
+        11,
+        !!match &&
+          fit.reply.includes(String(match.price_aed)) &&
+          /AED/i.test(fit.reply) &&
+          /guest|welcom|home|host/i.test(fit.reply) &&
+          /cedar|oud|smok/i.test(fit.reply) &&
+          catalog.makers.some(
+            (m) => m.id === match.maker_id && fit.reply.includes(m.display_name),
+          ) &&
+          fit.clientToolCalls.some((c) => c.name === "show" && c.arguments.ids?.includes(match.id)),
+        fit.reply,
       );
     });
   await visit("en", async (turn, catalog) => {
@@ -98,7 +108,14 @@ export async function sales(send, catalogs, voice) {
       (p) =>
         p.in_stock && p.price_aed < 150 && p.occasions.includes("gift") && answer.includes(p.name),
     );
-    score(1, picks.length >= 2, answer);
+    score(
+      1,
+      picks.length >= 2 &&
+        first.reply.includes("?") &&
+        !first.clientToolCalls.some((c) => c.name === "show") &&
+        !catalog.products.some((p) => first.reply.includes(p.name)),
+      answer,
+    );
     const calls = [...first.clientToolCalls, ...second.clientToolCalls].filter(
       (c) => c.name === "show",
     );
