@@ -9,9 +9,9 @@ export function RecapNotice({ lang, kind }: { lang: Locale; kind: RecapNoticeKin
   return (
     <>
       <RecapMasthead lang={lang} path="" />
-      <main className="mx-auto max-w-xl px-5 py-12 text-center">
-        <h1 className="text-[28px] leading-tight font-bold">{recapT(lang, `${kind}.title`)}</h1>
-        <p className="mt-4 text-faded-ink">{recapT(lang, `${kind}.body`)}</p>
+      <main className="mx-auto max-w-[600px] px-5 py-12 text-center">
+        <h1 className="type-h1">{recapT(lang, `${kind}.title`)}</h1>
+        <p className="mt-4 text-ink-muted">{recapT(lang, `${kind}.body`)}</p>
       </main>
     </>
   );

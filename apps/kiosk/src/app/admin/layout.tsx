@@ -1,4 +1,4 @@
-import { fontVariables } from "../fonts";
+import { uiFontVariables } from "../ui-fonts";
 import "../globals.css";
 import "./studio.css";
 export const metadata = {
@@ -8,7 +8,7 @@ export const metadata = {
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={fontVariables}>
+    <html data-preset="desktop" lang="en" className={uiFontVariables}>
       <body className="studio">{children}</body>
     </html>
   );
