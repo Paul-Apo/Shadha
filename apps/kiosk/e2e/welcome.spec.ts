@@ -63,7 +63,9 @@ test("a silent attract screen starts one spoken welcome and shows the maker pick
   expect(requests[0]).toContain("attar");
   const k = kiosk(page, "en");
   await k.button(k.t("suggestion.gift")).tap();
+  await k.openChat();
   await expect(page.getByRole("heading", { level: 2 })).toContainText("rosewater");
+  await k.closeChat();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-greeting")));
   await expect.poll(() => requests.length).toBe(2);
   expect(requests[1]).toContain("Eid sweets");

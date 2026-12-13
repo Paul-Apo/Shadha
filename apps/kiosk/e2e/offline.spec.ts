@@ -18,7 +18,9 @@ for (const product of [SAMPLE.attar, SAMPLE.bakhoor2]) {
     await page.reload();
     await expect(page.getByText("Offline mode")).toBeVisible();
     await k.attract().tap();
+    await k.openChat();
     await expect(page.getByText(k.t("offline.caption"))).toBeVisible();
+    await k.closeChat();
     await k.button(k.t("suggestion.everything")).tap();
     await k.openProduct(product);
     await k.addToBasket();

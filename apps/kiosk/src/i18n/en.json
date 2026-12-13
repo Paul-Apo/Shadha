@@ -8,6 +8,8 @@
   "conversation.greeting": "Hala wallah! Welcome. Looking for a gift, or something for home?",
   "conversation.picks": "Shada's picks",
   "conversation.explore": "Explore {name}",
+  "conversation.chat": "Chat",
+  "conversation.closeChat": "Close chat",
   "suggestion.gift": "A gift for my mother",
   "suggestion.home": "Something for home",
   "suggestion.bakhoor": "What is bakhoor?",

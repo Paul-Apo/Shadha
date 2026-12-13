@@ -17,12 +17,14 @@ export async function buyTwoItems(
   await onScreen?.("attract");
 
   await k.attract().tap();
+  await k.openChat();
   await expect(
     page.getByRole("heading", {
       level: 2,
       name: lang === "en" ? /Sample Maker A/ : /صانع تجريبي أ/,
     }),
   ).toBeVisible();
+  await k.closeChat();
 
   await k.button(k.t("suggestion.gift")).tap();
   await expect(page.getByRole("heading", { name: k.t("recommend.title") })).toBeVisible();
