@@ -1,5 +1,6 @@
 import type { RecapMaker, RecapProduct, RecapResponse } from "@shada/shared";
 import { textDirection } from "@/lib/text-direction";
+import { translate } from "@/i18n";
 import { recapT } from "@/i18n/recap";
 import type { Locale } from "@/lib/locale";
 import { RecapMasthead } from "./RecapMasthead";
@@ -52,23 +53,79 @@ function ProductCard({ product, lang }: { product: RecapProduct; lang: Locale })
 
 function MakerCard({
   maker,
+  products,
+  base,
   lang,
   reorderBase,
 }: {
   maker: RecapMaker;
+  products: RecapProduct[];
+  base: string;
   lang: Locale;
   reorderBase: string;
 }) {
   const reorder = maker.reorderLinks[0];
+  const action = (type: "instagram" | "vcard") =>
+    base + "/" + type + "/" + maker.id + "?lang=" + lang;
+  const list = new Intl.ListFormat(lang);
+
   return (
     <article className="border border-line bg-surface p-2 rounded-[12px]">
       <div className="flex items-start justify-between gap-1">
-        <h3 className="type-h2">{maker.displayName}</h3>
+        {maker.photoUrl ? (
+          <>
+            {/* The public storage URL is supplied by the maker. */}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={maker.photoUrl}
+              alt=""
+              width={72}
+              height={72}
+              referrerPolicy="no-referrer"
+              className="size-9 object-cover rounded-full"
+            />
+          </>
+        ) : null}
+        <h3 className="type-h2">{recapT(lang, "maker.meet", { name: maker.displayName })}</h3>
         {maker.isSample ? <Stamp lang={lang} /> : null}
       </div>
+      {maker.bio ? <p className="mt-2">{maker.bio}</p> : null}
+      {maker.categories?.length ? (
+        <p className="mt-2">
+          <strong>{recapT(lang, "maker.makes")}</strong> ·{" "}
+          {list.format(maker.categories.map((c) => translate(lang, `category.${c}`)))}
+        </p>
+      ) : null}
       {maker.story ? <p className="mt-2">{maker.story}</p> : null}
+      {products.length > 0 && (
+        <>
+          <h4 className="type-h3 mt-3">{recapT(lang, "maker.visit")}</h4>
+          <ul>
+            {products.map((p) => (
+              <li key={p.id}>
+                {p.name}
+                {p.orderedQuantity > 0 &&
+                  " · " + recapT(lang, "product.ordered", { count: p.orderedQuantity })}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {maker.contacts.length > 0 ? (
         <>
+          <h4 className="type-h3 mt-3">{recapT(lang, "maker.reorder")}</h4>
+          <ol className="list-decimal ps-3">
+            {(["maker.step1", "maker.step2", "maker.step3"] as const).map((step) => (
+              <li key={step}>{recapT(lang, step)}</li>
+            ))}
+          </ol>
+          <a
+            className="inline-flex items-center min-h-6 underline text-bronze-ink"
+            href={action("vcard")}
+            rel="noreferrer nofollow"
+          >
+            {recapT(lang, "maker.save", { name: maker.displayName })}
+          </a>
           <h4 className="mt-3 type-caption text-ink-muted uppercase">
             {recapT(lang, "maker.contacts")}
           </h4>
@@ -86,12 +143,14 @@ function MakerCard({
                   </span>
                   {href ? (
                     <a
-                      href={href}
+                      href={c.channel === "instagram" ? action("instagram") : href}
                       rel="noopener noreferrer nofollow"
                       className="underline"
-                      dir="ltr"
+                      dir={c.channel === "instagram" ? undefined : "ltr"}
                     >
-                      {c.value}
+                      {c.channel === "instagram"
+                        ? recapT(lang, "maker.follow") + " · " + c.value
+                        : c.value}
                     </a>
                   ) : (
                     <span dir={c.channel === "pickup_note" ? undefined : "ltr"}>{c.value}</span>
@@ -104,15 +163,16 @@ function MakerCard({
       ) : null}
       {reorder ? (
         <a
+          aria-label={recapT(lang, "maker.orderAgain") + " · " + maker.displayName}
           href={`${reorderBase}${reorder.path}`}
           rel="noopener noreferrer nofollow"
           className="mt-4 flex min-h-7 items-center justify-center rounded-full bg-bronze-ink px-2 text-center type-body-strong text-on-bronze"
         >
-          {recapT(lang, "maker.orderAgain", { name: maker.displayName })}
+          {recapT(lang, "maker.orderAgain")} · {maker.displayName}
         </a>
-      ) : (
+      ) : maker.contacts.length === 0 ? (
         <p className="mt-3 text-ink-muted">{recapT(lang, "maker.noReorder")}</p>
-      )}
+      ) : null}
     </article>
   );
 }
@@ -169,7 +229,14 @@ export function RecapFrontPage({ recap, lang, reorderBase, path }: Props) {
             </h2>
             <div className="mt-4 space-y-2">
               {recap.makers.map((m) => (
-                <MakerCard key={m.id} maker={m} lang={lang} reorderBase={reorderBase} />
+                <MakerCard
+                  products={recap.products.filter((p) => p.makerId === m.id)}
+                  base={reorderBase + path}
+                  key={m.id}
+                  maker={m}
+                  lang={lang}
+                  reorderBase={reorderBase}
+                />
               ))}
             </div>
           </section>

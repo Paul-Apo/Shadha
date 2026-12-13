@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { Orders } from "./Orders";
+import { useState, useEffect } from "react";
 import {
   CONTACT_CHANNELS,
   productEdit,
@@ -15,7 +16,7 @@ import { Bilingual, Photo } from "./Fields";
 import { Preview } from "./Preview";
 import type { Send } from "./Admin";
 
-const tabs = ["Profile", "Products", "FAQ", "Contacts"] as const;
+const tabs = ["Profile", "Products", "FAQ", "Contacts", "Orders"] as const;
 type Props = { initial: AdminCatalog; send: Send };
 export function Studio({ initial, send }: Props) {
   const [makerId, setMaker] = useState(initial.makers[0]?.id);
@@ -46,7 +47,18 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
   const [contacts, setContacts] = useState(initial.contacts.filter((c) => c.maker_id === makerId));
   const [faq, setFaq] = useState(initial.faq);
   const [productId, selectProduct] = useState(products[0]?.id);
-  const [tab, setTab] = useState<(typeof tabs)[number]>("Profile");
+  const [tab, setTab] = useState<(typeof tabs)[number]>(() =>
+    typeof window !== "undefined" && new URLSearchParams(location.search).has("orders")
+      ? "Orders"
+      : "Profile",
+  );
+  const [audio, setAudio] = useState<AudioContext | null>(null);
+  useEffect(
+    () => () => {
+      void audio?.close();
+    },
+    [audio],
+  );
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const product = products.find((p) => p.id === productId);
@@ -123,6 +135,11 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
             key={t}
             aria-pressed={tab === t}
             onClick={() => {
+              if (t === "Orders" && window.AudioContext) {
+                const sound = audio ?? new AudioContext();
+                void sound.resume();
+                setAudio(sound);
+              }
               setTab(t);
               setMessage("");
             }}
@@ -131,12 +148,28 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
           </button>
         ))}
       </nav>
-      <div className="studio-grid">
+      <div className={tab === "Orders" ? "studio-orders" : "studio-grid"}>
         <fieldset disabled={busy}>
           <legend>{tab}</legend>
           <div className="studio-status" role="status">
             {busy ? "Saving…" : message}
           </div>
+          {tab === "Orders" && (
+            <>
+              {!audio && (
+                <button
+                  onClick={() => {
+                    const sound = new AudioContext();
+                    void sound.resume();
+                    setAudio(sound);
+                  }}
+                >
+                  Enable sound
+                </button>
+              )}
+              <Orders audio={audio} products={products} makerId={makerId} send={send} />
+            </>
+          )}
           {tab === "Profile" && (
             <form
               onSubmit={(e) => {
@@ -176,8 +209,18 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
                 send={send}
                 maker={makerId}
                 url={maker.photo_url}
-                set={(photo_url) => setMaker((m) => m && { ...m, photo_url })}
+                set={(photo_url) => setMaker((m) => m && { ...m, photo_url, recap_photo: false })}
               />
+              {maker.photo_url && (
+                <label className="studio-check">
+                  <input
+                    type="checkbox"
+                    checked={maker.recap_photo ?? false}
+                    onChange={(e) => setMaker({ ...maker, recap_photo: e.target.checked })}
+                  />
+                  I agree to show this photo on visitor recaps
+                </label>
+              )}
               <button>Save profile</button>
             </form>
           )}
@@ -409,7 +452,7 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
             </>
           )}
         </fieldset>
-        <Preview maker={maker} product={product} contacts={contacts} />
+        {tab !== "Orders" && <Preview maker={maker} product={product} contacts={contacts} />}
       </div>
     </>
   );

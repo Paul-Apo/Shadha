@@ -45,6 +45,31 @@ afterAll(async () => {
 });
 
 describe("POST /sessions/:id/checkout", () => {
+  it("commits checkout even when alert delivery fails", async () => {
+    let calls = 0;
+    const failing = createApp({
+      corsOrigins: [],
+      kioskToken: TOKEN,
+      recapBaseUrl: RECAP_BASE,
+      db,
+      notifyOrder: async () => {
+        calls++;
+        throw new Error("push unavailable");
+      },
+    });
+    const id = await startSession();
+    await request(failing)
+      .post("/sessions/" + id + "/checkout")
+      .set("x-kiosk-token", TOKEN)
+      .send({
+        items: [
+          { productId: P1_A_120, quantity: 1 },
+          { productId: P4_B_95, quantity: 1 },
+        ],
+      })
+      .expect(201);
+    expect(calls).toBe(2);
+  });
   it("needs the kiosk token", async () => {
     const id = await startSession();
     const res = await request(app)

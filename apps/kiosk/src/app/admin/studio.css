@@ -214,3 +214,11 @@ body.studio {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.studio-orders {
+  margin-block: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.studio-orders .studio-line {
+  margin-block: 1rem;
+  justify-content: flex-start;
+}

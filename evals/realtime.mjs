@@ -1,4 +1,7 @@
 import {
+  catalogAnswer,
+  performanceLine,
+  privateRecipeReply,
   budgetRequest,
   startTour,
   budgetReply,
@@ -96,7 +99,8 @@ export async function realtime(send, visit, products = []) {
                 },
               });
             }
-            respond();
+            const line = text && performanceLine(text, visit.language);
+            respond(line && calls[0]?.name === "express" ? hostResponse(line).response : {});
           } catch (error) {
             clearTimeout(timer);
             reject(error);
@@ -107,7 +111,12 @@ export async function realtime(send, visit, products = []) {
             type: "conversation.item.create",
             item: { type: "message", role: "user", content: [{ type: "input_text", text }] },
           });
-        if (text) {
+        if (text)
+          caption =
+            privateRecipeReply(text, visit.language) ??
+            catalogAnswer(text, visit.language, products) ??
+            caption;
+        if (text && !caption) {
           const pairing = pairingReply(text, visit.language, products, paired);
           const budget = !pairing && budgetRequest(text);
           if (budget) {

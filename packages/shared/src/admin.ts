@@ -1,3 +1,4 @@
+import { orderSchema } from "./session.js";
 import { z } from "zod";
 import { makerSchema, makerContactSchema, contactChannelSchema } from "./maker.js";
 import { productSchema, productFaqSchema, strengthSchema } from "./product.js";
@@ -20,6 +21,7 @@ export const profileEdit = z.strictObject({
   story_en: text,
   story_ar: text,
   stall_label: text,
+  recap_photo: z.boolean().optional(),
   photo_url: z.url().nullable(),
 });
 export const productEdit = z.strictObject({
@@ -64,3 +66,17 @@ export const approvalEdit = z.strictObject({ approved: z.boolean() });
 export const uploadResponse = z.strictObject({ url: z.url() });
 export const imageLimit = 2 * 1024 * 1024;
 export const imageTypes = ["image/jpeg", "image/png", "image/webp"] as const;
+
+export const makerOrders = z.array(
+  orderSchema
+    .pick({
+      id: true,
+      order_no: true,
+      status: true,
+      total_aed: true,
+      items: true,
+      created_at: true,
+    })
+    .extend({ local_order_no: z.string().nullable() }),
+);
+export const makerOrderFeed = z.object({ orders: makerOrders, publicKey: z.string().nullable() });

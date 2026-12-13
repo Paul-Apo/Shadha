@@ -86,6 +86,29 @@ describe("voice endpoints", () => {
     ).toBe(400);
   });
 
+  it("finishes an emotion turn after the first expression and skips the sales pitch", async () => {
+    const { fetch, post } = fixture();
+    fetch.mockResolvedValueOnce(
+      Response.json({
+        output: [
+          {
+            type: "function_call",
+            call_id: "face",
+            name: "express",
+            arguments: JSON.stringify({ emotion: "happy" }),
+          },
+        ],
+      }),
+    );
+    const res = await post("/chat/text")
+      .send({ ...visit, text: "Can you be happy?" })
+      .expect(200);
+    expect(res.body).toEqual({
+      reply: "Haha, like this!",
+      clientToolCalls: [{ name: "express", arguments: { emotion: "happy" } }],
+    });
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
   it("runs server calls in text mode and returns validated client calls", async () => {
     const { fetch, post } = fixture(false);
     fetch

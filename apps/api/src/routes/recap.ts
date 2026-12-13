@@ -16,6 +16,7 @@ import {
   type NewEvent,
 } from "../db/repositories/index.js";
 import { HttpError, notFound } from "../http/errors.js";
+import { instagramUrl, vcard } from "../recap/vcard.js";
 import { buildRecap } from "../recap/build-recap.js";
 import { reorderMessage } from "../reorder/messages.js";
 import { whatsappLink } from "../reorder/whatsapp.js";
@@ -58,6 +59,37 @@ export function recapRouter(db: Db, recapTtlDays: number): Router {
     res.json(recap);
   });
 
+  for (const action of ["vcard", "instagram"] as const) {
+    router.get(`/r/:token/${action}/:makerId`, async (req, res) => {
+      const params = reorderParamsSchema.safeParse(req.params);
+      if (!params.success) throw notFound("Contact not found");
+      const { session, token } = await sessionForToken(params.data.token);
+      const { lang } = recapQuerySchema.parse(req.query);
+      const recap = await buildRecap(db, session, token, lang ?? session.language);
+      const maker = recap.makers.find((m) => m.id === params.data.makerId);
+      if (!maker?.contacts.length) throw notFound("Contact not found");
+      res.set({
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "private, no-store",
+        "Referrer-Policy": "no-referrer",
+      });
+      const event = { session_id: session.id, maker_id: maker.id, product_id: null };
+      if (action === "instagram") {
+        const url = instagramUrl(
+          maker.contacts.find((c) => c.channel === "instagram")?.value ?? "",
+        );
+        if (!url) throw notFound("Contact not found");
+        await count(req, { ...event, type: "instagram_tap" });
+        res.redirect(302, url);
+        return;
+      }
+      await count(req, { ...event, type: "vcard_saved" });
+      res
+        .attachment("maker.vcf")
+        .set("Content-Type", "text/vcard; charset=utf-8")
+        .send(vcard(maker));
+    });
+  }
   router.get("/r/:token/reorder/:makerId", async (req, res) => {
     const params = reorderParamsSchema.safeParse(req.params);
     if (!params.success) throw notFound("Reorder link not found");
