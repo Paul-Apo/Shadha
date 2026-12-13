@@ -48,3 +48,4 @@ apps/kiosk/public/camel/camel-layered.svg
 *.glb
 *.blend
 *.blend1
+__pycache__/
