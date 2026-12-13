@@ -7,8 +7,7 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    },
-    "./assets/camel-layered.svg": "./assets/camel-layered.svg"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
@@ -16,16 +15,12 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "export:svg": "tsc -p tsconfig.build.json && node scripts/export-svg.mjs",
-    "sync:rive": "node scripts/sync-rive-assets.mjs",
     "build:model": "bash scripts/blender/build_all.sh"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
-    "@rive-app/react-canvas": "4.41.0",
     "@shada/shared": "workspace:*",
-    "motion": "^15.0.2",
     "three": "^0.187.0"
   },
   "devDependencies": {

@@ -83,6 +83,9 @@ export default defineConfig({
         KIOSK_ID: "kiosk-e2e",
         NEXT_PUBLIC_IDLE_RESET_MS: String(E2E_IDLE_MS),
         NEXT_PUBLIC_DEFAULT_LANGUAGE: "en",
+        // Headless Chrome draws WebGL in software at a frame or two a second, which would starve
+        // every other test; the 3D camel has its own test in the camel lab.
+        NEXT_PUBLIC_CAMEL_ENGINE: "none",
       },
       reuseExistingServer: false,
       timeout: 240_000,
