@@ -18,8 +18,7 @@
     "test": "vitest run",
     "export:svg": "tsc -p tsconfig.build.json && node scripts/export-svg.mjs",
     "sync:rive": "node scripts/sync-rive-assets.mjs",
-    "build:model": "node scripts/model/build-camel.mjs",
-    "render:model": "node scripts/model/render.mjs"
+    "build:model": "bash scripts/blender/build_all.sh"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
