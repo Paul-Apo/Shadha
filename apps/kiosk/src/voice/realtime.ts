@@ -1,7 +1,6 @@
 import {
   MAX_FOLLOW_UPS,
   endDiscoveryEvent,
-  detectLanguage,
   performanceLine,
   hostResponse,
   type Language,
@@ -9,7 +8,7 @@ import {
   type VoiceMode,
 } from "@shada/shared";
 import { z } from "zod";
-import { voiceApi } from "./api";
+import { voiceApi, VoiceRequestError } from "./api";
 import { createPushToTalk, type Phase } from "./push-to-talk";
 
 const callSchema = z.object({
@@ -69,6 +68,21 @@ const RETRACT_PREFIX = "retract-";
 
 /** Opens the connection on a visitor gesture. Closing also releases the microphone promptly. */
 export function connectRealtime(options: ConnectionOptions) {
+  // A successful HTTP handshake can still leave the peer stuck connecting.
+  // Retry that transport once, before any conversation can be lost or replayed.
+  let call = openPeer(options, () => {
+    call = openPeer(options);
+  });
+  return {
+    close: () => call.close(),
+    sync: () => call.sync(),
+    interrupt: () => call.interrupt(),
+    announce: (reply: string) => call.announce(reply),
+    retract: (ids: readonly string[]) => call.retract(ids),
+  };
+}
+
+function openPeer(options: ConnectionOptions, retry?: () => void) {
   const { sessionId, language, mode, ptt } = options;
   const abort = new AbortController();
   const audio = new Audio();
@@ -77,6 +91,8 @@ export function connectRealtime(options: ConnectionOptions) {
   let channel: RTCDataChannel | undefined;
   let mic: MediaStream | undefined;
   let ready = false;
+  let interrupted = false;
+  let stage = "session";
   let micEnabled = false;
   let lastPhase: Phase = "ready";
   let expiry: ReturnType<typeof setTimeout> | undefined;
@@ -92,7 +108,7 @@ export function connectRealtime(options: ConnectionOptions) {
     clearTimeout(transcriptTimer);
     // Send once, even if transcription timed out. Session rules and catalog stay in force.
     if (++visitorTurns === MAX_FOLLOW_UPS + 1) send(endDiscoveryEvent());
-    performance = performanceLine(text, detectLanguage(text) ?? language);
+    performance = performanceLine(text, language);
     const caption = options.onTranscript(text);
     send(caption ? hostResponse(caption) : { type: "response.create" });
   }
@@ -126,10 +142,10 @@ export function connectRealtime(options: ConnectionOptions) {
   }
   const processed = new Set<string>();
 
-  function close() {
+  function close(preservePress = false) {
     if (abort.signal.aborted) return;
     abort.abort();
-    ptt.clear();
+    if (!preservePress) ptt.clear();
     ptt.setPhase("ready");
     clearTimeout(transcriptTimer);
     clearTimeout(expiry);
@@ -147,6 +163,27 @@ export function connectRealtime(options: ConnectionOptions) {
 
   function fail(error?: unknown) {
     if (abort.signal.aborted) return;
+    // Never log audio, captions, session secrets or raw upstream messages.
+    console.warn(
+      "Voice connection ended",
+      stage,
+      peer?.iceConnectionState,
+      error instanceof VoiceRequestError
+        ? error.status
+        : error instanceof Error
+          ? error.name
+          : "timeout or transport",
+    );
+    if (
+      !ready &&
+      retry &&
+      stage === "WebRTC" &&
+      !(error instanceof DOMException && error.name === "NotAllowedError")
+    ) {
+      close(true);
+      retry();
+      return;
+    }
     close();
     options.onFailure(error);
   }
@@ -205,7 +242,14 @@ export function connectRealtime(options: ConnectionOptions) {
         )
         .catch(() => undefined);
     }
-    if (response.status === "failed" || response.status === "incomplete") {
+    if (interrupted) return;
+    if (response.status === "incomplete" || response.status === "cancelled") {
+      // A capped reply does not invalidate the WebRTC session.
+      handlingTools = false;
+      if (!responsesWithAudio && ptt.phase() === "thinking") phase("ready");
+      return;
+    }
+    if (response.status === "failed") {
       fail();
       return;
     }
@@ -236,7 +280,7 @@ export function connectRealtime(options: ConnectionOptions) {
         } catch {
           result = { error: "This action could not be completed." };
         }
-        if (abort.signal.aborted) return;
+        if (abort.signal.aborted || interrupted) return;
         send({
           type: "conversation.item.create",
           item: {
@@ -284,9 +328,15 @@ export function connectRealtime(options: ConnectionOptions) {
     if (!result.success) return;
     const event = result.data;
     if (process.env.NODE_ENV === "development") console.debug("[realtime]", event.type);
+    if (
+      interrupted &&
+      (event.type.startsWith("response.") || event.type.startsWith("output_audio_buffer."))
+    )
+      return;
     switch (event.type) {
       case "session.created":
         clearTimeout(deadline);
+        stage = "connected";
         ready = true;
         options.onReady();
         sync();
@@ -298,6 +348,7 @@ export function connectRealtime(options: ConnectionOptions) {
         if (mode === "quiet") phase("thinking");
         break;
       case "input_audio_buffer.committed":
+        interrupted = false;
         toolRounds = 0;
         if (event.item_id) options.onTurn(event.item_id);
         // Give transcription a bounded window to apply the same pairing rule as text.
@@ -329,13 +380,15 @@ export function connectRealtime(options: ConnectionOptions) {
         break;
       }
       case "output_audio_buffer.started":
+        audio.muted = false;
         responsesWithAudio++;
         phase("speaking");
         break;
       case "output_audio_buffer.stopped":
       case "output_audio_buffer.cleared":
         responsesWithAudio = Math.max(0, responsesWithAudio - 1);
-        if (responsesWithAudio === 0 && !handlingTools) phase("ready");
+        if (responsesWithAudio === 0 && !handlingTools && ptt.phase() === "speaking")
+          phase("ready");
         break;
       case "response.function_call_arguments.done":
         react({ ...event, type: "function_call" });
@@ -356,12 +409,14 @@ export function connectRealtime(options: ConnectionOptions) {
 
   async function open() {
     try {
-      deadline = setTimeout(() => fail(), 15_000);
+      deadline = setTimeout(() => fail(), 30_000);
       // Check the kill switch before requesting microphone permission.
       const secret = await voiceApi.session(
         { sessionId, language, mode, welcomeIndex: options.welcomeIndex },
         abort.signal,
       );
+      if (abort.signal.aborted) return;
+      stage = "microphone";
       options.onLimit(secret.maxSeconds);
       expiry = setTimeout(() => {
         close();
@@ -374,6 +429,9 @@ export function connectRealtime(options: ConnectionOptions) {
         stream.getTracks().forEach((track) => track.stop());
         return;
       }
+      clearTimeout(deadline);
+      deadline = setTimeout(() => fail(), retry ? 18_000 : 25_000);
+      stage = "WebRTC";
       mic = stream;
       options.onMic?.(stream);
       peer = new RTCPeerConnection();
@@ -403,7 +461,10 @@ export function connectRealtime(options: ConnectionOptions) {
         body: offer.sdp ?? "",
         signal: abort.signal,
       });
-      if (!answer.ok) throw new Error("Call setup failed");
+      if (!answer.ok) {
+        stage = "WebRTC HTTP " + answer.status;
+        throw new Error("Call setup failed");
+      }
       await peer.setRemoteDescription({ type: "answer", sdp: await answer.text() });
     } catch (error) {
       fail(error);
@@ -429,11 +490,26 @@ export function connectRealtime(options: ConnectionOptions) {
     phase("ready");
   }
 
+  function interrupt() {
+    if (!ready || abort.signal.aborted || ptt.phase() !== "speaking") return;
+    // response.done may already have arrived while the speaker is still playing.
+    // Stop local playback immediately and clear the remote buffer without deleting the visitor turn.
+    interrupted = true;
+    audio.muted = true;
+    responsesWithAudio = 0;
+    handlingTools = false;
+    performance = null;
+    send({ type: "response.cancel", event_id: RETRACT_PREFIX + crypto.randomUUID() });
+    send({ type: "output_audio_buffer.clear", event_id: RETRACT_PREFIX + crypto.randomUUID() });
+    phase("ready");
+  }
+
   void open();
   function announce(reply: string) {
     if (!ready || abort.signal.aborted || ptt.phase() !== "ready" || ptt.held()) return;
+    interrupted = false;
     phase("thinking");
     send(hostResponse(reply));
   }
-  return { close, sync, retract, announce };
+  return { close, sync, retract, announce, interrupt };
 }

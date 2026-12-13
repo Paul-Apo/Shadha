@@ -52,6 +52,23 @@ describe("voice endpoints", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["en", "Speak only in plain English"],
+    ["ar", "Speak only in simple Gulf Arabic"],
+  ])("keeps spoken product descriptions in the selected language %s", async (language, rule) => {
+    const { fetch, post } = fixture();
+    fetch.mockResolvedValue(Response.json({ value: "temporary-secret", expires_at: 123 }));
+    const reply = await post("/realtime/session").send({
+      ...visit,
+      language,
+      mode: "push_to_talk",
+    });
+    expect(reply.status).toBe(200);
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toMatchObject({
+      session: { instructions: expect.stringContaining(rule) },
+    });
+  });
+
   it.each(["quiet", "push_to_talk"])(
     "mints a scoped secret for %s without exposing the project key",
     async (mode) => {

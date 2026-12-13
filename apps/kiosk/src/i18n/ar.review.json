@@ -84,6 +84,8 @@
     "pair.failed",
     "pair.done",
     "pair.open",
+    "voice.interrupt",
+    "voice.permission",
     "voice.talk",
     "voice.startQuiet",
     "voice.quietOn",
