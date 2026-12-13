@@ -15,7 +15,7 @@ const ENGINE = resolveEngine(
 const LazyThreeCamel = lazy(() => import("./three/ThreeCamel.js"));
 
 /** The 3D camel, loaded on demand; the Motion camel stands in until it is ready. */
-export function ThreeCamelEngine(props: CamelEngineProps) {
+export function ThreeCamelEngine(props: CamelEngineProps & { timeScale?: number }) {
   return (
     <Suspense fallback={<MotionCamel {...props} />}>
       <LazyThreeCamel {...props} />

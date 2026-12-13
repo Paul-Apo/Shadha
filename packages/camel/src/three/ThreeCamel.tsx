@@ -79,7 +79,11 @@ export type ThreeCamelStatus = "loading" | "ready" | "fallback";
  * the model fails, or it takes longer than 10 s. Same props and handle as every engine.
  */
 export default function ThreeCamel(
-  props: CamelEngineProps & { onStatus?: (s: ThreeCamelStatus) => void },
+  props: CamelEngineProps & {
+    onStatus?: (s: ThreeCamelStatus) => void;
+    /** Slows the camel's clock, for frame-by-frame captures (the lab's ?slow=). */
+    timeScale?: number;
+  },
 ) {
   const { size, onStatus } = props;
   const random = useContext(CamelRandom);
@@ -118,7 +122,7 @@ export default function ThreeCamel(
 
   // The 3D camel frames itself to its box, so it fills the stage rather than the 2D artwork's shape.
   const height = typeof size === "number" ? size : "100%";
-  const { emotion, isListening, isTalking, mouthOpen, ref } = props;
+  const { emotion, isListening, isTalking, mouthOpen, voiceBrightness, ref } = props;
   // One handle for the page, forwarded to whichever camel is showing.
   const sceneHandle = useRef<CamelHandle>(null);
   const flatHandle = useRef<CamelHandle>(null);
@@ -170,10 +174,12 @@ export default function ThreeCamel(
                 isListening={isListening}
                 isTalking={isTalking}
                 mouthOpen={mouthOpen}
+                voiceBrightness={voiceBrightness}
                 dir={dir}
                 random={random}
                 reducedMotion={reduced}
                 quality={QUALITY}
+                timeScale={props.timeScale}
                 onReady={ready}
                 handle={sceneHandle}
               />

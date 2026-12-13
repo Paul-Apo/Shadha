@@ -28,11 +28,23 @@ Every engine keeps this API. `NEXT_PUBLIC_CAMEL_ENGINE` picks one: `three` rende
 
 A realistic dromedary drawn with three.js through React Three Fiber, under a warm studio light (built from light panels, so no download), a golden rim light and a soft contact shadow.
 
-- **Model.** "Golden_ Desert_ Camel 3d model free" by iRahulRajput, CC BY 4.0 (see [ATTRIBUTION.md](ATTRIBUTION.md)). The source has no skeleton, so `pnpm build:model <source.glb> <out-dir>` simplifies it, compresses its textures to WebP, gives it a 22-bone skeleton with skin weights computed from the bone layout (`scripts/model/skeleton.mjs`), and writes `camel.glb` (about 3 MB) and `camel-lite.glb` (about 0.5 MB), both meshopt-compressed. Model files are never committed: host them (for example in a public Supabase storage bucket) and set `NEXT_PUBLIC_CAMEL_MODEL_URL`, or copy them to `apps/kiosk/public/camel/` for local use.
-- **Motion.** `src/three/rig3d.ts` turns the controller's view into bone rotations each frame: breathing, neck sway, a wandering gaze, ear flicks every 4–8 s, a tail swish and a slow chew when idle; a jaw that follows `mouthOpen` with nods while talking; ears forward and a head tilt while listening; a head and ear pose per emotion (laugh tosses the head back with a bouncing open jaw; curious tilts towards the reading direction); and the greet, hop and bow triggers. The model has no eyelids, so it does not blink.
+- **Model.** "Golden_ Desert_ Camel 3d model free" by iRahulRajput, CC BY 4.0 (see [ATTRIBUTION.md](ATTRIBUTION.md)). It arrives as one closed, unrigged mesh with painted eyes, so it is prepared once in Blender, headless, by the scripts in `scripts/blender/`: `pnpm build:model <source.glb> <work-dir>` runs them all (about a minute) and writes `camel.glb` (about 2.5 MB, 2048 px textures) and `camel-lite.glb` (about 1.3 MB, 512 px), meshopt-compressed. Model files are never committed: host them (for example in a public Supabase storage bucket) and set `NEXT_PUBLIC_CAMEL_MODEL_URL`, or copy them to `apps/kiosk/public/camel/` for local use.
+  - `inspect_and_decimate.py` merges the seams, keeps the head at full detail and thins the body to about 110k triangles.
+  - `mouth.py` finds the lip seam (the most concave path between the mouth corners, `seam.py`) and cuts it open, weights the lower jaw, lines the mouth with a dark cavity, lower teeth and a tongue, and adds the shape keys `mouth_open`, `lips_wide`, `upper_lip_lift`, `lip_wobble_left`, `lip_wobble_right` and `chew`.
+  - `skeleton.py` adds 30 bones (spine, a five-bone neck, head, jaw, two-bone ears, tail, three-bone legs) and binds them with automatic weights, then sets the jaw and ear weights itself.
+  - `eyes.py` adds eyelids textured with the coat around each eye (`blink`, `half_closed`, `happy_squint`) and glossy eye caps that catch the light.
+  - `export.py` writes the rigged GLB; `scripts/model/optimise-rigged.mjs` compresses it. `test_mouth.py`, `test_poses.py`, `test_eyes.py` and `render_rig.py` render Workbench check images.
+  - Blender's glTF add-on needs numpy; if the Blender install lacks it, unpack a numpy wheel for Blender's Python and point `BLENDER_PYDEPS` at it.
+- **Acting.** Every frame, `src/three/rig3d.ts` turns the controller's view and the voice into bone turns, lip and eyelid shapes and stage cues (poses in `src/three/rig3d-poses.ts`), blended over about 300 ms:
+  - idle: breathing, neck sway, weight shifts, ear flicks every 2–3 s, a tail swish, a slow chew, blinks every 3–6 s (sometimes double), a wandering gaze with glances at the camera;
+  - noticing: when a visitor talks or the camel answers, the ears snap forward, it looks at the camera, blinks and its eyes brighten;
+  - listening: a head tilt, ears forward, slow blinks, small nods, the camera leaning in;
+  - talking: the jaw and `mouth_open` follow the voice's loudness; bright sounds widen and lift the lips (`voiceBrightness`, from `useVoiceShape`'s frequency bands); a lip wobbles on each syllable peak and the head nods on stressed ones; the mouth is shut in silence;
+  - emotions: happy (head up, squint, smile, a bob, warmer light), laugh (head back, bursts of an open mouth, squint, ear wiggle, bouncing shoulders, a tiny camera shake), excited (fast nods, a front-leg stomp with a puff of sand, the camera pulling back), curious (a strong tilt and lean towards the page's content, mirrored in Arabic, one ear up, the camera pushing in), serious (still, lips shut, ears back, slow blinks, cooler light), thinking (head up and aside, eyes half closed, a slow chew);
+  - greet (ears up, nods, a lip wobble), hop (a bounce and a puff of sand) and bow (a slow bow with the eyes closed).
 - **Fallbacks.** No WebGL, a load failure or no model within 10 s shows the Motion camel, which also shows while the model loads. A full model that fails to load tries the lite one first.
 - **Offline.** The kiosk's service worker keeps `camel.glb` and `camel-lite.glb` after their first download.
-- `pnpm render:model <model.glb> <out.png> [side|front|top|three] [pose.json]` draws a model in software (no browser), for checking the skin weights and poses.
+- **Review.** `/lab/camel?slow=8` runs the 3D camel's clock eight times slower, for frame-by-frame captures on slow machines.
 
 ### How it moves
 

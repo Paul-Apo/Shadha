@@ -141,6 +141,12 @@ export function CamelLab() {
   const fake = useFakeSpeech(source === "fake");
   const micLevel = useAudioLevel(source === "mic" ? mic : null);
   const mouthOpen = source === "fake" ? fake : source === "mic" ? micLevel : slider;
+  // ?slow=8 runs the 3D camel's clock 8x slower, for frame-by-frame review captures.
+  const [slow] = useState(() =>
+    typeof window === "undefined"
+      ? 1
+      : Number(new URLSearchParams(window.location.search).get("slow")) || 1,
+  );
 
   const camelProps: CamelProps = {
     emotion,
@@ -173,7 +179,7 @@ export function CamelLab() {
     <CamelRandom.Provider value={random}>
       <section className="flex flex-col gap-4">
         <Stage label="3D" testId="three-camel" tall>
-          <ThreeCamelEngine ref={three} {...camelProps} size="100%" />
+          <ThreeCamelEngine ref={three} {...camelProps} size="100%" timeScale={slow} />
         </Stage>
         <div className="grid grid-cols-2 gap-3">
           <Stage label="Motion" testId="live-camel">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ControllerView } from "../controller.js";
 import { seededRandom } from "../random.js";
-import { createRig3d, emotionPose3d } from "./rig3d.js";
+import { createRig3d, emotionPose3d, type Pose3d } from "./rig3d.js";
 
 const view = (patch: Partial<ControllerView> = {}): ControllerView => ({
   mode: "idle",
@@ -13,77 +13,112 @@ const view = (patch: Partial<ControllerView> = {}): ControllerView => ({
   ...patch,
 });
 
-/** Runs the rig for `ms` at 60 fps and returns the last pose. */
-function run(input: Parameters<ReturnType<typeof createRig3d>["frame"]>[0], ms: number, start = 0) {
-  const rig = createRig3d({ random: seededRandom(3), reducedMotion: false });
-  let pose = rig.frame(input, start, 16);
-  for (let t = start + 16; t <= start + ms; t += 16) pose = rig.frame(input, t, 16);
-  return pose;
+type Input = Parameters<ReturnType<typeof createRig3d>["frame"]>[0];
+const input = (patch: Partial<Input> = {}): Input => ({
+  view: view(),
+  mouthOpen: 0,
+  dir: 1,
+  cameraTurn: 46,
+  ...patch,
+});
+
+/** Runs the rig for `ms` at 60 fps and returns every pose. */
+function run(inp: Input | ((t: number) => Input), ms: number, seed = 3): Pose3d[] {
+  const rig = createRig3d({ random: seededRandom(seed), reducedMotion: false });
+  const poses: Pose3d[] = [];
+  for (let t = 0; t <= ms; t += 16)
+    poses.push(rig.frame(typeof inp === "function" ? inp(t) : inp, t, 16));
+  return poses;
 }
+const last = (poses: Pose3d[]) => poses[poses.length - 1] as Pose3d;
 
 describe("createRig3d", () => {
-  it("keeps the jaw closed when the camel is silent", () => {
-    // At a chew's closed phase (sin ≤ 0), with no voice, the jaw is shut.
-    const pose = run({ view: view({ talking: true }), mouthOpen: 0, dir: 1 }, 600);
+  it("keeps the mouth shut when the camel is silent", () => {
+    const pose = last(run(input({ view: view({ talking: true, mode: "talking" }) }), 600));
     expect(pose.bones.jaw[0]).toBeCloseTo(0, 1);
+    expect(pose.morphs.mouth_open).toBeCloseTo(0, 2);
   });
 
-  it("opens the jaw with the voice, within a natural range", () => {
-    const pose = run(
-      { view: view({ talking: true, mode: "talking" }), mouthOpen: 100, dir: 1 },
-      600,
+  it("opens the jaw and lips with the voice, within a natural range", () => {
+    const pose = last(
+      run(input({ view: view({ talking: true, mode: "talking" }), mouthOpen: 100 }), 600),
     );
     expect(pose.bones.jaw[0]).toBeGreaterThan(10);
-    expect(pose.bones.jaw[0]).toBeLessThanOrEqual(15.5);
+    expect(pose.bones.jaw[0]).toBeLessThanOrEqual(21);
+    expect(pose.morphs.mouth_open).toBeGreaterThan(0.6);
+  });
+
+  it("widens the lips on bright sounds", () => {
+    const talking = view({ talking: true, mode: "talking" });
+    const dark = last(run(input({ view: talking, mouthOpen: 80, brightness: 0.1 }), 600));
+    const bright = last(run(input({ view: talking, mouthOpen: 80, brightness: 0.9 }), 600));
+    expect(bright.morphs.lips_wide).toBeGreaterThan(dark.morphs.lips_wide + 0.3);
+  });
+
+  it("wobbles a lip on syllable peaks", () => {
+    const talking = view({ talking: true, mode: "talking" });
+    // A voice going up and down five times a second.
+    const poses = run(
+      (t) => input({ view: talking, mouthOpen: 50 + 50 * Math.sin((t / 1000) * Math.PI * 2 * 5) }),
+      2000,
+    );
+    const wobble = Math.max(
+      ...poses.map((p) => p.morphs.lip_wobble_left + p.morphs.lip_wobble_right),
+    );
+    expect(wobble).toBeGreaterThan(0.3);
+  });
+
+  it("blinks every few seconds", () => {
+    const poses = run(input(), 12000);
+    const blinks = poses.filter(
+      (p, i) => p.morphs.blink > 0.9 && (poses[i - 1]?.morphs.blink ?? 0) <= 0.9,
+    );
+    expect(blinks.length).toBeGreaterThanOrEqual(2);
   });
 
   it("blends into an emotion over about 300 ms", () => {
-    const happy = view({ emotion: "happy", mode: "emotion" });
-    const early = run({ view: happy, mouthOpen: 0, dir: 1 }, 48);
-    const settled = run({ view: happy, mouthOpen: 0, dir: 1 }, 600);
-    const target = emotionPose3d("happy", 1)["ear.L"]?.[0] ?? 0;
-    expect(Math.abs(early.bones["ear.L"][0] - target)).toBeGreaterThan(Math.abs(target) * 0.3);
-    // Ears settle on the held pose, give or take an ear flick.
-    expect(Math.abs(settled.bones["ear.L"][0] - target)).toBeLessThan(Math.abs(target) * 0.5 + 1);
+    const happy = input({ view: view({ emotion: "happy", mode: "emotion" }) });
+    const target = emotionPose3d("happy", 1).morphs?.happy_squint ?? 0;
+    expect(last(run(happy, 48)).morphs.happy_squint).toBeLessThan(target * 0.7);
+    expect(last(run(happy, 600)).morphs.happy_squint).toBeGreaterThan(target * 0.9);
   });
 
-  it("perks the ears forward while listening", () => {
-    const pose = run(
-      { view: view({ listening: true, mode: "listening" }), mouthOpen: 0, dir: 1 },
-      600,
+  it("makes the laugh unmistakable: the mouth bursts open again and again", () => {
+    const poses = run(input({ view: view({ emotion: "laugh", mode: "emotion" }) }), 3000);
+    const open = poses.map((p) => p.morphs.mouth_open);
+    let bursts = 0;
+    for (let i = 1; i < open.length; i++)
+      if ((open[i] ?? 0) > 0.7 && (open[i - 1] ?? 0) <= 0.7) bursts++;
+    expect(bursts).toBeGreaterThanOrEqual(4);
+  });
+
+  it("perks the ears forward and pushes the camera in while listening", () => {
+    const pose = last(run(input({ view: view({ listening: true, mode: "listening" }) }), 1500));
+    expect(pose.bones["ear.L.0"][0] + pose.bones["ear.R.0"][0]).toBeGreaterThan(30);
+    expect(pose.stage.push).toBeGreaterThan(0.02);
+  });
+
+  it("mirrors the curious tilt on right-to-left screens", () => {
+    expect(emotionPose3d("curious", 1).bones?.head?.[2]).toBe(
+      -(emotionPose3d("curious", -1).bones?.head?.[2] ?? 0),
     );
-    expect(pose.bones["ear.L"][0] + pose.bones["ear.R"][0]).toBeGreaterThan(30);
   });
 
-  it("mirrors the curious lean on right-to-left screens", () => {
-    expect(emotionPose3d("curious", 1).head?.[2]).toBe(
-      -(emotionPose3d("curious", -1).head?.[2] ?? 0),
-    );
-  });
-
-  it("lifts the camel during a hop and lowers the neck in a bow", () => {
+  it("lifts the camel during a hop, puffs sand on landing, lowers the neck in a bow", () => {
     const hop = run(
-      {
-        view: view({ trigger: "hop", mode: "trigger", triggerElapsed: 450 }),
-        mouthOpen: 0,
-        dir: 1,
-      },
-      16,
+      (t) => input({ view: view({ trigger: "hop", mode: "trigger", triggerElapsed: t }) }),
+      900,
     );
-    expect(hop.lift).toBeGreaterThan(0.04);
-    const bow = run(
-      {
-        view: view({ trigger: "bow", mode: "trigger", triggerElapsed: 1100 }),
-        mouthOpen: 0,
-        dir: 1,
-      },
-      16,
+    expect(Math.max(...hop.map((p) => p.lift))).toBeGreaterThan(0.05);
+    expect(last(hop).dust).toBe(1);
+    const bow = last(
+      run(input({ view: view({ trigger: "bow", mode: "trigger", triggerElapsed: 1100 }) }), 16),
     );
-    expect(bow.bones.neck3[0]).toBeGreaterThan(8);
+    expect(bow.bones.neck4[0]).toBeGreaterThan(8);
+    expect(bow.morphs.blink).toBeGreaterThan(0.9);
   });
 
   it("is deterministic for a given random seed", () => {
-    const input = { view: view(), mouthOpen: 0, dir: 1 as const };
-    expect(run(input, 5000)).toEqual(run(input, 5000));
+    expect(last(run(input(), 5000))).toEqual(last(run(input(), 5000)));
   });
 });
