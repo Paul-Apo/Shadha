@@ -200,7 +200,7 @@ export function emotionPose3d(emotion: Emotion, dir: 1 | -1): Patch {
 }
 
 /** Listening: the head tilts towards the visitor, ears forward, the camera leans in. */
-export const LISTENING: Patch = merge(neck(5), ears(30), {
-  bones: { head: [4, 0, 12] },
+export const LISTENING: Patch = merge(neck(2), ears(30), {
+  bones: { head: [2, 0, 4] },
   stage: { push: 0.04, catchlight: 0.3 },
 });

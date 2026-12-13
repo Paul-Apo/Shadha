@@ -57,9 +57,7 @@ interface Guide {
   stream: MediaStream | null;
   /** The visitor's microphone while voice is connected, for the level meter. */
   mic: MediaStream | null;
-  /** "Not what I said": drops a turn from the screen and from the model's conversation. */
-  retract(turnId: string): void;
-  notice: "unavailable" | "insecure" | "expired" | "textError" | null;
+  notice: "permission" | "unavailable" | "insecure" | "expired" | "textError" | null;
   press(source: string): void;
   release(source: string): void;
   selectMode(mode: VoiceMode): void;
@@ -131,8 +129,7 @@ export function VoiceGuide({
         setNotice(null);
         publish([]);
       } else if (current.language !== previous.language && current.languageSource !== "auto") {
-        // A switch we detected from speech keeps the call going: the model already answers
-        // in the language it hears, and the next session starts in the new language.
+        // A manual language change starts a new call with the selected language.
         work.current?.abort();
         closeConnection();
         setStatus("off");
@@ -158,11 +155,7 @@ export function VoiceGuide({
         side === "heard"
           ? list.findIndex((turn) => turn.id === id)
           : list.findIndex((turn) => turn.outputId === id);
-      // The screen follows the language the visitor speaks, in both directions.
-      const spoken = side === "heard" && final && !echo ? detectLanguage(text) : null;
-      if (spoken) {
-        void visit.switchLanguage(spoken, "auto");
-      }
+      // A noisy speech transcript is never permission to change the selected language.
       if (side === "heard" && at === -1) {
         publish([...list, { id, heard: clip(text), saying: "" }]);
         return;
@@ -183,7 +176,7 @@ export function VoiceGuide({
         ),
       );
     },
-    [publish, visit],
+    [publish],
   );
 
   const speakPending = useCallback(() => {
@@ -251,7 +244,7 @@ export function VoiceGuide({
           onHeard: (text) => reactToRequest(text, express),
           onTranscript: (text) => {
             const s = store.getState();
-            const lang = detectLanguage(text) ?? s.language;
+            const lang = s.language;
             const direct =
               quietReply(text, lang) ??
               privateRecipeReply(text, lang) ??
@@ -286,16 +279,23 @@ export function VoiceGuide({
           onFailure: (error) => {
             connection.current = null;
             setPhase("ready");
-            setStatus("text");
-            if (!(error instanceof VoiceRequestError && error.code === "voice_disabled"))
-              setNotice("unavailable");
+            requestedLine.current = null;
+            const disabled = error instanceof VoiceRequestError && error.code === "voice_disabled";
+            setStatus(disabled ? "text" : "off");
+            if (!disabled)
+              setNotice(
+                error instanceof DOMException && error.name === "NotAllowedError"
+                  ? "permission"
+                  : "unavailable",
+              );
           },
           onExpire: expire,
           onTool: (call, signal) => dispatchVoiceTool(kiosk, sessionId, call, signal, express),
         });
       } catch {
         if (!operation.signal.aborted) {
-          setStatus("text");
+          ptt.clear();
+          setStatus("off");
           setNotice("unavailable");
         }
       } finally {
@@ -307,6 +307,10 @@ export function VoiceGuide({
 
   const press = useCallback(
     (source: string) => {
+      if (ptt.phase() === "speaking") {
+        requestedLine.current = null;
+        connection.current?.interrupt();
+      }
       ptt.press(source);
       if (connection.current) connection.current.sync();
       else void start();
@@ -330,7 +334,8 @@ export function VoiceGuide({
       const target = e.target;
       if (
         target instanceof HTMLElement &&
-        target.closest("input,textarea,select,a,[contenteditable],button:not([data-talk])")
+        (target.closest("input,textarea,select,a,[contenteditable]") ||
+          (ptt.phase() !== "speaking" && target.closest("button:not([data-talk])")))
       )
         return;
       if (store.getState().basketOpen || store.getState().view.name === "handoff") return;
@@ -374,7 +379,8 @@ export function VoiceGuide({
     if (work.current) return false;
     store.setState({ hostStopped: true });
     const typed = detectLanguage(text);
-    if (typed) await visit.switchLanguage(typed, "auto");
+    if (typed && store.getState().languageSource !== "manual")
+      await visit.switchLanguage(typed, "auto");
     closeConnection();
     setStatus("text");
     setPhase("thinking");
@@ -433,14 +439,6 @@ export function VoiceGuide({
     }
   }
 
-  function retract(turnId: string) {
-    const turn = history.current.find((t) => t.id === turnId);
-    if (!turn) return;
-    const ids = [turn.id, turn.outputId].filter((id): id is string => Boolean(id));
-    connection.current?.retract(ids);
-    publish(history.current.filter((t) => t.id !== turnId));
-  }
-
   return (
     <Context.Provider
       value={{
@@ -450,7 +448,6 @@ export function VoiceGuide({
         mode,
         stream,
         mic,
-        retract,
         notice,
         press,
         release,

@@ -44,7 +44,7 @@ const BLEND_MS = 100;
 /** The model's head and neck are sculpted turned aside; looking at the camera makes up for it. */
 const HEAD_YAW = 28;
 /** A slightly lowered nose reads as looking at the visitor rather than over them. */
-const FACE_PITCH = 4;
+const FACE_PITCH = 16;
 const MOUTH_ATTACK_MS = 35;
 const MOUTH_RELEASE_MS = 80;
 /** How far the jaw opens at full voice. */
@@ -139,7 +139,7 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
 
       // Gaze: home is the visitor. The head and neck turn to the camera and stay there, with a
       // brief glance aside now and then; while engaged it never looks away.
-      const face = cameraTurn * dir + HEAD_YAW;
+      const face = cameraTurn + HEAD_YAW;
       if (nextLook === 0) look = lookTarget = { yaw: face, pitch: FACE_PITCH };
       if (now > nextLook) {
         const aside = nextLook !== 0 && random() < 0.3;
@@ -155,8 +155,12 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
         yaw: look.yaw + (gaze.yaw - look.yaw) * gk,
         pitch: look.pitch + (gaze.pitch - look.pitch) * gk,
       };
-      add(pose, neck(look.pitch * 0.4 * life, look.yaw * 0.6 * life));
-      add(pose, { bones: { head: [look.pitch * 0.6 * life, look.yaw * 0.4 * life, 0] } });
+      const pitch = FACE_PITCH + (look.pitch - FACE_PITCH) * life;
+      const yaw = face + (look.yaw - face) * life;
+      add(pose, neck(pitch * 0.25, yaw * 0.6));
+      add(pose, {
+        bones: { head: [pitch * 0.75, yaw * 0.4, 0] },
+      });
 
       // Weight shifts every few seconds.
       if (now > nextShift) {
@@ -323,6 +327,13 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
           hopLanded = landed;
         }
       } else hopLanded = false;
+      // Keep the eyes facing the visitor even when a curious pose or greeting turns the neck.
+      if (engaged) {
+        const { head, neck0, neck1, neck2, neck3, neck4 } = pose.bones;
+        const combinedYaw = head[1] + neck0[1] + neck1[1] + neck2[1] + neck3[1] + neck4[1];
+        add(pose, neck(0, (face - combinedYaw) * 0.6));
+        add(pose, { bones: { head: [0, (face - combinedYaw) * 0.4, 0] } });
+      }
       pose.dust = dust;
 
       // Keep the lids and lips within what the shapes were sculpted for.

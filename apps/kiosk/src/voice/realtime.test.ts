@@ -41,11 +41,13 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
   const onTool = vi.fn().mockResolvedValue({ ok: true }),
     onHeard = vi.fn(),
     onFailure = vi.fn();
+  let now = 0;
+  const ptt = createPushToTalk(() => now);
   const call = connectRealtime({
     sessionId: "sample",
     language: "en",
     mode: "push_to_talk",
-    ptt: createPushToTalk(),
+    ptt,
     onHeard,
     onFailure,
     onTool,
@@ -106,6 +108,37 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
       type: "conversation.item.create",
       item: { role: "system" },
     });
+    emit("output_audio_buffer.started");
+    call.interrupt();
+    ptt.press("key:Space");
+    call.sync();
+    expect(ptt.phase()).toBe("listening");
+    emit("output_audio_buffer.cleared");
+    emit("response.done", { response: { status: "cancelled" } });
+    expect(ptt.phase()).toBe("listening");
+    expect(channel.send).toHaveBeenCalledWith(expect.stringContaining("response.cancel"));
+    expect(channel.send).toHaveBeenCalledWith(expect.stringContaining("output_audio_buffer.clear"));
+    expect(channel.send).not.toHaveBeenCalledWith(
+      expect.stringContaining("conversation.item.delete"),
+    );
+    now += 600;
+    ptt.release("key:Space");
+    call.sync();
+    await vi.waitFor(() =>
+      expect(channel.send).toHaveBeenCalledWith(
+        expect.stringContaining("input_audio_buffer.commit"),
+      ),
+    );
+    emit("input_audio_buffer.committed", { item_id: "context" });
+    emit("conversation.item.input_audio_transcription.completed", {
+      item_id: "context",
+      transcript: "For my mother",
+    });
+    emit("output_audio_buffer.started");
+    expect(ptt.phase()).toBe("speaking");
+    emit("response.done", { response: { status: "incomplete" } });
+    emit("output_audio_buffer.stopped");
+    expect(ptt.phase()).toBe("ready");
     expect(onFailure).not.toHaveBeenCalled();
   } finally {
     call.close();
