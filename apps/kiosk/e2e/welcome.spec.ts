@@ -59,7 +59,7 @@ test("a silent attract screen asks one playful question and waits for a visitor 
   await kiosk(page, "en").attract().tap();
   await expect(page.getByTestId("highlights")).toHaveCount(0);
   await expect.poll(() => requests.length).toBe(1);
-  expect(requests[0]).toContain("what makes yours?");
+  expect(requests[0]).toContain(await page.getByRole("heading", { level: 2 }).innerText());
   expect(requests[0]).not.toContain("Sample Attar");
   const k = kiosk(page, "en");
   await k.button(k.t("suggestion.gift")).tap();

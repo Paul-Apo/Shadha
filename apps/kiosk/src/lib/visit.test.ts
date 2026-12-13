@@ -48,6 +48,22 @@ function fakeApi() {
 }
 
 describe("visit controller", () => {
+  it("rotates once per visitor through all twenty openings", async () => {
+    const store = createKioskStore();
+    const visit = createVisitController(store, fakeApi());
+    const seen = new Set<number>();
+    for (let i = 0; i < 20; i++) {
+      await visit.start();
+      const index = store.getState().welcomeIndex;
+      seen.add(index);
+      await visit.start();
+      expect(store.getState().welcomeIndex).toBe(index);
+      visit.end();
+    }
+    expect(seen.size).toBe(20);
+    await visit.start();
+    expect(store.getState().welcomeIndex).toBe(0);
+  });
   it("opens a session on the first tap after attract, once", async () => {
     const store = createKioskStore({ language: "ar" });
     const api = fakeApi();

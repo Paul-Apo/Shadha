@@ -54,6 +54,7 @@ export interface KioskState {
   online: boolean;
   pending: number;
   pairingDiscussed: boolean;
+  welcomeIndex: number;
   welcomed: boolean;
   hostStopped: boolean;
   picks: string[];
@@ -94,6 +95,7 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
     languageSource: null as LanguageSource | null,
     sessionId: null,
     pairingDiscussed: false,
+    welcomeIndex: 0,
     welcomed: false,
     hostStopped: false,
     picks: [],

@@ -54,6 +54,7 @@ export function Showcase({ className }: { className?: string }) {
 export function Highlights() {
   const { store } = useKiosk();
   const catalog = useCatalog();
+  const welcomeIndex = useKioskStore((s) => s.welcomeIndex);
   const guide = useVoiceGuide();
   const t = useT();
   const { language, hostStopped, picks, basketOpen, view } = useKioskStore((s) => s);
@@ -62,8 +63,8 @@ export function Highlights() {
   useEffect(() => {
     if (!active || store.getState().welcomed) return;
     store.setState({ welcomed: true });
-    guide?.announce(welcome(language), true);
-  }, [active, guide, language, store]);
+    guide?.announce(welcome(language, welcomeIndex), true);
+  }, [active, guide, language, store, welcomeIndex]);
   useEffect(() => {
     const stop = () => store.setState({ hostStopped: true });
     if (guide?.phase === "listening") stop();

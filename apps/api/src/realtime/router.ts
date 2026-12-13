@@ -39,6 +39,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
   async function instructions(
     language: "en" | "ar",
     products: Awaited<ReturnType<typeof listApprovedProducts>>,
+    welcomeIndex?: number,
   ) {
     const makers = await Promise.all(
       [...new Set(products.map((p) => p.maker_id))].map((id) => getMaker(db, id, language)),
@@ -50,6 +51,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
         m ? [{ id: m.id, display_name: m.display_name, story: m.story }] : [],
       ),
       config?.personaGender,
+      welcomeIndex,
     );
   }
   async function touch(sessionId: string) {
@@ -71,7 +73,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
     res.set("Cache-Control", "no-store");
     if (!config?.enabled)
       throw new HttpError(503, "voice_disabled", "Voice is off. Use text chat.");
-    const { sessionId, language, mode } = realtimeRequestSchema.parse(req.body);
+    const { sessionId, language, mode, welcomeIndex } = realtimeRequestSchema.parse(req.body);
     await touch(sessionId);
 
     const secret = await openAi(
@@ -82,7 +84,11 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
         session: {
           type: "realtime",
           model: config.realtimeModel,
-          instructions: await instructions(language, await listApprovedProducts(db, language)),
+          instructions: await instructions(
+            language,
+            await listApprovedProducts(db, language),
+            welcomeIndex,
+          ),
           tools: voiceTools,
           max_output_tokens: 600,
           audio: {
@@ -170,7 +176,7 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
       db,
       config,
       request,
-      (await instructions(request.language, products)) +
+      (await instructions(request.language, products, request.welcomeIndex)) +
         (request.history.length >= MAX_FOLLOW_UPS ? "\n" + DISCOVERY_COMPLETE : ""),
     );
     req.log?.info({ sessionId: request.sessionId, channel: "text", ...usage }, "voice usage");

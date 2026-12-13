@@ -223,6 +223,7 @@ export function VoiceGuide({
         connection.current = connectRealtime({
           previousTurns: history.current.filter((turn) => turn.heard.trim()).length,
           sessionId,
+          welcomeIndex: store.getState().welcomeIndex,
           language,
           mode,
           ptt,
@@ -396,6 +397,7 @@ export function VoiceGuide({
         {
           sessionId,
           language: store.getState().language,
+          welcomeIndex: store.getState().welcomeIndex,
           text,
           pairingDiscussed,
           history: previous,

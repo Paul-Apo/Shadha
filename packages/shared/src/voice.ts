@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { WELCOME_COUNT } from "./stall.js";
 import { id } from "./common.js";
 import { emotionSchema } from "./emotion.js";
 import { productCategorySchema, strengthSchema } from "./product.js";
@@ -49,7 +50,17 @@ export const clientVoiceTools = {
 export const voiceModeSchema = z.enum(["push_to_talk", "quiet"]);
 export type VoiceMode = z.infer<typeof voiceModeSchema>;
 const visit = { sessionId: id, language: languageSchema };
-export const realtimeRequestSchema = z.strictObject({ ...visit, mode: voiceModeSchema });
+const welcomeIndex = z
+  .number()
+  .int()
+  .min(0)
+  .max(WELCOME_COUNT - 1)
+  .optional();
+export const realtimeRequestSchema = z.strictObject({
+  ...visit,
+  welcomeIndex,
+  mode: voiceModeSchema,
+});
 export const realtimeResponseSchema = z.object({
   value: z.string().min(1),
   expiresAt: z.number().int().positive(),
@@ -68,6 +79,7 @@ const text = z.string().trim().min(1).max(1200);
 export const textChatRequestSchema = z.strictObject({
   ...visit,
   text,
+  welcomeIndex,
   pairingDiscussed: z.boolean().optional(),
   history: z
     .array(z.strictObject({ heard: text, reply: text }))

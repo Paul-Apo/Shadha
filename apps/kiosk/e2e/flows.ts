@@ -20,7 +20,7 @@ export async function buyTwoItems(
   await expect(
     page.getByRole("heading", {
       level: 2,
-      name: lang === "en" ? /what makes yours/ : /وش يزيّن يومكم/,
+      name: lang === "en" ? /Shada.*\?/ : /شذى.*؟/,
     }),
   ).toBeVisible();
 

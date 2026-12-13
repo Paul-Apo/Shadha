@@ -1,11 +1,11 @@
 import { queueCheckout, type LocalSlip } from "@/offline/checkout";
-import type { CheckoutResponse } from "@shada/shared";
+import { WELCOME_COUNT, type CheckoutResponse } from "@shada/shared";
 import type { LanguageSource } from "./language-choice";
 import type { ApiResult, KioskApi } from "./api";
 import type { Locale } from "./locale";
 import type { KioskStore } from "./store";
 
-type Store = Pick<KioskStore, "getState">;
+type Store = Pick<KioskStore, "getState" | "setState">;
 type SessionApi = Pick<
   KioskApi,
   "startSession" | "updateSession" | "endSession" | "checkout" | "recordEvent"
@@ -21,6 +21,15 @@ const isSessionEnded = (r: ApiResult<unknown>) =>
  */
 export function createVisitController(store: Store, api: SessionApi) {
   let generation = 0;
+  // Keep only the rotation position across reloads, never visitor data.
+  const key = "shada.nextWelcome";
+  let next = 0;
+  try {
+    const saved = Number(localStorage.getItem(key));
+    if (Number.isInteger(saved) && saved >= 0 && saved < WELCOME_COUNT) next = saved;
+  } catch {
+    // Storage may be disabled. The controller still rotates in memory.
+  }
 
   let opening: { generation: number; done: Promise<void> } | null = null;
 
@@ -58,7 +67,13 @@ export function createVisitController(store: Store, api: SessionApi) {
       const state = store.getState();
       if (state.view.name !== "attract") return;
       generation += 1;
-      state.setView({ name: "conversation" });
+      store.setState({ welcomeIndex: next, view: { name: "conversation" } });
+      next = (next + 1) % WELCOME_COUNT;
+      try {
+        localStorage.setItem(key, String(next));
+      } catch {
+        // Continue in memory.
+      }
       await openSession();
     },
 

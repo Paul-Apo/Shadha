@@ -139,6 +139,7 @@ function Transcript({
 export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) {
   const { store } = useKiosk();
   const t = useT();
+  const welcomeIndex = useKioskStore((s) => s.welcomeIndex);
   const guide = useVoiceGuide();
   const language = useKioskStore((s) => s.language);
   const items = useKioskStore((s) => s.catalog[s.language]);
@@ -161,7 +162,9 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
     }
   };
 
-  const lead = suggestion ? (pitch ?? t(`suggestion.${suggestion}`)) : welcome(language);
+  const lead = suggestion
+    ? (pitch ?? t(`suggestion.${suggestion}`))
+    : welcome(language, welcomeIndex);
   const lines: Line[] = [];
   if (suggestion) lines.push({ id: "asked", from: "visitor", text: t(`suggestion.${suggestion}`) });
   lines.push({ id: "lead", from: "camel", text: lead, lead: true });

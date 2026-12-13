@@ -29,3 +29,14 @@ it("counts approved products and selects only available highlights", () => {
   }
   expect(stallSummary([]).priceRange).toBeNull();
 });
+
+it("offers twenty distinct single-question greetings in each language", () => {
+  for (const lang of ["en", "ar"] as const) {
+    const lines = Array.from({ length: 20 }, (_, i) => welcome(lang, i));
+    expect(new Set(lines).size).toBe(20);
+    for (const line of lines) {
+      expect(line.match(/[?؟]/g)).toHaveLength(1);
+      expect(line).toContain(lang === "en" ? "Shada" : "شذى");
+    }
+  }
+});

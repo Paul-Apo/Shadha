@@ -46,6 +46,7 @@ interface ConnectionOptions {
   /** Preserve the visit limit when switching from text or reconnecting. */
   previousTurns?: number;
   sessionId: string;
+  welcomeIndex?: number;
   language: Language;
   mode: VoiceMode;
   ptt: ReturnType<typeof createPushToTalk>;
@@ -357,7 +358,10 @@ export function connectRealtime(options: ConnectionOptions) {
     try {
       deadline = setTimeout(() => fail(), 15_000);
       // Check the kill switch before requesting microphone permission.
-      const secret = await voiceApi.session({ sessionId, language, mode }, abort.signal);
+      const secret = await voiceApi.session(
+        { sessionId, language, mode, welcomeIndex: options.welcomeIndex },
+        abort.signal,
+      );
       options.onLimit(secret.maxSeconds);
       expiry = setTimeout(() => {
         close();
