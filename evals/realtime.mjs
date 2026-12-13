@@ -39,6 +39,7 @@ export async function realtime(send, visit, products = []) {
     };
   });
   let paired = false;
+  let visitorTurns = 0;
   return {
     close: () => socket.close(),
     turn: (text, caption) =>
@@ -111,6 +112,7 @@ export async function realtime(send, visit, products = []) {
             type: "conversation.item.create",
             item: { type: "message", role: "user", content: [{ type: "input_text", text }] },
           });
+        if (text) visitorTurns++;
         if (text)
           caption =
             privateRecipeReply(text, visit.language) ??
@@ -118,12 +120,15 @@ export async function realtime(send, visit, products = []) {
             caption;
         if (text && !caption) {
           const pairing = pairingReply(text, visit.language, products, paired);
-          const budget = !pairing && budgetRequest(text);
+          const budget = !pairing && visitorTurns === 1 && budgetRequest(text);
           if (budget) {
             const offer = budgetReply(budget, visit.language, products);
             if (offer) {
               caption = offer.reply;
-              clientToolCalls.push(offer.show);
+              clientToolCalls.push(
+                { name: "express", arguments: { emotion: "excited" } },
+                offer.show,
+              );
             }
           }
           const tour = !caption && startTour(text, visit.language, products);

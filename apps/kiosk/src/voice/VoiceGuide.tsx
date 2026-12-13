@@ -253,10 +253,14 @@ export function VoiceGuide({
             if (direct) return direct;
             const reply = pairingReply(text, lang, s.catalog[lang] ?? [], s.pairingDiscussed);
             if (reply) store.setState({ pairingDiscussed: true });
-            const budget = !reply && budgetRequest(text);
+            const budget =
+              !reply &&
+              !history.current.some((turn) => turn.heard && turn.saying) &&
+              budgetRequest(text);
             if (budget) {
               const offer = budgetReply(budget, lang, s.catalog[lang] ?? []);
               if (offer) {
+                express("excited");
                 void dispatchVoiceTool(kiosk, sessionId, offer.show, operation.signal, express);
                 return offer.reply;
               }

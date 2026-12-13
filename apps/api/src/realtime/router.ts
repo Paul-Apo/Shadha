@@ -140,13 +140,15 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
       res.set("Cache-Control", "no-store").json({ reply, clientToolCalls: [] });
       return;
     }
-    const budget = budgetRequest(request.text);
+    // Follow-ups need the preferences from the earlier exchange.
+    const budget = !request.history.length && budgetRequest(request.text);
     if (budget) {
       const offer = budgetReply(budget, request.language, products);
       if (offer) {
-        res
-          .set("Cache-Control", "no-store")
-          .json({ reply: offer.reply, clientToolCalls: [offer.show] });
+        res.set("Cache-Control", "no-store").json({
+          reply: offer.reply,
+          clientToolCalls: [{ name: "express", arguments: { emotion: "excited" } }, offer.show],
+        });
         return;
       }
     }

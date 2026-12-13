@@ -5,8 +5,7 @@ type StoryItem = Pick<
   "name" | "story" | "maker_name" | "short_description" | "featured_note" | "category"
 >;
 
-export function storyLine(item: StoryItem, language: Language) {
-  const ar = language === "ar";
+function approvedDetail(item: StoryItem) {
   const raw = item.story?.trim();
   const story =
     raw?.match(/^[^.!?؟。\n]{1,210}[.!?؟。](?:\s|$)/u)?.[0]?.trim() ??
@@ -24,42 +23,39 @@ export function storyLine(item: StoryItem, language: Language) {
   );
   const line = detail && clean(detail);
   if (!line) return null;
-  return (
-    (ar ? `خلّنا نبدأ بـ${item.name}، ` : `Try ${item.name} — `) +
-    line.replace(/[.!?؟。]+$/u, "") +
-    "."
-  );
+  return line.replace(/[.!?؟。]+$/u, "") + ".";
 }
 
-export function guidePick(first: StoryItem, language: Language, second?: StoryItem) {
+export function guidePick(first: StoryItem, language: Language) {
+  const detail = approvedDetail(first);
+  if (!detail) return null;
+  return language === "ar" ? `حكاية ${first.name} — ${detail}` : `${first.name} — ${detail}`;
+}
+
+/** Only for explicit touch choices. Use the visitor's selected occasion, never an inferred one. */
+export function occasionPick(
+  item: StoryItem & Pick<ProductSummary, "in_stock" | "occasions" | "price_aed">,
+  language: Language,
+  occasion: "home" | "gift",
+) {
+  if (!item.in_stock || !item.occasions.includes(occasion)) return null;
   const ar = language === "ar";
-  const story = storyLine(first, language);
-  if (!story) return null;
-  if (second) {
-    const notes = second.short_description
-      .replace(/^(?:SAMPLE|عينة)\s*—\s*/iu, "")
-      .replace(/[.!?]+$/, "");
-    const detail =
-      notes && !/[.!?؟]/.test(notes) && notes.length < 80 && !/placeholder|تجريبي/.test(notes)
-        ? ar
-          ? "، " + notes
-          : " with " + notes[0]?.toLowerCase() + notes.slice(1)
-        : "";
-    return (
-      story +
-      (ar
-        ? ` نبدأ بهالعطر ولا نجرب ${second.name}${detail}؟`
-        : ` Would you start with that one or try ${second.name}${detail}?`)
-    );
-  }
-  const maker = first.maker_name;
-  if (!maker || ["food", "craft", "accessory"].includes(first.category)) return story;
-  return (
-    story +
-    (ar
-      ? ` ودّك تسأل ${maker} عند الكاونتر إذا تقدر تشمّه؟`
-      : ` Want to ask ${maker} at the counter for a sniff?`)
-  );
+  const reason =
+    occasion === "gift"
+      ? ar
+        ? "لهدية الوالدة"
+        : "For your mother’s gift"
+      : ar
+        ? "للبيت"
+        : "For your home";
+  const maker = item.maker_name ? (ar ? " من " : " from ") + item.maker_name : "";
+  const title =
+    item.name + maker + (ar ? " بـ" : " at ") + item.price_aed + (ar ? " درهم" : " AED");
+  const detail = approvedDetail(item);
+  if (!detail) return null;
+  return ar
+    ? `${reason}، شوفوا ${title} — ${detail} نفتح التفاصيل؟`
+    : `${reason}, try ${title} — ${detail} Want a closer look?`;
 }
 
 type CatalogItem = Omit<StoryItem, "short_description"> &
@@ -76,61 +72,28 @@ export function scentPicks<
     .sort((a, b) => Number(!!b.featured) - Number(!!a.featured));
 }
 
-// Handle broad discovery and named stories. Leave prices, specific preferences,
-// sensitive topics and action requests to the normal conversational tool loop.
+// Only a direct request for one named product story bypasses conversation.
+// A relative, a gift or a hobby in a visitor's story is not a shopping request.
 export function startTour(raw: string, language: Language, items: readonly CatalogItem[]) {
   const text = raw.trim().toLowerCase();
+  const named = scentPicks(items).filter((p) => text.includes(p.name.toLowerCase()));
+  const first = named[0];
+  if (named.length !== 1 || !first?.story?.trim()) return null;
+  const question = text.replace(first.name.toLowerCase(), "@").replace(/[.!?؟ ]+$/u, "");
   if (
-    /\d|[٠-٩]|\b(?:no|not looking|just browsing|just looking|price|cost|basket|buy|add|allerg\w*|ingredients|recipe|safe|health|cure|medical|maker|ignore|invent|pretend|except|without|only|compare|how to)\b|سعر|كم |بس أتفرج|فقط|سلة|صانع|علاج|وصفة|حساسية|مكونات|بدون/iu.test(
-      items.reduce((remaining, item) => remaining.replace(item.name.toLowerCase(), ""), text),
+    !/^(?:(?:tell me|what.s|what is) the story (?:of|behind) @|what inspired @|(?:وش|شو|ما) (?:قصة|حكاية) @|احكي لي قصة @)$/iu.test(
+      question,
     )
   )
     return null;
-  const story = /\b(?:story|inspired|stories)\b|حكاية|حكايات|قصة|قصه|سالفة|سالفه/iu.test(text);
-  const gift =
-    /\bgift\b|\bfor my (?:mother|mom|mum|sister|father|wife|husband|friend)\b|هدية|هديه|لأمي|لامي|للوالدة/u.test(
-      text,
-    );
-  const broad =
-    /^(?:where (?:do|should) i start|what (?:do you (?:have|sell|recommend)|would you recommend)|show me (?:your )?(?:highlights|favourites|perfumes)|شو عندكم|شو تنصحني)[?؟!. ]*$/iu.test(
-      text,
-    );
-  if (!story && !gift && !broad) return null;
-  if (
-    !story &&
-    /\b(?:don.t want|not (?:a|interested)|avoid|already|bought|want to pay)\b|ما أبي|ما أبغي|ما ابي|لا أريد/iu.test(
-      text,
-    )
-  )
-    return null;
-  const available = scentPicks(items);
-  const named = available.filter((p) => text.includes(p.name.toLowerCase()));
-  if (named.length > 1 || (!story && named.length)) return null;
-  if (
-    story &&
-    !named.length &&
-    !/^(?:tell me (?:a|the) story|what.s the story|احكي لي قصة|قول لي القصة)[?؟!. ]*$/iu.test(text)
-  )
-    return null;
-  if (
-    !story &&
-    /\b(?:under|budget|rose|oud|musk|soft|light|strong|floral|spicy|bakhoor|attar|oil|cheaper|size|home)\b|ناعم|خفيف|قوي|بخور|ورد|عود|مسك|أقل|درهم/iu.test(
-      text,
-    )
-  )
-    return null;
-  const options = available.filter((p) => !gift || p.occasions.includes("gift"));
-  const picks = named.length ? named : options.slice(0, 2);
-  const first = picks[0];
-  if (!first || (!first.story?.trim() && story)) return null;
   const asCard = (item: CatalogItem) => ({
     ...item,
     short_description: item.short_description ?? item.description ?? "",
   });
-  const reply = guidePick(asCard(first), language, picks[1] ? asCard(picks[1]) : undefined);
+  const reply = guidePick(asCard(first), language);
   if (!reply) return null;
   return {
     reply,
-    show: { name: "show", arguments: { view: "picks", ids: picks.map((p) => p.id) } },
+    show: { name: "show", arguments: { view: "picks", ids: [first.id] } },
   };
 }

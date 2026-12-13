@@ -38,21 +38,14 @@ it("rotates silent clippings without starting a session", () => {
   expect(screen.getByRole("heading", { name: second.name })).toBeTruthy();
   expect(api.startSession).not.toHaveBeenCalled();
 });
-it("shows two picks then spotlights each once on silence and resets per visit", () => {
+it("welcomes once, leaves silence alone and resets on a new visit", () => {
   const { store } = setup();
-  expect(store.getState().picks).toEqual([first.id, second.id]);
-  act(() => vi.advanceTimersByTime(10000));
-  expect(store.getState().picks).toEqual([first.id]);
-  act(() => vi.advanceTimersByTime(10000));
-  expect(store.getState().picks).toEqual([second.id]);
-  act(() => vi.advanceTimersByTime(40000));
-  expect(store.getState().hostStep).toBe(2);
-  act(() => store.getState().resetVisit());
-  expect(store.getState().hostStep).toBe(-1);
-});
-it("leaves the visitor alone after an interaction", () => {
-  const { store } = setup();
+  expect(store.getState().welcomed).toBe(true);
+  act(() => vi.advanceTimersByTime(60000));
+  expect(store.getState().picks).toEqual([]);
+  expect(screen.queryByTestId("highlights")).toBeNull();
   fireEvent.pointerDown(window);
-  act(() => vi.advanceTimersByTime(30000));
-  expect(store.getState().hostStep).toBe(0);
+  expect(store.getState().hostStopped).toBe(true);
+  act(() => store.getState().resetVisit());
+  expect(store.getState().welcomed).toBe(false);
 });

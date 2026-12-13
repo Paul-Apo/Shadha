@@ -17,16 +17,12 @@ const unknownMaker = {
   error: "That maker could not be found. Please find a maker from the approved catalog.",
 };
 
-/** Proactive captions and requested recommendations share the same show action.
- * Only visitor requests should leave the current view or stop the silent timer. */
-export function showPicks(store: KioskContextValue["store"], ids: string[], hostStep?: number) {
+function showPicks(store: KioskContextValue["store"], ids: string[]) {
   const state = store.getState();
   const items = state.catalog[state.language] ?? [];
   if (ids.some((id) => !items.some((p) => p.id === id && p.in_stock))) return false;
   const picks = [...new Set(ids)];
-  if (hostStep === undefined)
-    store.setState({ picks, hostStopped: true, view: { name: "conversation" } });
-  else store.setState({ picks, hostStep });
+  store.setState({ picks, hostStopped: true, view: { name: "conversation" } });
   return true;
 }
 

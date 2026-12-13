@@ -67,29 +67,30 @@ export function shownPicks(
 // comparisons, other currencies and finer preferences to the conversational tools.
 export function budgetRequest(raw: string) {
   const text = raw.toLowerCase().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632));
-  if (!/\b(show|suggest|recommend|find|looking for)\b|اعرض|اقترح|رشح|دور|أبي|أبغي/.test(text))
-    return null;
-  if (
-    /\b(not|except|only|without|avoid|don.t|usd|eur|dollars?|pounds?)\b|[$€£]|بدون|ما أبي|فقط|ولا /.test(
-      text,
-    )
-  )
+  if (!/^(?:please )?(?:show|find|suggest|recommend)\b|^(?:اعرض|اقترح|رشح|دور)/iu.test(text.trim()))
     return null;
   const match =
     /(?:\bunder\b|\bbelow\b|أقل من|اقل من)\s*(?:(aed)\s*)?(\d+(?:\.\d+)?)(?![\d.,]\d)\s*(aed\b|درهم)?/u.exec(
       text,
     );
   if (!match?.[2] || (!match[1] && !match[3])) return null;
+  // Only short, self-contained requests are safe to filter locally. Leave any extra
+  // detail (recipient, routine, preference, exclusion) to the conversation.
+  const request = text.replace(match[0], "");
+  const words = request.split(/[\s.,!?،؟]+/u).filter(Boolean);
+  if (
+    words.some(
+      (word) =>
+        !/^(?:please|show|find|suggest|recommend|me|a|an|one|two|three|[123]|soft|strong|medium|gifts?|home|for|the|scents?|fragrances?|and|both|اعرض|اقترح|رشح|دور|لي|عطور|هدية|هديه|هدايا|للبيت|للمنزل|ناعم|قوي|متوسط|واحد|ثلاث)$/u.test(
+          word,
+        ),
+    )
+  )
+    return null;
   const gift = /\bgifts?\b|هدية|هديه|هدايا/.test(text);
   const home = /\bhome\b|للبيت|للمنزل/.test(text);
   const scents = /\b(?:scents?|fragrances?)\b|عطور/.test(text);
   if ((!gift && !home && !scents) || (gift && home)) return null;
-  if (
-    /\b(?:oud|attar|oil|bakhoor|dukhoon|mukhammariyya|craft|food|accessory|rose|musk|floral|woody)\b|عود|بخور|دخون|مسك|ورد/.test(
-      text,
-    )
-  )
-    return null;
   const strength = /\bsoft\b|ناعم/.test(text)
     ? "soft"
     : /\bstrong\b|قوي/.test(text)
@@ -97,12 +98,11 @@ export function budgetRequest(raw: string) {
       : /\bmedium\b|متوسط/.test(text)
         ? "medium"
         : null;
-  const request = text.replace(match[0], "");
-  const count = /\b(?:one|1)\b|واحد/.test(request)
-    ? 1
-    : /\b(?:three|3)\b|ثلاث/.test(request)
-      ? 3
-      : 2;
+  const count = /\b(?:three|3)\b|ثلاث/.test(request)
+    ? 3
+    : /\b(?:two|2|both|gifts|scents|fragrances)\b|عطور|هدايا/.test(request)
+      ? 2
+      : 1;
   return { limit: Number(match[2]), gift, home, scents, strength, count };
 }
 
@@ -137,7 +137,20 @@ export function budgetReply(
   if (!picks.length) return null;
   const ar = lang === "ar";
   const strengths = { soft: "ناعم", medium: "متوسط", strong: "قوي" };
+  const context = request.gift
+    ? ar
+      ? "للهدية"
+      : "For your gift"
+    : request.home
+      ? ar
+        ? "للبيت"
+        : "For your home"
+      : ar
+        ? "للعطور"
+        : "For your scent search";
   const reply =
+    context +
+    (ar ? "، " : ", ") +
     picks
       .map((p) => {
         const detail = p.strength ? (ar ? strengths[p.strength] : p.strength) : "";
@@ -146,7 +159,8 @@ export function budgetReply(
           ? `${p.name}${maker}، ${detail} بسعر ${p.price_aed} درهم`
           : `${p.name}${maker} — ${detail ? detail + " at " : ""}${p.price_aed} AED`;
       })
-      .join(ar ? "، و" : " and ") + ".";
+      .join(ar ? "، و" : " and ") +
+    (ar ? ". نفتح التفاصيل؟" : ". Want a closer look?");
   return {
     reply,
     show: { name: "show", arguments: { view: "picks", ids: picks.map((p) => p.id) } },

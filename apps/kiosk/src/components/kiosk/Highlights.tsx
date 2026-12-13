@@ -1,10 +1,8 @@
 "use client";
-import { useEffect, useEffectEvent, useState } from "react";
-import { highlight, welcome, type ProductSummary } from "@shada/shared";
+import { useEffect, useState } from "react";
+import { welcome, type ProductSummary } from "@shada/shared";
 import { Eyebrow, cx } from "@shada/ui";
 import { useT } from "@/i18n/use-t";
-import type { Locale } from "@/lib/locale";
-import { showPicks } from "@/voice/dispatcher";
 import { useVoiceGuide } from "@/voice/VoiceGuide";
 import { useKiosk, useKioskStore } from "./KioskProvider";
 import { KioskProductCard } from "./ProductTile";
@@ -52,46 +50,20 @@ export function Showcase({ className }: { className?: string }) {
   );
 }
 
-/** The line the camel is saying about the spotlit pick, while the visitor hasn't stepped in. */
-export function hostLine(
-  items: ProductSummary[] | null,
-  language: Locale,
-  hostStep: number,
-  hostStopped: boolean,
-) {
-  return items && hostStep > 0 && !hostStopped ? highlight(items, language, hostStep - 1) : null;
-}
-
-/**
- * The two picks the camel introduces when a visit starts, then spotlights one by one while
- * the visitor stays quiet. Any touch, key or speech stops the tour.
- */
+/** Ask once per visit. Only the visitor or an explicit show call brings up products. */
 export function Highlights() {
   const { store } = useKiosk();
   const catalog = useCatalog();
   const guide = useVoiceGuide();
   const t = useT();
-  const { language, hostStep, hostStopped, picks, basketOpen, view } = useKioskStore((s) => s);
+  const { language, hostStopped, picks, basketOpen, view } = useKioskStore((s) => s);
   const items = catalog.status === "ready" ? catalog.items : null;
-  const phase = guide?.phase;
   const active = view.name === "conversation" && !view.suggestion && !basketOpen && !hostStopped;
-  const announce = useEffectEvent((step: number) => {
-    if (!items || store.getState().hostStopped) return;
-    const line = step === 0 ? welcome(items, language) : highlight(items, language, step - 1);
-    if (!line) return;
-    if (!showPicks(store, line.ids, step)) return;
-    guide?.announce(line.reply, step === 0);
-  });
   useEffect(() => {
-    if (!active || !items?.length) return;
-    if (hostStep < 0) {
-      if (store.getState().hostStep < 0) announce(0);
-      return;
-    }
-    if (hostStep >= 2 || guide?.status === "connecting" || (phase && phase !== "ready")) return;
-    const timer = setTimeout(() => announce(hostStep + 1), 10000);
-    return () => clearTimeout(timer);
-  }, [active, hostStep, items, phase, guide?.status, store]);
+    if (!active || store.getState().welcomed) return;
+    store.setState({ welcomed: true });
+    guide?.announce(welcome(language), true);
+  }, [active, guide, language, store]);
   useEffect(() => {
     const stop = () => store.setState({ hostStopped: true });
     if (guide?.phase === "listening") stop();

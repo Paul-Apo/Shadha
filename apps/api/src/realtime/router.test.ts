@@ -66,6 +66,7 @@ describe("voice endpoints", () => {
       expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toMatchObject({
         session: {
           model: "test-realtime",
+          instructions: expect.stringContaining("Story first, product second"),
           audio: {
             input: {
               transcription: { model: "test-transcription" },
@@ -77,6 +78,31 @@ describe("voice endpoints", () => {
       });
     },
   );
+
+  it("keeps the visitor’s story when a follow-up asks for a budget pick", async () => {
+    const { post, fetch } = fixture();
+    const heard = "I love hosting friends after a night of stargazing.";
+    const reply = "What makes those evenings special?";
+    const text = "Show me a gift under AED 100.";
+    fetch.mockResolvedValueOnce(
+      Response.json({
+        output: [
+          {
+            type: "message",
+            content: [{ type: "output_text", text: "What scents do you like when friends visit?" }],
+          },
+        ],
+      }),
+    );
+    await post("/chat/text")
+      .send({ ...visit, text, history: [{ heard, reply }] })
+      .expect(200);
+    expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body)).input).toEqual([
+      { role: "user", content: heard },
+      { role: "assistant", content: reply },
+      { role: "user", content: text },
+    ]);
+  });
 
   it("rejects client tools and invalid server arguments", async () => {
     const { post } = fixture();
@@ -131,7 +157,7 @@ describe("voice endpoints", () => {
           output: [
             {
               type: "message",
-              content: [{ type: "output_text", text: "Hala wallah! What are you looking for?" }],
+              content: [{ type: "output_text", text: "Here’s the full stall. Take your time!" }],
             },
           ],
         }),
@@ -139,11 +165,12 @@ describe("voice endpoints", () => {
     const reply = await post("/chat/text").send({ ...visit, text: "Show me the catalog" });
     expect(reply.status).toBe(200);
     expect(reply.body).toEqual({
-      reply: "Hala wallah! What are you looking for?",
+      reply: "Here’s the full stall. Take your time!",
       clientToolCalls: [{ name: "show", arguments: { view: "grid" } }],
     });
     expect(JSON.parse(String(fetch.mock.calls[1]?.[1]?.body))).toMatchObject({
       model: "test-text",
+      instructions: expect.stringContaining("Story first, product second"),
       store: false,
       input: expect.arrayContaining([
         { type: "function_call_output", call_id: "search", output: "[]" },

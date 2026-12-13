@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { stallSummary, welcome, highlight } from "./stall.js";
+import { stallSummary, welcome } from "./stall.js";
 const item = {
   id: "a",
   name: "Oil",
@@ -21,13 +21,11 @@ it("counts approved products and selects only available highlights", () => {
     categories: { perfume_oil: 3 },
     priceRange: { min: 15, max: 20 },
   });
-  expect(welcome(items, "en")).toMatchObject({
-    ids: ["a"],
-    reply: expect.stringContaining("Maker — we have perfume oil"),
-  });
-  expect(welcome(items, "ar").reply).toContain("دهن عطر");
-  expect(highlight(items, "en", 0)?.reply).toContain("Soft");
-  expect(highlight(items, "en", 1)).toBeNull();
-  expect(highlight([item, item, item], "en", 2)).toBeNull();
+  expect(welcome("en")).toContain("camel host");
+  expect(welcome("ar")).toContain("جمل");
+  for (const lang of ["en", "ar"] as const) {
+    expect(welcome(lang).match(/[?؟]/g)).toHaveLength(1);
+    expect(welcome(lang)).not.toMatch(/gift|perfume|هدية|عطر/);
+  }
   expect(stallSummary([]).priceRange).toBeNull();
 });

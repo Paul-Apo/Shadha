@@ -120,8 +120,9 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
     const k = kiosk(page, "en");
     await page.goto("/");
     await k.attract().tap();
-    await expect(page.getByTestId("highlights")).toContainText("Sample highlight");
+    await expect(page.getByTestId("highlights")).toHaveCount(0);
     await k.button(k.t("suggestion.everything")).tap();
+    await expect(page.getByText("Sample highlight").first()).toBeVisible();
     await k.openProduct({ en: name, ar: "قطعة" });
     await admin.getByRole("button", { name: "Orders", exact: true }).click();
     await expect(admin.getByText("No orders yet today.")).toBeVisible();

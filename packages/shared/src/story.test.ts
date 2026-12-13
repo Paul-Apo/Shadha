@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { startTour, guidePick } from "./story.js";
+import { startTour, guidePick, occasionPick } from "./story.js";
 const oil = {
   id: "oil",
   name: "Citrus",
@@ -19,22 +19,33 @@ const rose = {
   featured: true,
   story: "The maker remembered a box of Eid sweets.",
 };
-it("leads with a maker story and a concrete second choice, and shows exactly those scents", () => {
-  const visit = startTour(
-    "I want a perfume for my mother, but I'm not sure where to start.",
-    "en",
-    [oil, rose],
-  );
-  expect(visit?.reply).toContain(rose.story);
-  expect(visit?.reply).toContain("Citrus with orange blossom");
-  expect(visit?.show.arguments.ids).toEqual(["rose", "oil"]);
+it("leaves a visitor’s story and vague gift requests to conversation", () => {
+  for (const words of [
+    "I bought a gift for my mother",
+    "I need a gift",
+    "I bake for my mother",
+    "أمي تحب الحكايات",
+    "هدية لأمي",
+    "Where should I start?",
+    "No thanks, just browsing",
+  ]) {
+    expect(startTour(words, "en", [oil, rose])).toBeNull();
+  }
 });
-it("answers a named Arabic story request and invites a smell without claiming testers", () => {
+it("connects a touch request to its occasion, maker, approved story and price", () => {
+  const pitch = occasionPick(rose, "en", "gift");
+  expect(pitch).toContain("mother");
+  expect(pitch).toContain(rose.story);
+  expect(pitch).toContain("Rose Mist from A at 60 AED");
+  expect(occasionPick(rose, "ar", "gift")).toContain("60 درهم");
+  expect(occasionPick(rose, "en", "home")).toBeNull();
+});
+it("answers a named Arabic story request directly", () => {
   const visit = startTour("وش قصة عطر الورد؟", "ar", [
     { ...rose, name: "عطر الورد", story: "فكرة العطر من حديقة البيت." },
   ]);
   expect(visit?.reply).toContain("حديقة البيت");
-  expect(visit?.reply).toContain("تشمّه");
+  expect(visit?.show.arguments.ids).toEqual(["rose"]);
 });
 it("keeps preferences, price questions and refusals out of the generic pitch", () => {
   for (const text of [
