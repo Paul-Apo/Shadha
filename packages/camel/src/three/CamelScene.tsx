@@ -48,6 +48,8 @@ export interface CamelSceneProps {
 const TURN_DEG = 0;
 const TURN = MathUtils.degToRad(TURN_DEG);
 const FOV = 28;
+/** Room left above the camel's head, as a share of its height. */
+const HEADROOM = 0.14;
 const KEY = 1.1;
 const RIM = 1.6;
 const WARM_KEY = new Color("#FFF4E2");
@@ -147,7 +149,11 @@ export function CamelScene(props: CamelSceneProps) {
   // Framed by the width the camel shows at its turn (nose-to-tail length seen at an angle, plus
   // its own width), so a camel facing the visitor fills its stage's height.
   const shown = (box.max.z - box.min.z) * Math.sin(TURN) + (box.max.x - box.min.x) * Math.cos(TURN);
-  const distance = useFitDistance(box.max.y - box.min.y + 0.04, shown);
+  // Room above the head, so a nod or a toss of the head stays inside the frame.
+  const height = box.max.y - box.min.y;
+  const headroom = height * HEADROOM;
+  const distance = useFitDistance(height + headroom + 0.04, shown);
+  const aim = (box.min.y + box.max.y + headroom) / 2;
 
   useEffect(() => {
     scene.traverse((o: Object3D) => {
@@ -236,11 +242,11 @@ export function CamelScene(props: CamelSceneProps) {
     const s = t / 1000;
     camera.position.set(
       Math.sin(s * 0.11) * 0.05 + pose.shake[0],
-      0.2 + Math.sin(s * 0.07) * 0.02 + pose.shake[1],
+      aim + 0.1 + Math.sin(s * 0.07) * 0.02 + pose.shake[1],
       distance * (1 - push.current),
     );
-    // Aimed a little above the middle, so the camel stands low on its stage, near the floor line.
-    camera.lookAt(0, 0.1, 0);
+    // Aimed at the middle of the camel and the room above it, so it stands on the floor line.
+    camera.lookAt(0, aim, 0);
   });
 
   const floor = box.min.y - 0.02;
