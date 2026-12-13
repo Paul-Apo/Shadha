@@ -12,42 +12,23 @@ export function latestTurn(exchanges: Exchange[]): Exchange | undefined {
   return exchanges.findLast((turn) => turn.heard || turn.saying);
 }
 
-/**
- * The live line: "Listening…" while the talk button is held, then what the camel heard, with
- * "Not what I said" one tap away on the newest turn.
- */
+/** Keep the microphone status visible only while listening. */
 export function LiveCaption({ className }: { className?: string }) {
   const guide = useVoiceGuide();
   const t = useT();
-  if (!guide) return null;
-  if (guide.phase === "listening") {
-    return <CaptionStrip state="listening" label={t("voice.listening")} className={className} />;
-  }
-  const turn = latestTurn(guide.exchanges);
-  if (!turn?.heard) return null;
-  return (
-    <CaptionStrip
-      state={guide.phase === "speaking" ? "speaking" : "heard"}
-      label={t("voice.heard")}
-      text={turn.heard === "…" ? t("voice.unclear") : turn.heard}
-      action={
-        <Chip size="compact" aria-pressed={undefined} onClick={() => guide.retract(turn.id)}>
-          {t("voice.notWhatISaid")}
-        </Chip>
-      }
-      className={className}
-    />
-  );
+  if (guide?.phase !== "listening") return null;
+  return <CaptionStrip state="listening" label={t("voice.listening")} className={className} />;
 }
 
-/** While the visitor browses: the camel's latest answer and what it heard, above the page. */
+/** While the visitor browses: the camel's latest answer and microphone controls, above the page. */
 export function VoiceCaptions() {
   const guide = useVoiceGuide();
   const t = useT();
   if (!guide) return null;
   const turn = latestTurn(guide.exchanges);
   const thinking = guide.phase === "thinking";
-  if (!turn && !thinking && guide.phase !== "listening") return null;
+  const showTalk = guide.phase === "speaking" || guide.phase === "listening";
+  if (!turn?.saying && !thinking && !showTalk) return null;
   return (
     <section aria-live="polite" className="flex shrink-0 flex-col gap-2 pb-2">
       {thinking ? (
@@ -58,6 +39,11 @@ export function VoiceCaptions() {
           <bdi className="line-clamp-3">{turn.saying}</bdi>
         </ChatBubble>
       ) : null}
+      {showTalk && (
+        <div>
+          <TalkButton />
+        </div>
+      )}
       <LiveCaption />
     </section>
   );
@@ -69,15 +55,15 @@ function TalkButton() {
   const listening = guide?.phase === "listening";
   const { level } = useMicLevel(guide?.mic ?? null, Boolean(guide && guide.phase !== "ready"));
   if (!guide) return null;
-  const blocked =
-    guide.status === "connecting" || guide.phase === "thinking" || guide.phase === "speaking";
+  const blocked = guide.status === "connecting" || guide.phase === "thinking";
+  const interrupt = guide.phase === "speaking";
   return (
     <Button
       data-talk
       aria-pressed={listening}
       size="compact"
       className="touch-none overflow-hidden px-6 select-none"
-      disabled={guide.mode === "quiet" && guide.status === "connected"}
+      disabled={!interrupt && guide.mode === "quiet" && guide.status === "connected"}
       onPointerDown={(event) => {
         if (event.button !== 0 || blocked) return;
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -87,19 +73,21 @@ function TalkButton() {
       onPointerCancel={(event) => guide.release(`pointer:${event.pointerId}`)}
       onLostPointerCapture={(event) => guide.release(`pointer:${event.pointerId}`)}
       onClick={(event) => {
-        if (event.detail !== 0 || blocked || guide.mode !== "quiet") return;
+        if (event.detail !== 0 || blocked || (!interrupt && guide.mode !== "quiet")) return;
         guide.press("quiet");
         guide.release("quiet");
       }}
     >
       {t(
-        guide.status === "connecting"
-          ? "voice.connecting"
-          : guide.mode === "push_to_talk"
-            ? "voice.talk"
-            : guide.status === "connected"
-              ? "voice.quietOn"
-              : "voice.startQuiet",
+        interrupt
+          ? "voice.interrupt"
+          : guide.status === "connecting"
+            ? "voice.connecting"
+            : guide.mode === "push_to_talk"
+              ? "voice.talk"
+              : guide.status === "connected"
+                ? "voice.quietOn"
+                : "voice.startQuiet",
       )}
       {listening ? (
         // Live input level while the button is held, so the visitor sees it hears them.

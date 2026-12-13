@@ -33,6 +33,30 @@ function run(inp: Input | ((t: number) => Input), ms: number, seed = 3): Pose3d[
 const last = (poses: Pose3d[]) => poses[poses.length - 1] as Pose3d;
 
 describe("createRig3d", () => {
+  it("faces the visitor over a turned body in either layout", () => {
+    for (const dir of [1, -1] as const) {
+      for (const listening of [true, false]) {
+        const poses = run(
+          input({
+            dir,
+            cameraTurn: -30,
+            view: view({ listening, talking: !listening, emotion: "curious" }),
+          }),
+          1000,
+        );
+        for (const { bones } of poses) {
+          const yaw =
+            bones.head[1] +
+            bones.neck0[1] +
+            bones.neck1[1] +
+            bones.neck2[1] +
+            bones.neck3[1] +
+            bones.neck4[1];
+          expect(30 + yaw - 28).toBeCloseTo(0);
+        }
+      }
+    }
+  });
   it("keeps the mouth shut when the camel is silent", () => {
     const pose = last(run(input({ view: view({ talking: true, mode: "talking" }) }), 600));
     expect(pose.bones.jaw[0]).toBeCloseTo(0, 1);
