@@ -66,11 +66,11 @@ test("a silent attract screen asks one playful question and waits for a visitor 
   await k.closeChat();
   await k.button(k.t("suggestion.gift")).tap();
   await k.openChat();
-  await expect(page.getByRole("heading", { level: 2 })).toContainText("rosewater");
+  await expect(page.getByRole("heading", { level: 2 })).toContainText("perfume without alcohol");
   await k.closeChat();
   await page.evaluate(() => window.dispatchEvent(new Event("finish-greeting")));
   await expect.poll(() => requests.length).toBe(2);
-  expect(requests[1]).toContain("Eid sweets");
+  expect(requests[1]).toContain("perfume without alcohol");
   expect(requests[1]).toContain("85 AED");
   await page.getByRole("button", { name: "Explore Sample Attar" }).tap();
   await expect(page.getByRole("heading", { name: "Sample Attar", exact: true })).toBeVisible();
