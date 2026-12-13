@@ -2,6 +2,8 @@
 @import "@shada/ui/theme.css";
 @source "./r";
 @source "./admin";
+@source "./credits";
+@source "../components/PhotoByline.tsx";
 @source "../components/recap";
 @source "../../../../packages/ui/src";
 @layer base {

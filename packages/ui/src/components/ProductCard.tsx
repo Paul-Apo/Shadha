@@ -46,7 +46,7 @@ export function ProductCard({
       <ProductImage
         {...image}
         ratio={row ? "square" : image?.ratio}
-        badge={row ? undefined : badge}
+        badge={row && !image?.src ? undefined : badge}
       />
       <div className={cx("flex min-w-0 flex-col gap-1", !row && "pt-2")}>
         <div className="flex items-baseline justify-between gap-2">

@@ -20,7 +20,11 @@ export { OrderSlip, type OrderSlipProps } from "./components/OrderSlip.js";
 export { Price, formatAmount, type PriceProps } from "./components/Price.js";
 export { ProductCard, type ProductCardProps } from "./components/ProductCard.js";
 export { ProductDetail, type ProductDetailProps } from "./components/ProductDetail.js";
-export { ProductImage, type ProductImageProps } from "./components/ProductImage.js";
+export {
+  ProductImage,
+  ProductPlaceholder,
+  type ProductImageProps,
+} from "./components/ProductImage.js";
 export { QrFrame } from "./components/QrFrame.js";
 export { Skeleton, type SkeletonProps } from "./components/Skeleton.js";
 export { Table, type Column, type TableProps } from "./components/Table.js";

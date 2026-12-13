@@ -102,7 +102,15 @@ export async function runServerTool(db: Db, language: Language, name: string, ar
       const product = await getApprovedProduct(db, id, language);
       if (!product)
         return { error: "Unknown product ID. Search the catalog for an approved product." };
-      const { image_url: _image, is_sample: _sample, ...approved } = product;
+      const {
+        image_url: _image,
+        image_credit_author: _author,
+        image_credit_source: _source,
+        image_credit_url: _url,
+        image_license: _license,
+        is_sample: _sample,
+        ...approved
+      } = product;
       return { ...approved, faq: await listApprovedFaq(db, id, language) };
     }
     case "get_maker": {

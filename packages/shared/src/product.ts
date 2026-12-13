@@ -19,6 +19,19 @@ export const STRENGTHS = ["soft", "medium", "strong"] as const;
 export const strengthSchema = z.enum(STRENGTHS);
 export type Strength = z.infer<typeof strengthSchema>;
 
+export const photoCreditSchema = z.object({
+  image_credit_author: z.string().trim().min(1).nullish(),
+  image_credit_source: z.enum(["Unsplash", "Pexels", "Wikimedia Commons"]).nullish(),
+  image_credit_url: z
+    .url({
+      protocol: /^https$/,
+      hostname: /^(commons\.wikimedia\.org|unsplash\.com|www\.pexels\.com)$/,
+    })
+    .nullish(),
+  image_license: z.string().trim().min(1).nullish(),
+});
+export type PhotoCredit = z.infer<typeof photoCreditSchema>;
+
 export const productSchema = z.object({
   id,
   maker_id: id,
@@ -38,6 +51,7 @@ export const productSchema = z.object({
   featured_note_ar: z.string().max(140).nullish(),
   size_label: z.string(),
   in_stock: z.boolean().default(true),
+  ...photoCreditSchema.shape,
   image_url: z.url().nullable().default(null),
   story_en: z.string(),
   story_ar: z.string(),

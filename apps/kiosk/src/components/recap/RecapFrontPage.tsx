@@ -1,4 +1,6 @@
 import type { RecapMaker, RecapProduct, RecapResponse } from "@shada/shared";
+import { ProductImage } from "@shada/ui";
+import { PhotoByline } from "../PhotoByline";
 import { textDirection } from "@/lib/text-direction";
 import { translate } from "@/i18n";
 import { recapT } from "@/i18n/recap";
@@ -23,9 +25,27 @@ function Stamp({ lang }: { lang: Locale }) {
   );
 }
 
-function ProductCard({ product, lang }: { product: RecapProduct; lang: Locale }) {
+function ProductCard({
+  product,
+  lang,
+  maker,
+}: {
+  maker: string;
+  product: RecapProduct;
+  lang: Locale;
+}) {
   return (
     <article className="border border-line bg-surface p-2 rounded-[12px]">
+      <div className="mb-3 mx-auto max-w-64">
+        <ProductImage
+          src={product.imageUrl ?? undefined}
+          alt={product.name}
+          badge={
+            product.imageUrl && product.isSample ? translate(lang, "photo.illustrative") : undefined
+          }
+        />
+        {product.imageUrl && <PhotoByline credit={product} maker={maker} lang={lang} linked />}
+      </div>
       <div className="flex items-start justify-between gap-1">
         <h3 className="type-h2">{product.name}</h3>
         {product.isSample ? <Stamp lang={lang} /> : null}
@@ -202,7 +222,12 @@ export function RecapFrontPage({ recap, lang, reorderBase, path }: Props) {
             </h2>
             <div className="mt-4 space-y-2">
               {recap.products.map((p) => (
-                <ProductCard key={p.id} product={p} lang={lang} />
+                <ProductCard
+                  maker={recap.makers.find((m) => m.id === p.makerId)?.displayName ?? ""}
+                  key={p.id}
+                  product={p}
+                  lang={lang}
+                />
               ))}
             </div>
           </section>
@@ -243,7 +268,10 @@ export function RecapFrontPage({ recap, lang, reorderBase, path }: Props) {
         ) : null}
 
         <p className="mt-10 border-t border-line pt-3 type-caption text-ink-muted">
-          {recapT(lang, "footer")}
+          {recapT(lang, "footer")}{" "}
+          <a className="underline" href={"/credits?lang=" + lang}>
+            {lang === "ar" ? "مصادر الصور" : "Photo credits"}
+          </a>
         </p>
       </main>
     </>

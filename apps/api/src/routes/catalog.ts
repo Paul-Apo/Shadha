@@ -1,4 +1,5 @@
 import {
+  photoCreditSchema,
   idParamsSchema,
   stallSummary,
   catalogIndexQuerySchema,
@@ -72,6 +73,7 @@ export function catalogRouter(db: Db): Router {
       price_aed: p.price_aed,
       in_stock: p.in_stock,
       image_url: p.image_url,
+      ...photoCreditSchema.parse(p),
       maker_id: p.maker_id,
       is_sample: p.is_sample,
     }));

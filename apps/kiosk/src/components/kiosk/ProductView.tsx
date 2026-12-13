@@ -10,6 +10,7 @@ import { AddToBasketButton } from "./AddToBasketButton";
 import { AskTheMaker } from "./AskTheMaker";
 import { useKiosk, useKioskStore } from "./KioskProvider";
 import { MeetTheMaker } from "./MeetTheMaker";
+import { PhotoByline } from "../PhotoByline";
 import { productImage } from "./ProductImage";
 import { useProduct } from "./use-product";
 import { VisitLayout } from "./VisitLayout";
@@ -65,9 +66,16 @@ function Detail({ product }: { product: Product }) {
       description={product.description}
       details={details}
       image={productImage(product)}
-      badge={product.is_sample ? t("stamp.sample") : undefined}
+      badge={
+        product.is_sample ? t(product.image_url ? "photo.illustrative" : "stamp.sample") : undefined
+      }
       maker={
-        <MeetTheMaker makerId={product.maker.id} summary={{ name: product.maker.display_name }} />
+        <>
+          {product.image_url && (
+            <PhotoByline credit={product} maker={product.maker.display_name} lang={language} />
+          )}
+          <MeetTheMaker makerId={product.maker.id} summary={{ name: product.maker.display_name }} />
+        </>
       }
       actions={
         <>

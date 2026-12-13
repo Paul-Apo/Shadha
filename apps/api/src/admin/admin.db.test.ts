@@ -358,3 +358,45 @@ it("restricts the order list and pending transitions to the selected kiosk", asy
   expect(operatorOrders.parse(response.body)).toMatchObject([{ id: order, status: "fulfilled" }]);
   await decide(kioskId, "cancelled").expect(409);
 });
+
+it("preserves photo attribution through publication and clears it when a maker replaces the photo", async () => {
+  const photo = db.storage.from("product-images").getPublicUrl(a + "/" + randomUUID() + ".webp")
+    .data.publicUrl;
+  const credit = {
+    image_credit_author: "Sample photographer",
+    image_credit_source: "Wikimedia Commons",
+    image_credit_url: "https://commons.wikimedia.org/wiki/File:Attar(2).jpg",
+    image_license: "CC BY-SA 4.0",
+  };
+  await db
+    .from("products")
+    .update({ ...credit, image_url: photo })
+    .eq("id", pa)
+    .throwOnError();
+  await edit("products/" + pa, { image_credit_author: "Someone else" }).expect(400);
+  await edit("products/" + pa, { image_url: photo }).expect(200);
+  const detail = () =>
+    request(app)
+      .get("/products/" + pa)
+      .set(kiosk)
+      .expect(200);
+  expect((await detail()).body).toMatchObject(credit);
+  expect(
+    (
+      await request(app)
+        .get("/recap/" + recap)
+        .expect(200)
+    ).body.products,
+  ).toContainEqual(expect.objectContaining(credit));
+  const replacement = db.storage
+    .from("product-images")
+    .getPublicUrl(a + "/" + randomUUID() + ".webp").data.publicUrl;
+  await edit("products/" + pa, { image_url: replacement }).expect(200);
+  expect((await detail()).body).toMatchObject({
+    image_url: replacement,
+    image_credit_author: null,
+    image_credit_source: null,
+    image_credit_url: null,
+    image_license: null,
+  });
+});

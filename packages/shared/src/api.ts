@@ -1,7 +1,7 @@
 // Request and response shapes for the API's catalog endpoints.
 import { z } from "zod";
 import { aed, id } from "./common.js";
-import { productCategorySchema, strengthSchema } from "./product.js";
+import { photoCreditSchema, productCategorySchema, strengthSchema } from "./product.js";
 import {
   publicContactSchema,
   publicFaqSchema,
@@ -152,6 +152,7 @@ export const productSummarySchema = z.object({
   featured_note: z.string().max(140).nullish(),
   maker_name: z.string().optional(),
   in_stock: z.boolean(),
+  ...photoCreditSchema.shape,
   image_url: z.url().nullable(),
   maker_id: id,
   is_sample: z.boolean(),
@@ -190,6 +191,7 @@ export const recapProductSchema = z.object({
   names: z.object({ en: z.string(), ar: z.string() }),
   category: productCategorySchema,
   priceAed: aed,
+  ...photoCreditSchema.shape,
   imageUrl: z.url().nullable(),
   howToUse: z.string(),
   story: z.string(),

@@ -1,6 +1,8 @@
 import { publicMakerContacts, type Maker, type MakerContact, type Product } from "@shada/shared";
 import { useState } from "react";
-import { ProductImage } from "@/components/kiosk/ProductImage";
+import { ProductImage } from "@shada/ui";
+import { PhotoByline } from "@/components/PhotoByline";
+import { translate } from "@/i18n";
 import Image from "next/image";
 export function Preview({
   maker,
@@ -25,7 +27,23 @@ export function Preview({
       <div lang={lang} dir={ar ? "rtl" : "ltr"}>
         {product && (
           <article className="studio-cut">
-            <ProductImage src={product.image_url} category={product.category} alt="" />
+            <ProductImage
+              src={product.image_url ?? undefined}
+              alt={ar ? product.name_ar : product.name_en}
+              badge={
+                product.is_sample && product.image_url
+                  ? translate(lang, "photo.illustrative")
+                  : undefined
+              }
+            />
+            {product.image_url && (
+              <PhotoByline
+                credit={product}
+                maker={ar ? maker.display_name_ar : maker.display_name_en}
+                lang={lang}
+                linked
+              />
+            )}
             <h3>{ar ? product.name_ar : product.name_en}</h3>
             <b>
               {product.price_aed} {ar ? "درهم" : "AED"}
