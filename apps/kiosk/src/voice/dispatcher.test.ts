@@ -63,6 +63,11 @@ describe("voice tool dispatch", () => {
     expect(store.getState().basket).toEqual([]);
     expect(await dispatch("express", { emotion: "excited" })).toEqual({ ok: true });
     expect(express).toHaveBeenCalledWith("excited");
+    for (const action of ["greet", "hop", "bow"]) {
+      expect(await dispatch(action, {})).toEqual({ ok: true });
+      expect(express).toHaveBeenCalledWith(action === "hop" ? "excited" : "happy", action);
+      expect(await dispatch(action, { extra: true })).toHaveProperty("error");
+    }
     expect(tool).not.toHaveBeenCalled();
   });
 });

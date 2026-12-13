@@ -39,6 +39,9 @@ export const clientVoiceTools = {
         z.strictObject({ view: z.enum(["product", "maker"]), id }),
       ]),
     ),
+  greet: z.strictObject({}),
+  hop: z.strictObject({}),
+  bow: z.strictObject({}),
   express: z.strictObject({ emotion: emotionSchema }),
   checkout: z.strictObject({}),
 };

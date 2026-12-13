@@ -1,4 +1,10 @@
-import { shownPicks, clientVoiceTools, type TextChatRequest, type VoiceCall } from "@shada/shared";
+import {
+  performanceLine,
+  shownPicks,
+  clientVoiceTools,
+  type TextChatRequest,
+  type VoiceCall,
+} from "@shada/shared";
 import { z } from "zod";
 import { listApprovedProducts } from "../db/repositories/index.js";
 import type { Db } from "../db/client.js";
@@ -134,6 +140,9 @@ export async function textChat(
         output: JSON.stringify(result),
       });
     }
+    const line = performanceLine(text, language);
+    if (line && clientToolCalls[0]?.name === "express")
+      return { reply: line, clientToolCalls, usage };
   }
 
   throw new HttpError(502, "voice_no_reply", "The guide could not complete that reply.");

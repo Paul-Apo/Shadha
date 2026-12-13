@@ -1,12 +1,17 @@
 "use client";
+import { Button } from "@shada/ui";
 import { AuthClient } from "@supabase/auth-js";
 import { adminCatalogSchema, type AdminCatalog } from "@shada/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { z } from "zod";
 import { Studio } from "./Studio";
 
 const configSchema = z.object({ url: z.url(), anonKey: z.string().min(1) });
-export type Send = (path: string, body: unknown, method?: "POST" | "PATCH") => Promise<unknown>;
+export type Send = (
+  path: string,
+  body: unknown,
+  method?: "POST" | "PATCH" | "GET",
+) => Promise<unknown>;
 
 export function Admin({ base, demo }: { base: string; demo: boolean }) {
   const [local, setLocal] = useState(false);
@@ -101,25 +106,28 @@ export function Admin({ base, demo }: { base: string; demo: boolean }) {
       setWaiting(false);
     }
   }
-  const send: Send = async (path, body, method = "PATCH") => {
-    const response = await fetch(base + path, {
-      method,
-      headers: {
-        authorization: "Bearer " + token,
-        "content-type": body instanceof File ? body.type : "application/json",
-      },
-      body: body instanceof File ? body : JSON.stringify(body),
-    });
-    if (!response.ok)
-      throw new Error(
-        response.status === 401
-          ? "Sign in again."
-          : response.status === 429
-            ? "Too many changes. Try again shortly."
-            : "Could not save. Check the fields or file and try again.",
-      );
-    return response.json();
-  };
+  const send = useCallback<Send>(
+    async (path, body, method = "PATCH") => {
+      const response = await fetch(base + path, {
+        method,
+        headers: {
+          authorization: "Bearer " + token,
+          "content-type": body instanceof File ? body.type : "application/json",
+        },
+        body: body instanceof File ? body : JSON.stringify(body),
+      });
+      if (!response.ok)
+        throw new Error(
+          response.status === 401
+            ? "Sign in again."
+            : response.status === 429
+              ? "Too many changes. Try again shortly."
+              : "Could not save. Check the fields or file and try again.",
+        );
+      return response.json();
+    },
+    [base, token],
+  );
   return (
     <>
       <header className="studio-bar">
@@ -128,7 +136,20 @@ export function Admin({ base, demo }: { base: string; demo: boolean }) {
         </strong>
         <span>Maker studio</span>
         {token && (
-          <button type="button" onClick={() => void auth?.signOut({ scope: "local" })}>
+          <button
+            type="button"
+            onClick={async () => {
+              try {
+                if ("serviceWorker" in navigator) {
+                  const reg = await navigator.serviceWorker.getRegistration("/admin");
+                  if (reg?.scope.endsWith("/admin"))
+                    await (await reg.pushManager.getSubscription())?.unsubscribe();
+                }
+              } finally {
+                await auth?.signOut({ scope: "local" });
+              }
+            }}
+          >
             Sign out
           </button>
         )}
@@ -162,7 +183,9 @@ export function Admin({ base, demo }: { base: string; demo: boolean }) {
                 type="email"
               />
             </label>
-            <button disabled={!auth || waiting}>Send sign-in link</button>
+            <Button size="compact" type="submit" className="shared" disabled={!auth || waiting}>
+              Send sign-in link
+            </Button>
           </form>
           <p role="status">{notice}</p>
           {local && (

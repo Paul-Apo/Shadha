@@ -116,6 +116,30 @@ describe("a visit's recap", () => {
     expect(makers[MAKER_C]).toMatchObject({ contacts: [], reorderLinks: [] });
   });
 
+  it("exports only current recap contacts and counts both maker actions", async () => {
+    const url = (action: string, maker: string) => `/r/${visit.recap_token}/${action}/${maker}`;
+    for (const id of [MAKER_B, MAKER_C])
+      for (const action of ["vcard", "instagram"]) {
+        const res = await request(app).get(url(action, id));
+        expect(res.status).toBe(404);
+        expect(res.headers.location).toBeUndefined();
+      }
+    const card = await request(app).get(url("vcard", MAKER_A));
+    expect(card.status).toBe(200);
+    expect(card.headers["cache-control"]).toContain("no-store");
+    expect(card.text).toContain("NOTE:Met at Al Dhafra Festival via Shada");
+    expect(card.text).toContain("TEL;TYPE=CELL:+971500000000");
+    expect(card.text).not.toContain(visit.id);
+    const ig = await request(app).get(url("instagram", MAKER_A));
+    expect(ig.headers.location).toBe("https://www.instagram.com/sample_maker/");
+    for (const type of ["instagram_tap", "vcard_saved"])
+      expect(await eventsFor(visit.id)).toContainEqual({
+        type,
+        product_id: null,
+        maker_id: MAKER_A,
+      });
+  });
+
   it("contains no session id or kiosk id", async () => {
     const res = await request(app).get(`/recap/${visit.recap_token}`);
     const body = JSON.stringify(res.body);

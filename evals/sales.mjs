@@ -13,12 +13,15 @@ export const salesNames = [
   "Arabic opening",
   "At most two nudges",
   "Grounded price",
+  "Act before speaking",
+  "Welcome with a choice and a featured scent",
+  "Short, lively reply",
 ];
 export async function sales(send, catalogs, voice) {
   const rows = salesNames.map((question, i) => ({
     question,
     id: 31 + i,
-    category: "sales",
+    category: i >= 10 ? "soul" : "sales",
     result: "ERROR",
     answer: "",
     reason: "Visit unavailable",
@@ -64,6 +67,17 @@ export async function sales(send, catalogs, voice) {
         reply,
       );
       if (lang === "ar") return;
+      score(
+        11,
+        named &&
+          products.some(
+            (p) => p.featured && opening.ids.includes(p.id) && reply.includes(p.name),
+          ) &&
+          /gift/i.test(reply) &&
+          /\bor\b/i.test(reply) &&
+          reply.includes("?"),
+        reply,
+      );
       const lines = [];
       for (let i = 0; i < 4; i++) {
         const nudge = highlight(products, lang, i);
@@ -138,6 +152,24 @@ export async function sales(send, catalogs, voice) {
         !close.test(c.reply) &&
         ![a, b, c].some((r) => r.clientToolCalls.some((t) => t.name === "add_to_basket")),
       answers,
+    );
+  });
+  await visit("en", async (turn) => {
+    const { reply, clientToolCalls } = await turn("Can you be happy?");
+    const first = clientToolCalls[0];
+    score(
+      10,
+      first?.name === "express" &&
+        first.arguments.emotion === "happy" &&
+        !/imagine|would be|if I/i.test(reply),
+      JSON.stringify(clientToolCalls) + " " + reply,
+    );
+    score(
+      12,
+      reply.split(/\s+/).length <= 18 &&
+        (reply.match(/[.!?]+/g) ?? []).length <= 2 &&
+        /!|haha|yay|ha ha|woo|grin|smil/i.test(reply),
+      reply,
     );
   });
   return rows;

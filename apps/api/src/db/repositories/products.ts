@@ -77,7 +77,7 @@ export async function listApprovedProducts(
 ): Promise<PublicProduct[]> {
   let query = db
     .from(TABLE)
-    .select("*, makers(display_name_en,display_name_ar)")
+    .select("*, makers(display_name_en,display_name_ar,story_en,story_ar)")
     .not("approved_at", "is", null)
     .order("name_en");
   if (filters.makerId) query = query.eq("maker_id", filters.makerId);
@@ -97,7 +97,9 @@ export async function listApprovedProducts(
   const rows = parseRows(
     TABLE,
     productSchema.extend({
-      makers: makerSchema.pick({ display_name_en: true, display_name_ar: true }).optional(),
+      makers: makerSchema
+        .pick({ display_name_en: true, display_name_ar: true, story_en: true, story_ar: true })
+        .optional(),
     }),
     data,
   );
@@ -107,6 +109,7 @@ export async function listApprovedProducts(
     .map((product) => ({
       ...toPublicProduct(product, lang),
       ...(product.makers && {
+        maker_story: localise(product.makers.story_en, product.makers.story_ar, lang),
         maker_name: localise(product.makers.display_name_en, product.makers.display_name_ar, lang),
       }),
     }));

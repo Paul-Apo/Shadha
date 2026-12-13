@@ -42,6 +42,7 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
   browser,
   page,
 }) => {
+  const visit = randomUUID();
   const maker = randomUUID(),
     product = randomUUID(),
     email = "studio-" + randomUUID() + "@example.test";
@@ -73,7 +74,23 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
       stdio: "pipe",
     });
     const admin = await studio.newPage();
+    await admin.setViewportSize({ width: 360, height: 800 });
     await admin.goto("/admin");
+    const manifest = await admin.request.get("/admin/manifest.webmanifest");
+    expect(manifest.status()).toBe(200);
+    expect(await manifest.json()).toMatchObject({
+      scope: "/admin",
+      display: "standalone",
+      start_url: "/admin?orders=1",
+    });
+    const icon = await admin.request.get("/admin/icon/192");
+    expect(icon.headers()["content-type"]).toBe("image/png");
+    expect((await admin.request.get("/maker-alerts.js")).ok()).toBe(true);
+    await expect(admin.locator("html")).toHaveAttribute("data-preset", "desktop");
+    expect(await admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+    await admin.screenshot({ path: "test-results/studio/login.png", fullPage: true });
     await expect(admin.getByRole("link", { name: /Open local inbox/ })).toBeVisible();
     await admin.getByLabel("Email address").fill(email);
     await admin.getByRole("button", { name: "Send sign-in link" }).click();
@@ -106,10 +123,31 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
     await expect(page.getByTestId("highlights")).toContainText("Sample highlight");
     await k.button(k.t("suggestion.everything")).tap();
     await k.openProduct({ en: name, ar: "قطعة" });
+    await admin.getByRole("button", { name: "Orders", exact: true }).click();
+    await expect(admin.getByText("No orders yet today.")).toBeVisible();
+    await fixture("/rest/v1/sessions", "POST", { id: visit, kiosk_id: "sample" });
+    await fixture("/rest/v1/orders", "POST", {
+      maker_id: maker,
+      session_id: visit,
+      order_no: "TEST-123",
+      total_aed: 20,
+      items: [{ product_id: product, price_aed: 10, quantity: 2 }],
+    });
+    await expect(admin.getByText("TEST-123 · AED 20")).toBeVisible({ timeout: 15000 });
+    await admin.getByRole("button", { name: "Ready", exact: true }).click();
+    await expect(admin.getByText(/· ready$/)).toBeVisible();
+    await admin.getByRole("button", { name: "Fulfilled", exact: true }).click();
+    await expect(admin.getByText(/· fulfilled$/)).toBeVisible();
+    expect(await admin.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      360,
+    );
+    await admin.screenshot({ path: "test-results/studio/orders.png", fullPage: true });
     await admin.getByRole("button", { name: "Sign out" }).click();
     await expect(admin.getByLabel("Email address")).toBeVisible();
   } finally {
     await studio.close();
+    await fixture("/rest/v1/orders?session_id=eq." + visit, "DELETE");
+    await fixture("/rest/v1/sessions?id=eq." + visit, "DELETE");
     const lookup = await fixture("/rest/v1/maker_users?select=user_id&maker_id=eq." + maker);
     const users = z.array(z.object({ user_id: z.uuid() })).parse(await lookup.json());
     for (const user of users) await fixture("/auth/v1/admin/users/" + user.user_id, "DELETE");

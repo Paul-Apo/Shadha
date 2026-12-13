@@ -1,11 +1,4 @@
-// Generates the same three Arabic camel lines in every OpenAI Realtime voice, so the team
-// can listen and pick one for OPENAI_TTS_VOICE. Audio is written OUTSIDE the repository.
-//
-//   pnpm voice:samples [output-dir]      (default: ../voice-samples next to the repo)
-//
-// Uses OPENAI_API_KEY from apps/api/.env or the environment. About 30 short clips, a few cents.
-// The clips come from OpenAI's speech endpoint with the same voice names the Realtime API
-// uses; the live voice sounds close to these but not identical.
+// Generate bilingual speech previews outside the repository with pnpm voice:samples.
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,18 +10,19 @@ try {
   // No .env: rely on the environment.
 }
 const key = process.env.OPENAI_API_KEY;
-if (!key) {
-  console.error("Set OPENAI_API_KEY.");
+const model = process.env.OPENAI_TTS_MODEL?.trim();
+if (!key || !model) {
+  console.error("Set OPENAI_API_KEY and OPENAI_TTS_MODEL.");
   process.exit(1);
 }
 
-const out = resolve(process.argv[2] ?? join(repo, "..", "voice-samples"));
+const out = resolve(process.argv[2] ?? join(repo, "..", "voice-samples", "energetic"));
 if (out.startsWith(repo + "/") || out === repo) {
   console.error("Write the samples outside the repository.");
   process.exit(1);
 }
 
-/** Voices the Realtime API accepts for a session. */
+// Speech also offers three preview-only voices.
 const VOICES = [
   "alloy",
   "ash",
@@ -40,17 +34,21 @@ const VOICES = [
   "verse",
   "marin",
   "cedar",
+  "nova",
+  "onyx",
+  "fable",
 ];
 
 const LINES = [
-  "هلا والله! حياك الله في سوق الظفرة. أنا شذى، دليلك الذكي في هالركن.",
-  "هذا بخور تجريبي، ريحته قوية وتناسب البيت، وسعره ستين درهم.",
-  "تبي تشوف شي ثاني، ولا نروح للطاولة وتدفع عند الصانعة؟",
+  "Hala wallah! Welcome to our perfume stall at Al Dhafra.",
+  "Haha, like this? Look at that smile!",
+  "A soft scent or a bold one? Let's find your favourite!",
+  "هلا والله! حيّاكم في ركن العطور في الظفرة.",
+  "هاها، جذي؟ شوفوا هالابتسامة!",
+  "ريحة ناعمة ولا قوية؟ خلّونا نختار العطر الأحلى!",
 ];
-
 const STYLE =
-  "A warm, friendly camel guide at an Emirati heritage souq. Speak natural Gulf Arabic, unhurried and welcoming.";
-
+  "Play a warm, energetic camel host. Smile as you speak, vary pitch and pace, and give the playful beats a little bounce. Use natural Emirati Gulf Arabic for Arabic.";
 mkdirSync(out, { recursive: true });
 let made = 0;
 for (const voice of VOICES) {
@@ -59,7 +57,7 @@ for (const voice of VOICES) {
       method: "POST",
       headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify({
-        model: "gpt-4o-mini-tts",
+        model,
         voice,
         input,
         instructions: STYLE,
@@ -84,6 +82,6 @@ const list = VOICES.map(
 ).join("\n");
 writeFileSync(
   join(out, "README.md"),
-  `# Shada voice samples\n\nThe same three lines in each Realtime voice. Pick one and set it as OPENAI_TTS_VOICE in the API's env.\n\n${LINES.map((l, i) => `${i + 1}. ${l}`).join("\n")}\n\n| Voice | Lines |\n| --- | --- |\n${list}\n`,
+  `# Shada voice samples\n\nAI-generated speech previews. Lines 1–3 in English and 4–6 in Arabic. Realtime can sound different. Set OPENAI_TTS_VOICE in the API environment. Nova, onyx and fable are speech previews only.\n\n${LINES.map((l, i) => `${i + 1}. ${l}`).join("\n")}\n\n| Voice | Lines |\n| --- | --- |\n${list}\n`,
 );
 console.log(`${made} clips in ${out}`);

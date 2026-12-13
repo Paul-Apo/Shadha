@@ -140,6 +140,9 @@ export const productSummarySchema = z.object({
   id,
   name: z.string(),
   short_description: z.string(),
+  size_label: z.string().optional(),
+  how_to_use: z.string().optional(),
+  maker_story: z.string().optional(),
   story: z.string().optional(),
   category: productCategorySchema,
   strength: strengthSchema.nullable(),
@@ -204,6 +207,9 @@ export const reorderLinkSchema = z.object({
 export type ReorderLink = z.infer<typeof reorderLinkSchema>;
 
 export const recapMakerSchema = z.object({
+  photoUrl: z.url().nullable().optional(),
+  bio: z.string().optional(),
+  categories: z.array(productCategorySchema).optional(),
   id,
   displayName: z.string(),
   story: z.string(),

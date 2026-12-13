@@ -1,3 +1,4 @@
+import { orderNotifier } from "./notifications/orders.js";
 import { pino } from "pino";
 import { createApp } from "./app.js";
 import { createDb } from "./db/client.js";
@@ -20,11 +21,18 @@ try {
   process.exit(1);
 }
 
+const db = createDb(env);
 const app = createApp({
   corsOrigins: env.CORS_ORIGINS,
   kioskToken: env.KIOSK_TOKEN,
-  db: createDb(env),
-  admin: { url: env.SUPABASE_URL, anonKey: env.SUPABASE_ANON_KEY, origins: env.CORS_ORIGINS },
+  db,
+  notifyOrder: orderNotifier(db, env),
+  admin: {
+    pushKey: env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT ? env.VAPID_PUBLIC_KEY : undefined,
+    url: env.SUPABASE_URL,
+    anonKey: env.SUPABASE_ANON_KEY,
+    origins: env.CORS_ORIGINS,
+  },
   recapBaseUrl: env.PUBLIC_RECAP_BASE_URL,
   recapTtlDays: env.RECAP_TTL_DAYS,
   trustProxyHops: env.TRUST_PROXY_HOPS,
@@ -35,6 +43,7 @@ const app = createApp({
     textModel: env.OPENAI_TEXT_MODEL,
     transcriptionModel: env.OPENAI_TRANSCRIPTION_MODEL,
     voice: env.OPENAI_TTS_VOICE,
+    personaGender: env.CAMEL_PERSONA_GENDER,
     enabled: env.VOICE_ENABLED,
     maxSeconds: env.OPENAI_SESSION_MAX_SECONDS,
     onUpstreamError: (detail) => logger.error({ openai: detail }, "OpenAI request failed"),

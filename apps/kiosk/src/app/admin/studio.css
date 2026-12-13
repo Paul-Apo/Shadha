@@ -1,8 +1,8 @@
 body.studio {
-  background: #efe6d2;
-  color: #231f1a;
+  background: var(--ui-canvas);
+  color: var(--ui-ink);
   font:
-    16px/1.5 system-ui,
+    16px/1.5 var(--ui-latin-text),
     sans-serif;
   user-select: text;
   -webkit-user-select: text;
@@ -19,17 +19,17 @@ body.studio {
   flex-wrap: wrap;
 }
 .studio-bar {
-  background: #231f1a;
-  color: #fff7df;
+  background: var(--ui-ink);
+  color: var(--ui-surface);
   padding: 1rem 5vw;
-  border-bottom: 5px solid #8e2a22;
+  border-bottom: 2px solid var(--ui-bronze-ink);
 }
 .studio-bar strong,
 .studio h1,
 .studio legend,
 .studio h3 {
   font:
-    bold 1.65rem/1.3 var(--font-headline),
+    bold 1.65rem/1.3 var(--ui-latin-display),
     Georgia,
     serif;
 }
@@ -53,27 +53,28 @@ body.studio {
 .studio fieldset,
 .studio-card,
 .studio-cut {
-  background: #f6f0e1;
-  border: 1px solid #b7a789;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
   padding: clamp(1rem, 3vw, 2rem);
   min-width: 0;
+  border-radius: 12px;
 }
 .studio-login,
 .studio-cut {
-  box-shadow: 5px 6px #dacbae;
+  box-shadow: 0 8px 24px var(--ui-line);
 }
 .studio nav {
   gap: 6px;
   padding-bottom: 1rem;
-  border-bottom: 4px double #231f1a;
+  border-bottom: 1px solid var(--ui-ink);
 }
-.studio button {
+.studio button:not(.shared) {
   font-weight: 650;
   padding: 0.6rem 1.1rem;
-  background: #8e2a22;
-  color: white;
+  background: var(--ui-bronze-ink);
+  color: var(--ui-on-bronze);
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 8px;
   min-height: 44px;
   width: fit-content;
 }
@@ -84,8 +85,8 @@ body.studio {
 .studio button.muted,
 .studio-line button {
   background: transparent;
-  color: #63231e;
-  border: 1px solid #a58471;
+  color: var(--ui-bronze-ink);
+  border: 1px solid var(--ui-ink-muted);
 }
 .studio button:disabled {
   opacity: 0.55;
@@ -106,7 +107,7 @@ body.studio {
   gap: 1rem;
   margin-top: 1rem;
   padding-top: 1.2rem;
-  border-top: 1px solid #c6b999;
+  border-top: 1px solid var(--ui-line);
 }
 .studio-pair {
   display: grid;
@@ -123,10 +124,10 @@ body.studio {
   width: 100%;
   margin-top: 0.38rem;
   padding: 0.66rem;
-  border: 1px solid #95846d;
-  border-radius: 4px;
-  background: #fffdf5;
-  font: 400 1rem/1.5 system-ui;
+  border: 1px solid var(--ui-ink-muted);
+  border-radius: 8px;
+  background: var(--ui-surface);
+  font: 400 1rem/1.5 var(--ui-latin-text);
 }
 .studio textarea {
   min-height: 92px;
@@ -135,7 +136,7 @@ body.studio {
 .studio input[type="checkbox"] {
   width: 21px;
   height: 21px;
-  accent-color: #4f6b3a;
+  accent-color: var(--ui-bronze-ink);
 }
 .studio-check {
   margin-block: 0.55rem;
@@ -149,10 +150,10 @@ body.studio {
   justify-content: space-between;
 }
 .studio small {
-  font: bold 0.8rem system-ui;
+  font: bold 0.8rem var(--ui-latin-text);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #754033;
+  color: var(--ui-bronze-ink);
 }
 .studio-cut,
 .studio-card {
@@ -165,20 +166,20 @@ body.studio {
 }
 .studio-cut p {
   margin-top: 0.5rem;
-  color: #8e2a22;
+  color: var(--ui-bronze-ink);
 }
 .studio-card {
-  border: 3px double #231f1a;
+  border: 1px solid var(--ui-ink);
 }
 .studio [role="status"] {
-  color: #76211a;
+  color: var(--ui-bronze-ink);
   font-weight: 600;
   margin-block: 0.7rem;
 }
 .studio-status {
   position: sticky;
   top: 0;
-  background: #f6f0e1;
+  background: var(--ui-surface);
   z-index: 1;
 }
 @media (max-width: 760px) {
@@ -200,6 +201,24 @@ body.studio {
   display: inline-block;
   padding: 0.9rem 0;
   text-decoration: underline;
-  color: #782922;
+  color: var(--ui-bronze-ink);
   font-weight: 650;
+}
+
+.studio :is(input, textarea):lang(ar),
+.studio [dir="rtl"] {
+  font-family: var(--ui-arabic-text);
+}
+.studio form,
+.studio label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.studio-orders {
+  margin-block: 1.5rem;
+  overflow-wrap: anywhere;
+}
+.studio-orders .studio-line {
+  margin-block: 1rem;
+  justify-content: flex-start;
 }

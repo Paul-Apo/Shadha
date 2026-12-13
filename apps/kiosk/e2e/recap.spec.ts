@@ -40,7 +40,7 @@ test("by touch: the slip's QR opens a working recap for the visit", async ({ pag
     `Visitor discovers ${SAMPLE.attar.en} at the Al Dhafra souq`,
   );
   await expect(
-    page.getByRole("link", { name: `Order again from ${SAMPLE.attar.maker.en}` }),
+    page.getByRole("link", { name: `Order again on WhatsApp · ${SAMPLE.attar.maker.en}` }),
   ).toBeVisible();
 });
 
@@ -51,6 +51,7 @@ test.describe("on a phone", () => {
     test(`the recap reads as a front page in ${lang} and passes axe`, async ({ page }) => {
       const { recapUrl } = await recapVisit();
       await page.goto(`${recapUrl}?lang=${lang}`);
+      await expect(page.locator("html")).toHaveAttribute("data-preset", "phone");
       await expect(page.locator("html")).toHaveAttribute("lang", lang);
       await expect(page.locator("html")).toHaveAttribute("dir", lang === "ar" ? "rtl" : "ltr");
       await expect(page.getByRole("heading", { level: 1 })).toContainText(SAMPLE.attar[lang]);
@@ -79,7 +80,7 @@ test.describe("on a phone", () => {
     const { recapUrl } = await recapVisit();
     await page.goto(recapUrl);
     const href = await page
-      .getByRole("link", { name: `Order again from ${SAMPLE.attar.maker.en}` })
+      .getByRole("link", { name: `Order again on WhatsApp · ${SAMPLE.attar.maker.en}` })
       .getAttribute("href");
     expect(href).toMatch(/\/r\/[0-9a-f]{32}\/reorder\/[0-9a-f-]{36}$/);
     const res = await request.get(href ?? "", { maxRedirects: 0 });

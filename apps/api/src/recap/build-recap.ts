@@ -83,15 +83,19 @@ export async function buildRecap(
   const makers = (
     await Promise.all(
       makerIds.map(async (makerId): Promise<RecapMaker | null> => {
-        const [maker, contacts] = await Promise.all([
-          getMaker(db, makerId, lang),
+        const [maker, contacts, range] = await Promise.all([
+          getMaker(db, makerId, lang, "recap"),
           getPublicContacts(db, makerId, "recap"),
+          listApprovedProducts(db, lang, { makerId }),
         ]);
         if (!maker) return null;
         const hasWhatsapp = contacts.some((c) => c.channel === "whatsapp");
         return {
           id: maker.id,
           displayName: maker.display_name,
+          photoUrl: maker.photo_url,
+          bio: maker.bio,
+          categories: [...new Set(range.map((p) => p.category))],
           story: maker.story,
           isSample: maker.is_sample,
           contacts,

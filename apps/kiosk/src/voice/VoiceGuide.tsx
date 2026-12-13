@@ -1,6 +1,8 @@
 "use client";
 
 import {
+  catalogAnswer,
+  privateRecipeReply,
   budgetRequest,
   startTour,
   budgetReply,
@@ -22,6 +24,7 @@ import {
 import { useKiosk } from "@/components/kiosk/KioskProvider";
 import { VOICE_ACTIVITY_EVENT } from "./activity";
 import { voiceApi, VoiceRequestError } from "./api";
+import { reactToRequest } from "./reaction";
 import { dispatchVoiceTool } from "./dispatcher";
 import { createPushToTalk, PTT_KEY, type Phase } from "./push-to-talk";
 import { connectRealtime } from "./realtime";
@@ -70,7 +73,7 @@ export function VoiceGuide({
   express,
 }: {
   children: ReactNode;
-  express: (emotion: Emotion) => void;
+  express: (emotion: Emotion, trigger?: "greet" | "hop" | "bow") => void;
 }) {
   const kiosk = useKiosk();
   const { store, visit } = kiosk;
@@ -241,9 +244,13 @@ export function VoiceGuide({
               connection.current?.announce(opening);
           },
           onCaption,
+          onHeard: (text) => reactToRequest(text, express),
           onTranscript: (text) => {
             const s = store.getState();
             const lang = detectLanguage(text) ?? s.language;
+            const direct =
+              privateRecipeReply(text, lang) ?? catalogAnswer(text, lang, s.catalog[lang] ?? []);
+            if (direct) return direct;
             const reply = pairingReply(text, lang, s.catalog[lang] ?? [], s.pairingDiscussed);
             if (reply) store.setState({ pairingDiscussed: true });
             const budget = !reply && budgetRequest(text);
@@ -348,6 +355,7 @@ export function VoiceGuide({
   async function sendText(raw: string) {
     const text = clip(raw.trim());
     if (!text) return false;
+    reactToRequest(text, express);
     // A typed question takes priority over a pending microphone prompt or welcome.
     if (status === "connecting") {
       work.current?.abort();
@@ -438,6 +446,7 @@ export function VoiceGuide({
         selectMode,
         announce: (reply, opening) => {
           if (opening) {
+            // The start cue already smiles and greets before opening audio.
             void start(reply);
             return;
           }

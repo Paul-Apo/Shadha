@@ -19,7 +19,9 @@ import type { Db } from "../db/client.js";
 import { HttpError, notFound } from "../http/errors.js";
 import { resizeImage } from "./images.js";
 
+import { studioOrders } from "./orders.js";
 export interface AdminConfig {
+  pushKey?: string;
   url: string;
   anonKey: string;
   origins: readonly string[];
@@ -85,8 +87,10 @@ export function adminRouter(config: AdminConfig) {
     const { data, error } = await db.auth.getUser(jwt);
     if (error || !data.user) throw denied();
     res.locals.userDb = db;
+    res.locals.makerUser = data.user.id;
     next();
   });
+  routes.use(studioOrders(config.pushKey));
   const scoped = (res: express.Response): Db => res.locals.userDb as Db;
   routes.get("/catalog", async (_req, res) => {
     const db = scoped(res);

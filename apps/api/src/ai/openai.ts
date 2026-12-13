@@ -6,6 +6,7 @@ export interface VoiceConfig {
   realtimeModel: string;
   textModel: string;
   transcriptionModel: string;
+  personaGender?: "neutral" | "female";
   voice: string;
   enabled: boolean;
   maxSeconds: number;

@@ -74,7 +74,7 @@ flowchart LR
 
 - **Working core:** touch flow, voice and text chat grounded in the catalog, basket, order slip, QR recap in English and Arabic, WhatsApp reorder, animated camel.
 - **Sample data only.** No real maker data is in this repository or the demo. We are validating the problem and the flow with makers at the souq.
-- **Next:** a maker admin, offline mode, full Arabic voice, and a Rive version of the camel (in the lab today).
+- **Maker studio** includes a live order list, optional push alerts and controls for the contacts visitors can save. See [setup and testing](apps/api/README.md).
 
 ## Tech stack
 
@@ -198,23 +198,23 @@ Open <http://localhost:3000/lab/design> (in development, or on a paired screen) 
 
 Run these from the repository root:
 
-| Command              | What it does                                                                                               |
-| -------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`           | Runs the kiosk and the API with live reload                                                                |
-| `pnpm build`         | Builds every app and package                                                                               |
-| `pnpm test`          | Runs the tests                                                                                             |
-| `pnpm e2e`           | Runs the kiosk's browser tests (see [apps/kiosk](apps/kiosk/README.md))                                    |
-| `pnpm lint`          | Lints the code                                                                                             |
-| `pnpm typecheck`     | Type-checks the code                                                                                       |
-| `pnpm format`        | Formats the code with Prettier                                                                             |
-| `pnpm hygiene`       | Checks for files that must not be committed                                                                |
-| `pnpm db:test`       | Tests the database access rules                                                                            |
-| `pnpm db:stop`       | Stops the local database                                                                                   |
-| `pnpm eval:smoke`    | Checks the camel's answers against SAMPLE data (mocked OpenAI)                                             |
-| `pnpm voice:smoke`   | Live check of the OpenAI key, models and voice session settings                                            |
-| `pnpm smoke:prod`    | Checks a deployment: set `SMOKE_KIOSK_URL` and `SMOKE_API_URL` (see `scripts/smoke-prod.mjs`)              |
-| `pnpm voice:samples` | Speaks three Arabic camel lines in every OpenAI voice, into `../voice-samples`, to pick `OPENAI_TTS_VOICE` |
-| `pnpm noise:test`    | Measures transcription accuracy in synthetic souq noise; writes `../noise-results/<date>.md`               |
+| Command              | What it does                                                                                                                                                           |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`           | Runs the kiosk and the API with live reload                                                                                                                            |
+| `pnpm build`         | Builds every app and package                                                                                                                                           |
+| `pnpm test`          | Runs the tests                                                                                                                                                         |
+| `pnpm e2e`           | Runs the kiosk's browser tests (see [apps/kiosk](apps/kiosk/README.md))                                                                                                |
+| `pnpm lint`          | Lints the code                                                                                                                                                         |
+| `pnpm typecheck`     | Type-checks the code                                                                                                                                                   |
+| `pnpm format`        | Formats the code with Prettier                                                                                                                                         |
+| `pnpm hygiene`       | Checks for files that must not be committed                                                                                                                            |
+| `pnpm db:test`       | Tests the database access rules                                                                                                                                        |
+| `pnpm db:stop`       | Stops the local database                                                                                                                                               |
+| `pnpm eval:smoke`    | Checks the camel's answers against SAMPLE data (mocked OpenAI)                                                                                                         |
+| `pnpm voice:smoke`   | Live check of the OpenAI key, models and voice session settings                                                                                                        |
+| `pnpm smoke:prod`    | Checks a deployment: set `SMOKE_KIOSK_URL` and `SMOKE_API_URL` (see `scripts/smoke-prod.mjs`)                                                                          |
+| `pnpm voice:samples` | Generates three English and three Arabic clips per speech voice in `../voice-samples/energetic`. See the [API setup](apps/api/README.md) for Realtime voice selection. |
+| `pnpm noise:test`    | Measures transcription accuracy in synthetic souq noise; writes `../noise-results/<date>.md`                                                                           |
 
 ## Using Shada
 
