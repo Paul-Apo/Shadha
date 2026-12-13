@@ -41,8 +41,8 @@ export interface Rig3dOptions {
 
 /** Held poses settle in about 300 ms. */
 const BLEND_MS = 100;
-/** The model's head is sculpted turned about 11° aside; looking at the camera makes up for it. */
-const HEAD_YAW = 12;
+/** The model's head and neck are sculpted turned aside; looking at the camera makes up for it. */
+const HEAD_YAW = 28;
 /** A slightly lowered nose reads as looking at the visitor rather than over them. */
 const FACE_PITCH = 4;
 const MOUTH_ATTACK_MS = 35;

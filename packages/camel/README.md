@@ -36,7 +36,7 @@ A realistic dromedary drawn with three.js through React Three Fiber, under a war
   - `export.py` writes the rigged GLB; `scripts/model/optimise-rigged.mjs` compresses it. `test_mouth.py`, `test_poses.py`, `test_eyes.py` and `render_rig.py` render Workbench check images.
   - Blender's glTF add-on needs numpy; if the Blender install lacks it, unpack a numpy wheel for Blender's Python and point `BLENDER_PYDEPS` at it.
 - **Acting.** Every frame, `src/three/rig3d.ts` turns the controller's view and the voice into bone turns, lip and eyelid shapes and stage cues (poses in `src/three/rig3d-poses.ts`), blended over about 300 ms:
-  - idle: breathing, neck sway, weight shifts, ear flicks every 2–3 s, a tail swish, a slow chew, blinks every 3–6 s (sometimes double); the body stands at a three-quarter angle but the head and neck turn to look at the visitor, with a brief glance aside now and then;
+  - idle: breathing, neck sway, weight shifts, ear flicks every 2–3 s, a tail swish, a slow chew, blinks every 3–6 s (sometimes double); it stands square on to the visitor and looks at them, with a brief glance aside now and then;
   - noticing: when a visitor talks or the camel answers, the ears snap forward, it looks at the camera, blinks and its eyes brighten;
   - listening: a head tilt, ears forward, slow blinks, small nods, the camera leaning in;
   - talking: the jaw and `mouth_open` follow the voice's loudness; bright sounds widen and lift the lips (`voiceBrightness`, from `useVoiceShape`'s frequency bands); a lip wobbles on each syllable peak and the head nods on stressed ones; the mouth is shut in silence;

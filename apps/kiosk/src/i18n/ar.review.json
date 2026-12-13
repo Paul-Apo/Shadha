@@ -7,6 +7,8 @@
     "language.toggleLabel",
     "camel.label",
     "conversation.greeting",
+    "conversation.chat",
+    "conversation.closeChat",
     "suggestion.gift",
     "suggestion.home",
     "suggestion.bakhoor",

@@ -8,6 +8,8 @@
   "conversation.greeting": "هلا والله! حيّاك. تبحث/⁠ين عن هدية، أو شيء للبيت؟",
   "conversation.picks": "اختيارات شذى",
   "conversation.explore": "اكتشف/⁠ي {name}",
+  "conversation.chat": "المحادثة",
+  "conversation.closeChat": "إغلاق المحادثة",
   "suggestion.gift": "هدية لأمي",
   "suggestion.home": "شيء للبيت",
   "suggestion.bakhoor": "ما هو البخور؟",

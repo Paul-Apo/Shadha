@@ -27,12 +27,12 @@ export function AttractView() {
           </div>
         }
       />
-      <div className="grid min-h-0 flex-1 grid-cols-[7fr_8fr_4fr] gap-16 ps-12 pe-16 pb-12">
+      <div className="grid min-h-0 flex-1 grid-cols-[9fr_8fr_4fr] gap-16 ps-12 pe-16 pb-12">
         <CamelStage size="full" />
         <div className="flex flex-col justify-center gap-8">
           <h1 className="type-display text-ink animate-rise">{t("attract.title")}</h1>
           <Button
-            className="min-h-14 self-start px-10"
+            className="min-h-14 self-start px-10 whitespace-nowrap"
             onClick={(e) => {
               e.stopPropagation();
               start();

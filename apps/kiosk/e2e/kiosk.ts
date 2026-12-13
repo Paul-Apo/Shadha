@@ -51,6 +51,15 @@ export function kiosk(page: Page, lang: Lang) {
         .tap();
       await expect(page.getByRole("heading", { level: 2, name: product[lang] })).toBeVisible();
     },
+    /** The conversation is tucked away until the visitor opens it. */
+    async openChat() {
+      await button(t("conversation.chat")).tap();
+      await expect(page.locator("#chat-panel")).toBeVisible();
+    },
+    async closeChat() {
+      await button(t("conversation.closeChat")).tap();
+      await expect(page.locator("#chat-panel")).toBeHidden();
+    },
     async addToBasket() {
       await button(t("basket.add")).first().tap();
       await expect(page.getByRole("status").filter({ hasText: t("basket.added") })).toBeVisible();

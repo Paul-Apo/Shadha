@@ -44,7 +44,7 @@ export function CamelStage({ size, className }: { size: keyof typeof WIDTHS; cla
           data-camel-emotion={emotion}
           data-camel-cue={director.lastCue ?? ""}
           data-camel-trigger={director.lastTrigger ?? ""}
-          className="pointer-events-none absolute inset-x-[8%] top-[14%] bottom-6 flex items-end justify-center [container-type:size]"
+          className="pointer-events-none absolute inset-x-[8%] top-[6%] bottom-6 flex items-end justify-center [container-type:size]"
         >
           <Camel
             ref={attach}
