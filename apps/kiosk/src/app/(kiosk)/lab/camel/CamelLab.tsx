@@ -2,6 +2,7 @@
 
 import { EMOTIONS, type Emotion } from "@shada/shared";
 import {
+  CAMEL_ENGINE,
   CamelRandom,
   MotionCamel,
   RiveCamelEngine,
@@ -15,9 +16,11 @@ import {
   type RiveCamelStatus,
 } from "@shada/camel";
 import { cx } from "@shada/ui";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 
 type MouthSource = "slider" | "fake" | "mic";
+
+const noSubscribe = () => () => {};
 
 function Toggle({
   on,
@@ -141,12 +144,16 @@ export function CamelLab() {
   const fake = useFakeSpeech(source === "fake");
   const micLevel = useAudioLevel(source === "mic" ? mic : null);
   const mouthOpen = source === "fake" ? fake : source === "mic" ? micLevel : slider;
-  // ?slow=8 runs the 3D camel's clock 8x slower, for frame-by-frame review captures.
-  const [slow] = useState(() =>
-    typeof window === "undefined"
-      ? 1
-      : Number(new URLSearchParams(window.location.search).get("slow")) || 1,
+  // The 3D camel shows when it is the kiosk's engine, or with ?three; ?slow=8 runs its clock 8x
+  // slower, for frame-by-frame review captures.
+  const query = useSyncExternalStore(
+    noSubscribe,
+    () => window.location.search,
+    () => "",
   );
+  const params = new URLSearchParams(query);
+  const showThree = CAMEL_ENGINE === "three" || params.has("three");
+  const slow = Number(params.get("slow")) || 1;
 
   const camelProps: CamelProps = {
     emotion,
@@ -178,9 +185,11 @@ export function CamelLab() {
   return (
     <CamelRandom.Provider value={random}>
       <section className="flex flex-col gap-4">
-        <Stage label="3D" testId="three-camel" tall>
-          <ThreeCamelEngine ref={three} {...camelProps} size="100%" timeScale={slow} />
-        </Stage>
+        {showThree ? (
+          <Stage label="3D" testId="three-camel" tall>
+            <ThreeCamelEngine ref={three} {...camelProps} size="100%" timeScale={slow} />
+          </Stage>
+        ) : null}
         <div className="grid grid-cols-2 gap-3">
           <Stage label="Motion" testId="live-camel">
             <MotionCamel ref={motion} {...camelProps} />

@@ -11,6 +11,9 @@ const ENGINE = resolveEngine(
   typeof process === "undefined" ? undefined : process.env.NEXT_PUBLIC_CAMEL_MODEL_URL,
 );
 
+/** The engine this build uses for the camel. */
+export const CAMEL_ENGINE = ENGINE;
+
 // three.js and the model are only downloaded when the 3D engine is used.
 const LazyThreeCamel = lazy(() => import("./three/ThreeCamel.js"));
 

@@ -44,7 +44,7 @@ A realistic dromedary drawn with three.js through React Three Fiber, under a war
   - greet (ears up, nods, a lip wobble), hop (a bounce and a puff of sand) and bow (a slow bow with the eyes closed).
 - **Fallbacks.** No WebGL, a load failure or no model within 10 s shows the Motion camel, which also shows while the model loads. A full model that fails to load tries the lite one first.
 - **Offline.** The kiosk's service worker keeps `camel.glb` and `camel-lite.glb` after their first download.
-- **Review.** `/lab/camel?slow=8` runs the 3D camel's clock eight times slower, for frame-by-frame captures on slow machines.
+- **Lab.** `/lab/camel` shows the 3D camel above the Motion and Rive camels when 3D is the kiosk's engine, or with `?three`; `?slow=8` runs its clock eight times slower, for frame-by-frame captures on slow machines.
 
 ### How it moves
 

@@ -1,4 +1,4 @@
-export { Camel, RiveCamelEngine, ThreeCamelEngine } from "./Camel.js";
+export { CAMEL_ENGINE, Camel, RiveCamelEngine, ThreeCamelEngine } from "./Camel.js";
 export { createRig3d, emotionPose3d, BONE_NAMES, MORPH_NAMES, type Pose3d } from "./three/rig3d.js";
 export { MotionCamel } from "./motion/MotionCamel.js";
 export type { RiveCamelStatus } from "./rive/RiveCamel.js";
