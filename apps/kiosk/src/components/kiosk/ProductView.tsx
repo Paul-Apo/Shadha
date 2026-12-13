@@ -92,7 +92,11 @@ function Detail({ product }: { product: Product }) {
         </>
       }
     >
-      {product.story ? <Section title={t("product.story")}>{product.story}</Section> : null}
+      {product.story ? (
+        <Section title={t("product.story")}>
+          <p className="whitespace-pre-line">{product.story}</p>
+        </Section>
+      ) : null}
       {product.how_to_use ? (
         <Section title={t("product.howToUse")}>{product.how_to_use}</Section>
       ) : null}
