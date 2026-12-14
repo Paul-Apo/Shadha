@@ -140,20 +140,21 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
   let responsesWithAudio = 0;
   let toolRounds = 0;
   let handlingTools = false;
-  // Only cosmetic calls may run before response.done. Reuse their outputs there.
+  // Only gestures and side-panel picks may run before response.done. Reuse their outputs there.
   const reactions = new Map<string, Promise<unknown>>();
   function react(raw: unknown) {
     const parsed = callSchema.safeParse(raw);
     if (!parsed.success) return;
     const { call_id, name, arguments: json } = parsed.data;
     if (
-      !["express", "greet", "hop", "bow"].includes(name) ||
+      !["express", "greet", "hop", "bow", "show"].includes(name) ||
       processed.has(call_id) ||
       reactions.has(call_id)
     )
       return;
     try {
       const args = argumentsSchema.parse(JSON.parse(json));
+      if (name === "show" && args.view !== "picks") return;
       reactions.set(
         call_id,
         options
