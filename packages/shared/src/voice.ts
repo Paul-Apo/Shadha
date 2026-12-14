@@ -96,3 +96,9 @@ export const textChatResponseSchema = z.object({
 });
 export type TextChatRequest = z.infer<typeof textChatRequestSchema>;
 export type VoiceCall = z.infer<typeof voiceCallSchema>;
+
+// Keep the internal animation command out of the spoken vocabulary.
+export const FACE_TOOL = "set_facial_emotion";
+export function clientToolName(name: string) {
+  return name === FACE_TOOL ? "express" : name;
+}

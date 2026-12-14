@@ -5,6 +5,14 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/api/k/realtime/session", (route) =>
     route.fulfill({ json: { value: "fixture", expiresAt: 123, maxSeconds: 120 } }),
   );
+  await page.route("**/api/k/realtime/language", (route) =>
+    route.fulfill({
+      json: {
+        instructions: "Use the selected language",
+        transcription: { model: "mock", prompt: "fixture" },
+      },
+    }),
+  );
   await page.route("https://api.openai.com/v1/realtime/calls", (route) =>
     route.fulfill({ body: "fixture" }),
   );
@@ -94,7 +102,7 @@ test("a silent attract screen asks one playful question and waits for a visitor 
   await expect(page.getByRole("button", { name: "Interrupt", exact: true })).toHaveCount(0);
 });
 
-test("Space interrupts, preserves English through an Arabic transcript and lets touch stop the reply", async ({
+test("Space interrupts and a first English turn keeps later Arabic words from switching the display", async ({
   page,
 }) => {
   const events: string[] = [];
@@ -119,7 +127,7 @@ test("Space interrupts, preserves English through an Arabic transcript and lets 
       {
         type: "conversation.item.input_audio_transcription.completed",
         item_id: "context",
-        transcript: "شو هو البخور؟",
+        transcript: "What is oud?",
       },
     ])
       window.dispatchEvent(new CustomEvent("voice-test", { detail }));
@@ -131,6 +139,19 @@ test("Space interrupts, preserves English through an Arabic transcript and lets 
   await interrupt.tap();
   await expect.poll(() => events.filter((e) => e === "output_audio_buffer.clear").length).toBe(2);
   await expect(page.getByRole("button", { name: "Hold to talk" })).toBeVisible();
+  await page.evaluate(() => {
+    for (const detail of [
+      { type: "input_audio_buffer.committed", item_id: "mixed" },
+      {
+        type: "conversation.item.input_audio_transcription.completed",
+        item_id: "mixed",
+        transcript: "شو هو البخور؟",
+      },
+    ])
+      window.dispatchEvent(new CustomEvent("voice-test", { detail }));
+  });
+  await expect(interrupt).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });
 
 test("recovers from a failed peer setup and allows another attempt after a disconnect", async ({
@@ -152,4 +173,40 @@ test("recovers from a failed peer setup and allows another attempt after a disco
   await page.getByRole("button", { name: "Hold to talk" }).tap();
   await expect.poll(() => attempts).toBe(3);
   await expect(page.getByText(/Voice disconnected/)).toHaveCount(0);
+});
+
+test("a first Arabic question updates the active voice session and an explicit request switches it back", async ({
+  page,
+}) => {
+  const updates: string[] = [];
+  page.on("console", (m) => {
+    if (m.text() === "voice-event session.update") updates.push(m.text());
+  });
+  await page.goto("/");
+  await kiosk(page, "en").attract().tap();
+  await page.getByRole("button", { name: "Interrupt" }).tap();
+  const say = async (transcript: string) => {
+    await page.evaluate((text) => {
+      for (const detail of [
+        { type: "input_audio_buffer.committed", item_id: text },
+        {
+          type: "conversation.item.input_audio_transcription.completed",
+          item_id: text,
+          transcript: text,
+        },
+      ])
+        window.dispatchEvent(new CustomEvent("voice-test", { detail }));
+    }, transcript);
+    await expect(page.locator("[data-talk]")).toHaveText(/Interrupt|مقاطعة/);
+  };
+  await say("مرحبا، شو هو البخور؟");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await expect.poll(() => updates.length).toBe(1);
+  await page.locator("[data-talk]").tap();
+  await say("How much is this?");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await page.locator("[data-talk]").tap();
+  await say("Switch back to English please");
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect.poll(() => updates.length).toBe(2);
 });

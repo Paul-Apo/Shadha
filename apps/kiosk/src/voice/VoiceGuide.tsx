@@ -10,7 +10,6 @@ import {
   budgetReply,
   pairingRequest,
   pairingReply,
-  detectLanguage,
   looksLikeGlossaryEcho,
 } from "@shada/shared";
 import type { Emotion, VoiceMode } from "@shada/shared";
@@ -23,6 +22,8 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { translate } from "@/i18n";
+import { languageChoice } from "@/lib/language-choice";
 import { useKiosk } from "@/components/kiosk/KioskProvider";
 import { VOICE_ACTIVITY_EVENT } from "./activity";
 import { voiceApi, VoiceRequestError } from "./api";
@@ -118,17 +119,31 @@ export function VoiceGuide({
 
   useEffect(() => {
     const unsubscribe = store.subscribe((current, previous) => {
-      if (current.view.name === "attract" || current.view.name === "handoff") {
+      if (
+        current.view.name === "attract" ||
+        current.view.name === "handoff" ||
+        current.view.name === "keepsake"
+      ) {
         if (current.view.name === previous.view.name) return;
         work.current?.abort();
         clearTimeout(budgetTimer.current);
         budgetUntil.current = null;
-        closeConnection();
+        if (
+          current.view.name === "handoff" &&
+          current.view.checkout.recapUrl &&
+          connection.current
+        ) {
+          requestedLine.current = null;
+          connection.current.finish(translate(current.language, "counter.spoken"));
+          ptt.clear();
+          ptt.setPhase("ready");
+          setPhase("ready");
+        } else closeConnection();
         setStatus("off");
         setMode("push_to_talk");
         setNotice(null);
         publish([]);
-      } else if (current.language !== previous.language && current.languageSource !== "auto") {
+      } else if (current.language !== previous.language && current.languageSource === "manual") {
         // A manual language change starts a new call with the selected language.
         work.current?.abort();
         closeConnection();
@@ -142,7 +157,7 @@ export function VoiceGuide({
       clearTimeout(budgetTimer.current);
       closeConnection();
     };
-  }, [store, closeConnection, publish]);
+  }, [store, closeConnection, publish, ptt]);
 
   const onCaption = useCallback<Parameters<typeof connectRealtime>[0]["onCaption"]>(
     (side, id, raw, final) => {
@@ -242,7 +257,14 @@ export function VoiceGuide({
           },
           onCaption,
           onHeard: (text) => reactToRequest(text, express),
+          currentLanguage: () => store.getState().language,
           onTranscript: (text) => {
+            const choice = languageChoice(text, store.getState().languageSource);
+            if (choice) void visit.switchLanguage(choice.language, choice.source);
+            if (choice?.source === "request")
+              return choice.language === "ar"
+                ? "أكيد، بنكمل بالعربي."
+                : "Of course, we’ll continue in English.";
             const s = store.getState();
             const lang = s.language;
             const direct =
@@ -338,7 +360,11 @@ export function VoiceGuide({
           (ptt.phase() !== "speaking" && target.closest("button:not([data-talk])")))
       )
         return;
-      if (store.getState().basketOpen || store.getState().view.name === "handoff") return;
+      if (
+        store.getState().basketOpen ||
+        ["handoff", "keepsake"].includes(store.getState().view.name)
+      )
+        return;
       e.preventDefault();
       if (!e.repeat) press(`key:${e.code}`);
     };
@@ -378,9 +404,8 @@ export function VoiceGuide({
     }
     if (work.current) return false;
     store.setState({ hostStopped: true });
-    const typed = detectLanguage(text);
-    if (typed && store.getState().languageSource !== "manual")
-      await visit.switchLanguage(typed, "auto");
+    const typed = languageChoice(text, store.getState().languageSource);
+    if (typed) await visit.switchLanguage(typed.language, typed.source);
     closeConnection();
     setStatus("text");
     setPhase("thinking");

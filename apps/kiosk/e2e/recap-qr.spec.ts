@@ -21,9 +21,14 @@ test("the handoff slip's QR code decodes to the visit's recap URL", async ({ pag
     .tap();
   const { recapUrl } = checkoutResponseSchema.parse(await (await checkout).json());
 
+  await expect(page.locator('[data-slot="meet-the-maker"]')).toContainText(SAMPLE.attar.maker.en);
+  await expect(page.locator("[data-recap-url]")).toHaveCount(0);
+  const code = await page.getByTestId("return-code").innerText();
+  await k.button(k.t("counter.leave")).tap();
+  await page.getByRole("button", { name: /Back from the counter/ }).tap();
+  await page.getByLabel(k.t("counter.code")).fill(code);
+  await k.button(k.t("counter.confirm")).tap();
   expect(await decodeSlipQr(page)).toBe(recapUrl);
   await expect(page.getByText(recapUrl.replace(/^https?:\/\//, ""))).toBeVisible();
   await expect(page.getByText("Scan to keep your Al Dhafra Edition")).toBeVisible();
-  // Meet the maker sits under the order, from the maker's approved data.
-  await expect(page.locator('[data-slot="meet-the-maker"]')).toContainText(SAMPLE.attar.maker.en);
 });

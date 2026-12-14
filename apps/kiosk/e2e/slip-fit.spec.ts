@@ -115,6 +115,8 @@ for (const lang of ["en", "ar"] as const) {
         const header = document.querySelector("header")!.getBoundingClientRect();
         return {
           overlap: header.bottom - Math.min(...boxes.filter((b) => b.height > 0).map((b) => b.top)),
+          sidebarSpill:
+            slip.querySelector("aside")!.scrollHeight - slip.querySelector("aside")!.clientHeight,
           spill: slip.scrollHeight - slip.clientHeight,
           sideways: document.documentElement.scrollWidth - window.innerWidth,
           bottom: Math.max(...boxes.map((b) => b.bottom)),
@@ -122,6 +124,7 @@ for (const lang of ["en", "ar"] as const) {
           left: Math.min(...boxes.filter((b) => b.width > 0).map((b) => b.left)),
         };
       });
+      expect(facts.sidebarSpill, "the counter controls scroll").toBeLessThanOrEqual(1);
       expect(facts.spill, "the slip scrolls").toBeLessThanOrEqual(1);
       expect(facts.overlap, "the slips run up under the header").toBeLessThanOrEqual(0);
       expect(facts.sideways, "the page scrolls sideways").toBeLessThanOrEqual(0);

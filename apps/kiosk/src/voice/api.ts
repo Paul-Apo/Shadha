@@ -36,6 +36,16 @@ async function post<T>(
 }
 
 export const voiceApi = {
+  language: (body: unknown, signal: AbortSignal) =>
+    post(
+      "realtime/language",
+      body,
+      z.object({
+        instructions: z.string().min(1),
+        transcription: z.object({ model: z.string(), prompt: z.string() }),
+      }),
+      signal,
+    ),
   async session(body: unknown, signal: AbortSignal) {
     const connect = () => post("realtime/session", body, realtimeResponseSchema, signal);
     try {

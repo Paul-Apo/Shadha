@@ -16,6 +16,7 @@ describe("matchProxyRoute", () => {
     ["POST", `events`],
     ["GET", `realtime/health`],
     ["POST", `realtime/session`],
+    ["POST", `realtime/language`],
     ["POST", `realtime/usage`],
     ["POST", `chat/text`],
     ["POST", `tools/search_products`],
