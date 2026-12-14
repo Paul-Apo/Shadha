@@ -28,9 +28,10 @@ import { voiceRouter } from "./realtime/router.js";
 import type { VoiceConfig } from "./ai/openai.js";
 import { version } from "./version.js";
 
-import type { NotifyOrder } from "./notifications/orders.js";
+import type { NotifyOrder, NotifyTrial } from "./notifications/orders.js";
 export interface AppOptions {
   notifyOrder?: NotifyOrder;
+  notifyTrial?: NotifyTrial;
   /** Origins allowed to call the API from a browser. */
   corsOrigins: readonly string[];
   /** The shared secret kiosk requests must send in x-kiosk-token. */
@@ -70,6 +71,7 @@ export function createApp({
   voice,
   admin,
   notifyOrder,
+  notifyTrial,
 }: AppOptions): express.Express {
   const app = express();
 
@@ -152,7 +154,7 @@ export function createApp({
   kiosk.use(makersRouter(db));
   kiosk.use(orderSyncRouter(db, notifyOrder));
   kiosk.use(operatorRouter(db));
-  kiosk.use(sessionsRouter(db));
+  kiosk.use(sessionsRouter(db, notifyTrial));
   kiosk.use(checkoutRouter(db, recapBaseUrl, notifyOrder));
   kiosk.use(eventsRouter(db));
   kiosk.use(voiceRouter(db, voice));

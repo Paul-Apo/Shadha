@@ -16,6 +16,8 @@ const descriptions = {
   get_product: "Get approved product details, price, usage, story and FAQ by catalog ID.",
   get_maker:
     "Get a maker's approved profile and contacts consented for the kiosk screen by maker ID.",
+  request_trial:
+    "Notify the maker only when the visitor explicitly asks to try, test or smell one identified product in person. Ask which one if ambiguous. Never add it to the basket.",
   add_to_basket:
     "Add an approved product to this visit's basket only on the visitor's explicit request.",
   remove_from_basket:

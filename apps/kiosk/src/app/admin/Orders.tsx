@@ -43,8 +43,13 @@ export function Orders({
       const next = makerOrderFeed.parse(await send(path, undefined, "GET"));
       if (seq !== generation.current) return;
       const seen = known.current;
-      if (seen && next.orders.some((o) => o.status === "pending" && !seen.has(o.id))) chime(audio);
-      known.current = new Set(next.orders.map((o) => o.id));
+      if (
+        seen &&
+        (next.orders.some((o) => o.status === "pending" && !seen.has(o.id)) ||
+          next.trials.some((t) => !seen.has(t.id)))
+      )
+        chime(audio);
+      known.current = new Set([...next.orders, ...next.trials].map((o) => o.id));
       setFeed(next);
       setOffline(false);
     } catch {
@@ -110,6 +115,7 @@ export function Orders({
   }
   return (
     <>
+      <p>Turn on alerts for product trials and orders on each device.</p>
       <p>Today in the UAE · Updates every 5 seconds</p>
       <p>
         On iPhone with iOS 16.4 or later, use Share → Add to Home Screen. Open the installed studio
@@ -129,6 +135,26 @@ export function Orders({
       </div>
       {feed && !feed.publicKey && <p>Push is unavailable. Keep Orders open for live updates.</p>}
       <p aria-live="polite">{notice}</p>
+      {feed && feed.trials.length > 0 && (
+        <section aria-live="polite">
+          <h2>Trial requests · Last 10 minutes</h2>
+          {feed.trials.map((trial) => (
+            <article className="studio-card" key={trial.id}>
+              <h3>
+                {products.find((p) => p.id === trial.product_id)?.name_en ?? "Unavailable product"}
+              </h3>
+              <p>
+                {new Date(trial.created_at).toLocaleTimeString("en-GB", {
+                  timeZone: "Asia/Dubai",
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}{" "}
+                · A visitor would like to try this at the counter.
+              </p>
+            </article>
+          ))}
+        </section>
+      )}
       {offline ? (
         <p role="alert">Updates interrupted. Retrying…</p>
       ) : !feed ? (

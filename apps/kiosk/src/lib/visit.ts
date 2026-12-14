@@ -9,7 +9,7 @@ import type { KioskStore } from "./store";
 type Store = Pick<KioskStore, "getState" | "setState">;
 type SessionApi = Pick<
   KioskApi,
-  "startSession" | "updateSession" | "endSession" | "checkout" | "recordEvent"
+  "startSession" | "updateSession" | "endSession" | "checkout" | "recordEvent" | "requestTrial"
 >;
 
 const isSessionEnded = (r: ApiResult<unknown>) =>
@@ -108,6 +108,26 @@ export function createVisitController(store: Store, api: SessionApi) {
 
     /** Opens a session if the first attempt failed (e.g. the API was briefly unreachable). */
     ensureSession,
+
+    async requestTrial(productId: string) {
+      const mine = generation;
+      const state = store.getState();
+      if (state.trials[productId] === "sent") return true;
+      if (
+        state.trials[productId] === "sending" ||
+        ["attract", "handoff", "keepsake"].includes(state.view.name)
+      )
+        return false;
+      const mark = (status: "sending" | "sent" | "failed") =>
+        store.setState((s) => ({ trials: { ...s.trials, [productId]: status } }));
+      mark("sending");
+      const id = await ensureSession();
+      if (mine !== generation) return false;
+      const ok = !!id && (await api.requestTrial(id, productId)).ok;
+      if (mine !== generation) return false;
+      mark(ok ? "sent" : "failed");
+      return ok;
+    },
 
     /** Records an anonymous product_viewed / product_added count. Never blocks the screen. */
     async track(type: "product_viewed" | "product_added", productId: string): Promise<void> {

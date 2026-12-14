@@ -131,6 +131,11 @@ export function createApi(options: { base?: string; fetch?: typeof fetch; hooks?
         body,
       }),
 
+    requestTrial: (id: string, productId: string): Promise<ApiResult<undefined>> =>
+      request(`/sessions/${encodeURIComponent(id)}/trials`, noContent, {
+        method: "POST",
+        body: { productId },
+      }),
     recordEvent: (body: RecordEventRequest): Promise<ApiResult<undefined>> =>
       request("/events", noContent, { method: "POST", body }),
   };

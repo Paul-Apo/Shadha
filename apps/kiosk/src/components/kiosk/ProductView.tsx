@@ -37,6 +37,20 @@ function Detail({ product }: { product: Product }) {
   const t = useT();
   const language = useKioskStore((s) => s.language);
   const guide = useVoiceGuide();
+  const { visit, store } = useKiosk();
+  const trial = useKioskStore((s) => s.trials[product.id]);
+  async function requestTrial() {
+    const sent = await visit.requestTrial(product.id);
+    const state = store.getState();
+    if (
+      state.view.name === "product" &&
+      state.view.productId === product.id &&
+      state.trials[product.id] &&
+      guide?.status === "connected"
+    ) {
+      guide.announce(t(sent ? "trial.sent" : "trial.failed"), false);
+    }
+  }
   const story = guidePick(
     { ...product, short_description: product.description, maker_name: product.maker.display_name },
     language,
@@ -84,11 +98,31 @@ function Detail({ product }: { product: Product }) {
           ) : (
             <p className="type-body text-ink-muted">{t("product.outOfStock")}</p>
           )}
+          {product.in_stock && (
+            <Button
+              variant="secondary"
+              disabled={trial === "sent" || trial === "sending"}
+              onClick={() => void requestTrial()}
+            >
+              {t(
+                trial === "sent"
+                  ? "trial.requested"
+                  : trial === "sending"
+                    ? "trial.sending"
+                    : "trial.try",
+              )}
+            </Button>
+          )}
           {story && guide && guide.status !== "text" ? (
             <Button variant="secondary" onClick={() => guide.announce(story, false)}>
               {t("product.hearStory")}
             </Button>
           ) : null}
+          {(trial === "sent" || trial === "failed") && (
+            <p className="w-full type-body-strong text-bronze-ink" role="status">
+              {t(trial === "sent" ? "trial.sent" : "trial.failed")}
+            </p>
+          )}
         </>
       }
     >

@@ -43,6 +43,7 @@ export interface KioskState {
   /** Who set the language last in this visit; a visitor's tap stops auto-switching. */
   languageSource: LanguageSource | null;
   sessionId: string | null;
+  trials: Record<string, "sending" | "sent" | "failed">;
   basket: BasketLine[];
   view: View;
   filters: CatalogFilters;
@@ -95,6 +96,7 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
   const freshVisit = () => ({
     languageSource: null as LanguageSource | null,
     sessionId: null,
+    trials: {},
     pairingDiscussed: false,
     welcomeIndex: 0,
     welcomed: false,

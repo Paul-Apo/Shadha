@@ -23,6 +23,7 @@ export const serverVoiceTools = {
 };
 
 export const clientVoiceTools = {
+  request_trial: z.strictObject({ id }),
   add_to_basket: z.strictObject({ id, qty: z.number().int().min(1).max(10) }),
   remove_from_basket: z.strictObject({ id }),
   // OpenAI function parameters must be one plain object, so the model sees a flat

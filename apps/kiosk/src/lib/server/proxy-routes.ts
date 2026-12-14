@@ -1,5 +1,6 @@
 import {
   syncOrderSchema,
+  trialRequestSchema,
   checkoutRequestSchema,
   realtimeRequestSchema,
   textChatRequestSchema,
@@ -59,6 +60,7 @@ export const PROXY_ROUTES: readonly ProxyRoute[] = [
     body: updateSessionRequestSchema.strict(),
   },
   { method: "POST", pattern: new RegExp(`^sessions/${UUID}/end$`) },
+  { method: "POST", pattern: new RegExp(`^sessions/${UUID}/trials$`), body: trialRequestSchema },
   {
     method: "POST",
     pattern: new RegExp(`^sessions/${UUID}/checkout$`),

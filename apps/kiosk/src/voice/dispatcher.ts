@@ -55,6 +55,20 @@ export async function dispatchVoiceTool(
   }
 
   switch (name) {
+    case "request_trial": {
+      const parsed = clientVoiceTools.request_trial.safeParse(args);
+      if (!parsed.success) return invalid;
+      const { id } = parsed.data;
+      const found = await kiosk.api.product(id, state.language);
+      if (!current()) return stale;
+      if (!found.ok || !found.data.in_stock) return unknownProduct;
+      state.setView({ name: "product", productId: id, from: { name: "conversation" } });
+      const ok = await visit.requestTrial(id);
+      if (!current()) return stale;
+      return ok
+        ? { ok: true, request: "sent", next: "Go to the maker’s counter." }
+        : { error: "Please ask the maker directly at the counter." };
+    }
     case "add_to_basket": {
       const parsed = clientVoiceTools.add_to_basket.safeParse(args);
       if (!parsed.success) return invalid;

@@ -79,4 +79,10 @@ export const makerOrders = z.array(
     })
     .extend({ local_order_no: z.string().nullable() }),
 );
-export const makerOrderFeed = z.object({ orders: makerOrders, publicKey: z.string().nullable() });
+export const makerOrderFeed = z.object({
+  orders: makerOrders,
+  trials: z
+    .array(z.object({ id: z.uuid(), product_id: z.uuid(), created_at: z.string() }))
+    .default([]),
+  publicKey: z.string().nullable(),
+});

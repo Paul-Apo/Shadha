@@ -29,6 +29,7 @@ export function fakeApi() {
     checkout: vi.fn(() =>
       Promise.resolve({ ok: false as const, error: { kind: "offline" as const } }),
     ),
+    requestTrial: vi.fn(() => ok(undefined)),
     recordEvent: vi.fn(() => ok(undefined)),
   } satisfies Record<keyof KioskApi, unknown>;
 }
