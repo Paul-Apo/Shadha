@@ -51,7 +51,8 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
     onHeard,
     onFailure,
     onTool,
-    onTranscript: () => null,
+    onTranscript: (text) =>
+      text === "Notify the maker" ? Promise.resolve("Trial request sent") : null,
     onReady: vi.fn(),
     onLimit: vi.fn(),
     onExpire: vi.fn(),
@@ -139,6 +140,14 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
     emit("response.done", { response: { status: "incomplete" } });
     emit("output_audio_buffer.stopped");
     expect(ptt.phase()).toBe("ready");
+    emit("input_audio_buffer.committed", { item_id: "trial" });
+    emit("conversation.item.input_audio_transcription.completed", {
+      item_id: "trial",
+      transcript: "Notify the maker",
+    });
+    await vi.waitFor(() =>
+      expect(channel.send).toHaveBeenCalledWith(expect.stringContaining("Trial request sent")),
+    );
     call.finish("Have you paid and collected everything?");
     expect(channel.send).toHaveBeenCalledWith(
       expect.stringContaining("Have you paid and collected everything?"),
