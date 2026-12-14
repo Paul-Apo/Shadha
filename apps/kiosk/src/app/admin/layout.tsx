@@ -6,7 +6,8 @@ export const metadata = {
   icons: { apple: "/admin/icon/192" },
   title: "Maker studio · Shada",
   robots: { index: false, follow: false },
-  referrer: "no-referrer",
+  // Google verifies the site origin when rendering its sign-in button.
+  referrer: "strict-origin",
 };
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
