@@ -57,7 +57,7 @@ interface ConnectionOptions {
   onMic?: (stream: MediaStream | null) => void;
   onHeard?: (text: string) => void;
   currentLanguage?: () => Language;
-  onTranscript: (text: string) => string | null;
+  onTranscript: (text: string) => string | null | Promise<string>;
   onCaption: (side: "heard" | "saying", id: string, text: string, final: boolean) => void;
   onTurn: (itemId: string) => void;
   onLimit: (seconds: number) => void;
@@ -113,7 +113,9 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
     clearTimeout(transcriptTimer);
     // Send once, even if transcription timed out. Session rules and catalog stay in force.
     if (++visitorTurns === MAX_FOLLOW_UPS + 1) send(endDiscoveryEvent());
-    const caption = options.onTranscript(text);
+    const reply = options.onTranscript(text);
+    const caption = typeof reply === "string" || reply === null ? reply : await reply;
+    if (abort.signal.aborted || finishing) return;
     const selected = options.currentLanguage?.() ?? language;
     if (selected !== activeLanguage) {
       const context = await voiceApi.language(

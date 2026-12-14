@@ -28,6 +28,7 @@ import { useKiosk } from "@/components/kiosk/KioskProvider";
 import { VOICE_ACTIVITY_EVENT } from "./activity";
 import { voiceApi, VoiceRequestError } from "./api";
 import { reactToRequest } from "./reaction";
+import { directTrial } from "./trial";
 import { confirmsCollection } from "./collection";
 import { dispatchVoiceTool } from "./dispatcher";
 import { createPushToTalk, PTT_KEY, type Phase } from "./push-to-talk";
@@ -274,6 +275,8 @@ export function VoiceGuide({
               });
               return lang === "ar" ? "لحظة، أجهز لكم الرمز." : "Let me get your QR code.";
             }
+            const trial = directTrial(text, kiosk);
+            if (trial) return trial;
             const direct =
               quietReply(text, lang) ??
               privateRecipeReply(text, lang) ??
@@ -433,6 +436,13 @@ export function VoiceGuide({
         const result = await visit.checkout(true);
         if (!result?.ok && !operation.signal.aborted) setNotice("textError");
         return !!result?.ok;
+      }
+      const trial = directTrial(text, kiosk);
+      if (trial) {
+        const saying = await trial;
+        if (operation.signal.aborted) return false;
+        publish(history.current.map((turn) => (turn.id === id ? { ...turn, saying } : turn)));
+        return true;
       }
       const pairingDiscussed = store.getState().pairingDiscussed;
       if (pairingRequest(text)) store.setState({ pairingDiscussed: true });
