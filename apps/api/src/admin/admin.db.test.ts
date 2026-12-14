@@ -1,4 +1,4 @@
-import { orderNotifier } from "../notifications/orders.js";
+import { orderNotifier, trialNotifier } from "../notifications/orders.js";
 import { vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
@@ -280,6 +280,93 @@ it("checks actual bytes and size, resizes photos, and enforces the folder policy
     expect(await load()).not.toContain(link);
   } finally {
     await db.storage.from("product-images").remove([a + "/" + link.split("/").at(-1)]);
+  }
+});
+
+it("sends a trial to each device of the assigned maker only once without placing an order", async () => {
+  const push = vi.fn().mockRejectedValue(new Error("device unavailable"));
+  const notifyTrial = trialNotifier(
+    db,
+    {
+      VAPID_PUBLIC_KEY: "public",
+      VAPID_PRIVATE_KEY: "private",
+      VAPID_SUBJECT: "mailto:test@example.test",
+    },
+    push,
+  );
+  if (!notifyTrial) throw new Error("Expected a trial notifier");
+  const trialApp = createApp({
+    db,
+    kioskToken,
+    corsOrigins: [],
+    recapBaseUrl: "https://example.test/r",
+    notifyTrial,
+  });
+  const sessionId = randomUUID();
+  await db.from("sessions").insert({ id: sessionId, kiosk_id: kioskId }).throwOnError();
+  const devices = [randomUUID(), randomUUID()].map((id) => ({
+    endpoint: "https://fcm.googleapis.com/fcm/send/" + id,
+    keys: { auth: "a".repeat(22), p256dh: "b".repeat(87) },
+  }));
+  const submit = (productId: string) =>
+    request(trialApp)
+      .post("/sessions/" + sessionId + "/trials")
+      .set(kiosk)
+      .send({ productId });
+  try {
+    for (const d of devices)
+      await request(app)
+        .post("/admin/alerts/" + a)
+        .set(auth())
+        .send(d)
+        .expect(200);
+    await submit(pb).expect(404);
+    await submit(randomUUID()).expect(404);
+    await request(trialApp)
+      .post("/sessions/" + sessionId + "/trials")
+      .set(kiosk)
+      .send({ productId: pa, makerId: b })
+      .expect(400);
+    expect(push).not.toHaveBeenCalled();
+    await Promise.all([submit(pa).expect(204), submit(pa).expect(204)]);
+    await vi.waitFor(() => expect(push).toHaveBeenCalledTimes(2));
+    for (const d of devices)
+      expect(push).toHaveBeenCalledWith(
+        d,
+        "A visitor would like to try Sample. Please meet them at the counter.",
+        expect.anything(),
+      );
+    const feed = await request(app)
+      .get("/admin/orders/" + a)
+      .set(auth())
+      .expect(200);
+    expect(feed.body.trials).toMatchObject([{ product_id: pa }]);
+    expect(feed.text).not.toContain(sessionId);
+    expect(
+      (
+        await request(app)
+          .get("/admin/orders/" + b)
+          .set(auth())
+          .expect(200)
+      ).body.trials,
+    ).toEqual([]);
+    expect(
+      (await db.from("orders").select("id").eq("session_id", sessionId).throwOnError()).data,
+    ).toEqual([]);
+    await request(trialApp)
+      .post("/sessions/" + sessionId + "/end")
+      .set(kiosk)
+      .expect(204);
+    await submit(pa).expect(409);
+    expect(push).toHaveBeenCalledTimes(2);
+  } finally {
+    for (const d of devices)
+      await request(app)
+        .post("/admin/alerts/" + a)
+        .set(auth())
+        .send({ remove: d.endpoint })
+        .expect(200);
+    await db.from("sessions").delete().eq("id", sessionId).throwOnError();
   }
 });
 

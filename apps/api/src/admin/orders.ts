@@ -18,7 +18,14 @@ export function studioOrders(publicKey?: string) {
       .eq("order_day", visitDate(new Date().toISOString()))
       .order("created_at", { ascending: false })
       .throwOnError();
-    res.json({ orders: makerOrders.parse(data), publicKey: publicKey ?? null });
+    const { data: trials } = await db
+      .from("product_trials")
+      .select("id,product_id,created_at")
+      .eq("maker_id", makerId)
+      .gte("created_at", new Date(Date.now() - 10 * 60_000).toISOString())
+      .order("created_at", { ascending: false })
+      .throwOnError();
+    res.json({ orders: makerOrders.parse(data), trials, publicKey: publicKey ?? null });
   });
   router.patch("/orders/:makerId", async (req, res) => {
     const db = res.locals.userDb as Db;

@@ -61,15 +61,8 @@ export function orderNotifier(
   send = webpush.sendNotification,
   mail = fetch,
 ): NotifyOrder | undefined {
-  const {
-    VAPID_PUBLIC_KEY: publicKey,
-    VAPID_PRIVATE_KEY: privateKey,
-    VAPID_SUBJECT: subject,
-    RESEND_API_KEY: emailKey,
-  } = env;
-  const vapidDetails =
-    publicKey && privateKey && subject ? { publicKey, privateKey, subject } : undefined;
-  if (!vapidDetails && !emailKey) return;
+  const deliver = makerNotifier(db, env, send, mail);
+  if (!deliver) return;
   return async (id) => {
     // A concurrent offline replay can return the same committed order ID.
     const { data } = await db
@@ -84,12 +77,49 @@ export function orderNotifier(
     if (!data) return;
     const order = alertOrder.parse(data);
     const message = orderMessage(order);
+    await deliver(order.maker_id, message, "New counter order");
+  };
+}
+
+export type NotifyTrial = (makerId: string, productName: string) => Promise<void>;
+export function trialNotifier(
+  db: Db,
+  env: Settings,
+  send = webpush.sendNotification,
+  mail = fetch,
+): NotifyTrial | undefined {
+  const deliver = makerNotifier(db, env, send, mail);
+  if (!deliver) return;
+  return (makerId, name) =>
+    deliver(
+      makerId,
+      "A visitor would like to try " + name + ". Please meet them at the counter.",
+      "Product trial requested",
+    );
+}
+
+function makerNotifier(
+  db: Db,
+  env: Settings,
+  send: typeof webpush.sendNotification,
+  mail: typeof fetch,
+) {
+  const {
+    VAPID_PUBLIC_KEY: publicKey,
+    VAPID_PRIVATE_KEY: privateKey,
+    VAPID_SUBJECT: subject,
+    RESEND_API_KEY: emailKey,
+  } = env;
+  const vapidDetails =
+    publicKey && privateKey && subject ? { publicKey, privateKey, subject } : undefined;
+  if (!vapidDetails && !emailKey) return;
+  return async (makerId: string, message: string, title: string) => {
     const jobs: Promise<unknown>[] = [];
     if (vapidDetails) {
       const { data: devices } = await db
         .from("push_subscriptions")
         .select("endpoint,p256dh,auth,user_id")
-        .eq("maker_id", order.maker_id)
+        .eq("maker_id", makerId)
         .throwOnError();
       for (const device of devices) {
         const parsed = subscription.extend({ user_id: z.uuid() }).safeParse({
@@ -109,7 +139,7 @@ export function orderNotifier(
               await db
                 .from("push_subscriptions")
                 .delete()
-                .eq("maker_id", order.maker_id)
+                .eq("maker_id", makerId)
                 .eq("user_id", device.user_id)
                 .eq("endpoint", device.endpoint)
                 .eq("auth", device.auth);
@@ -126,7 +156,7 @@ export function orderNotifier(
           const { data: users } = await db
             .from("maker_users")
             .select("user_id")
-            .eq("maker_id", order.maker_id)
+            .eq("maker_id", makerId)
             .throwOnError();
           await Promise.all(
             z
@@ -147,7 +177,7 @@ export function orderNotifier(
                   body: JSON.stringify({
                     from: env.RESEND_FROM ?? "Shada <onboarding@resend.dev>",
                     to: [user.email],
-                    subject: "New counter order",
+                    subject: title,
                     text: message,
                   }),
                 });
@@ -157,6 +187,6 @@ export function orderNotifier(
         })(),
       );
     if ((await Promise.allSettled(jobs)).some((r) => r.status === "rejected"))
-      throw new Error("Order delivery failed");
+      throw new Error("Alert delivery failed");
   };
 }

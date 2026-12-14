@@ -39,6 +39,7 @@ function fakeApi() {
       }),
     ),
     endSession: vi.fn(async (): Promise<ApiResult<undefined>> => ({ ok: true, data: undefined })),
+    requestTrial: vi.fn(async (): Promise<ApiResult<undefined>> => ({ ok: true, data: undefined })),
     recordEvent: vi.fn(async (): Promise<ApiResult<undefined>> => ({ ok: true, data: undefined })),
     checkout: vi.fn(async (): Promise<ApiResult<CheckoutResponse>> => ({
       ok: true,

@@ -12,6 +12,7 @@ describe("matchProxyRoute", () => {
     ["POST", `sessions`],
     ["PATCH", `sessions/${ID}`],
     ["POST", `sessions/${ID}/end`],
+    ["POST", `sessions/${ID}/trials`],
     ["POST", `sessions/${ID}/checkout`],
     ["POST", `events`],
     ["GET", `realtime/health`],

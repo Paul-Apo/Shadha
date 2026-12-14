@@ -1,4 +1,4 @@
-import { orderNotifier } from "./notifications/orders.js";
+import { orderNotifier, trialNotifier } from "./notifications/orders.js";
 import { pino } from "pino";
 import { createApp } from "./app.js";
 import { createDb } from "./db/client.js";
@@ -27,6 +27,7 @@ const app = createApp({
   kioskToken: env.KIOSK_TOKEN,
   db,
   notifyOrder: orderNotifier(db, env),
+  notifyTrial: trialNotifier(db, env),
   admin: {
     pushKey: env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT ? env.VAPID_PUBLIC_KEY : undefined,
     url: env.SUPABASE_URL,

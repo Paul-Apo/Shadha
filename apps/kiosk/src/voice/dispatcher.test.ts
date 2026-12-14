@@ -39,6 +39,32 @@ function setup() {
 }
 
 describe("voice tool dispatch", () => {
+  it("requests a trial by voice without adding an item or asking twice", async () => {
+    const { store, api, dispatch } = setup();
+    vi.spyOn(api, "product").mockResolvedValue({
+      ok: true,
+      data: {
+        ...product({ id }),
+        names: { en: "Oil", ar: "زيت" },
+        description: "Oil",
+        story: "",
+        how_to_use: "",
+        size_label: "5 ml",
+        scent_notes: [],
+        faq: [],
+        maker: { id, display_name: "Maker", stall_label: "A", is_sample: true },
+      },
+    });
+    const trial = vi.spyOn(api, "requestTrial").mockResolvedValue({ ok: true, data: undefined });
+    expect(await dispatch("request_trial", { id })).toMatchObject({ ok: true });
+    expect(await dispatch("request_trial", { id })).toMatchObject({ ok: true });
+    expect(trial).toHaveBeenCalledExactlyOnceWith(sessionId, id);
+    expect(store.getState().basket).toEqual([]);
+    expect(store.getState().trials[id]).toBe("sent");
+    store.getState().resetVisit();
+    expect(store.getState().trials).toEqual({});
+  });
+
   it("forwards valid server tools only", async () => {
     const { tool, dispatch, signal } = setup();
     expect(await dispatch("get_product", { id })).toEqual([{ id }]);

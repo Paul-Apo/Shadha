@@ -77,6 +77,8 @@ export const handoffOrderSchema = z.object({
 });
 export type HandoffOrder = z.infer<typeof handoffOrderSchema>;
 
+export const trialRequestSchema = z.strictObject({ productId: id });
+
 /** What the handoff slip shows: one order per maker, and the recap link for the QR code. */
 export const checkoutResponseSchema = z.object({
   orders: z.array(handoffOrderSchema).min(1),
