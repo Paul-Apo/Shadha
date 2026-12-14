@@ -24,6 +24,13 @@ const env = z
 const db = createDb(env);
 
 const MAKER_A = "00000000-0000-4000-a000-00000000000a";
+// The operator can rename the sample stall in Studio.
+const { data: stallA } = await db
+  .from("makers")
+  .select("display_name_en,stall_label")
+  .eq("id", MAKER_A)
+  .single()
+  .throwOnError();
 const MAKER_B = "00000000-0000-4000-a000-00000000000b";
 const MAKER_C = "00000000-0000-4000-a000-00000000000c";
 const PRODUCT_1 = "00000000-0000-4000-b000-000000000001";
@@ -118,7 +125,7 @@ describe("makers", () => {
   it("returns a localised profile", async () => {
     const maker = await getMaker(db, MAKER_A, "ar");
     expect(maker?.display_name).toBe("صانع تجريبي أ");
-    expect(maker?.display_names.en).toBe("Sample Maker A");
+    expect(maker?.display_names.en).toBe(stallA.display_name_en);
     expect(maker?.is_sample).toBe(true);
   });
 

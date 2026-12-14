@@ -15,6 +15,13 @@ const RECAP_BASE = "http://localhost:3000/r";
 const app = createApp({ corsOrigins: [], kioskToken: TOKEN, recapBaseUrl: RECAP_BASE, db });
 
 const MAKER_A = "00000000-0000-4000-a000-00000000000a";
+// The operator can rename the sample stall in Studio.
+const { data: stallA } = await db
+  .from("makers")
+  .select("display_name_en,stall_label")
+  .eq("id", MAKER_A)
+  .single()
+  .throwOnError();
 const MAKER_B = "00000000-0000-4000-a000-00000000000b";
 const P1_A_120 = "00000000-0000-4000-b000-000000000001";
 const P2_A_85 = "00000000-0000-4000-b000-000000000002";
@@ -93,7 +100,7 @@ describe("POST /sessions/:id/checkout", () => {
     expect(body.orders.map((o) => o.maker.id)).toEqual([MAKER_A, MAKER_B]);
     const [a, b] = body.orders;
     expect(a).toMatchObject({
-      maker: { displayName: "Sample Maker A" },
+      maker: { displayName: stallA.display_name_en },
       totalAed: 325,
       items: [
         { productId: P1_A_120, quantity: 2, priceAed: 120, lineTotalAed: 240 },

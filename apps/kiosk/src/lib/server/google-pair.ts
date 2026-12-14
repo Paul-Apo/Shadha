@@ -31,7 +31,7 @@ const session = z.object({
   refresh_token: z.string().min(1),
   user: z.object({ email: z.email(), email_confirmed_at: z.string().min(1) }),
 });
-const membership = z.object({ makers: z.array(z.object({ id: z.uuid() })).min(1) });
+const membership = z.object({ makers: z.array(z.object({ id: z.uuid() })).length(1) });
 
 export async function pairWithGoogle(request: NextRequest, env: Settings, send = fetch) {
   const nonce = request.cookies.get(challengeCookie)?.value;

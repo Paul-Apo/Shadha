@@ -15,13 +15,10 @@ const env = z
 
 const INSUFFICIENT_PRIVILEGE = "42501";
 
-const MAKER_A = "00000000-0000-4000-a000-00000000000a";
+// The seeded stall may already belong to the local demo operator.
+const MAKER_A = randomUUID();
 const MAKER_B = "00000000-0000-4000-a000-00000000000b";
-const MAKER_A_PRODUCTS = [
-  "00000000-0000-4000-b000-000000000001",
-  "00000000-0000-4000-b000-000000000002",
-  "00000000-0000-4000-b000-000000000003",
-];
+const MAKER_A_PRODUCTS = [randomUUID(), randomUUID(), randomUUID()] as const;
 const MAKER_B_PRODUCT = "00000000-0000-4000-b000-000000000004";
 
 const TABLES = [
@@ -119,6 +116,50 @@ describe("a signed-in maker", () => {
     if (created.error) throw created.error;
     userId = created.data.user.id;
 
+    await service
+      .from("makers")
+      .insert({
+        id: MAKER_A,
+        slug: "rls-" + MAKER_A,
+        display_name_en: "Sample A",
+        display_name_ar: "عينة",
+        is_sample: true,
+      })
+      .throwOnError();
+    await service
+      .from("products")
+      .insert(
+        MAKER_A_PRODUCTS.map((id) => ({
+          id,
+          maker_id: MAKER_A,
+          name_en: "Sample",
+          name_ar: "عينة",
+          category: "craft",
+          price_aed: 120,
+          is_sample: true,
+        })),
+      )
+      .throwOnError();
+    await service
+      .from("maker_contacts")
+      .insert(
+        ["instagram", "whatsapp"].map((channel) => ({
+          maker_id: MAKER_A,
+          channel,
+          value: "sample",
+        })),
+      )
+      .throwOnError();
+    await service
+      .from("product_faq")
+      .insert({
+        product_id: MAKER_A_PRODUCTS[0],
+        question_en: "Q",
+        question_ar: "س",
+        answer_en: "A",
+        answer_ar: "ج",
+      })
+      .throwOnError();
     const link = await service.from("maker_users").insert({ maker_id: MAKER_A, user_id: userId });
     if (link.error) throw link.error;
 
@@ -150,10 +191,45 @@ describe("a signed-in maker", () => {
     await service.from("orders").delete().in("session_id", sessionIds);
     await service.from("sessions").delete().in("id", sessionIds);
     if (userId) await service.auth.admin.deleteUser(userId);
+    await service.from("makers").delete().eq("id", MAKER_A).throwOnError();
+  });
+
+  it("rejects a second stall for the same operator", async () => {
+    const other = randomUUID();
     await service
-      .from("products")
-      .update({ size_label: "12 ml" })
-      .eq("id", "00000000-0000-4000-b000-000000000001");
+      .from("makers")
+      .insert({
+        id: other,
+        slug: "rls-" + other,
+        display_name_en: "Other",
+        display_name_ar: "آخر",
+        is_sample: true,
+      })
+      .throwOnError();
+    try {
+      const { error } = await service
+        .from("maker_users")
+        .insert({ maker_id: other, user_id: userId });
+      expect(error?.code).toBe("23505");
+    } finally {
+      await service.from("makers").delete().eq("id", other).throwOnError();
+    }
+  });
+
+  it("rejects a second operator for the same stall", async () => {
+    const { data, error } = await service.auth.admin.createUser({
+      email: "other-" + randomUUID() + "@example.test",
+      email_confirm: true,
+    });
+    if (error) throw error;
+    try {
+      const link = await service
+        .from("maker_users")
+        .insert({ maker_id: MAKER_A, user_id: data.user.id });
+      expect(link.error?.code).toBe("23505");
+    } finally {
+      await service.auth.admin.deleteUser(data.user.id);
+    }
   });
 
   it("sees only their own products", async () => {
