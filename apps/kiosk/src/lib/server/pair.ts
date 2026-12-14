@@ -35,10 +35,12 @@ function tooMany(retryAfterMs: number): Response {
 export async function handlePair(
   request: NextRequest,
   deps: {
-    env: Pick<ServerEnv, "KIOSK_PIN" | "KIOSK_COOKIE_SECRET">;
+    env: Pick<ServerEnv, "KIOSK_PIN" | "KIOSK_COOKIE_SECRET" | "GOOGLE_CLIENT_ID">;
     limiters: ReturnType<typeof createPinLimiters>;
   },
 ): Promise<Response> {
+  if (deps.env.GOOGLE_CLIENT_ID)
+    return errorResponse(403, "google_required", "Sign in with Google");
   const perClient = deps.limiters.perClient.hit(clientKey(request));
   if (!perClient.allowed) return tooMany(perClient.retryAfterMs);
   const global = deps.limiters.global.hit("all");
