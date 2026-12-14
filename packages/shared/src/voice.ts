@@ -45,7 +45,7 @@ export const clientVoiceTools = {
   hop: z.strictObject({}),
   bow: z.strictObject({}),
   express: z.strictObject({ emotion: emotionSchema }),
-  checkout: z.strictObject({}),
+  checkout: z.strictObject({ collected: z.boolean().optional() }),
 };
 
 export const voiceModeSchema = z.enum(["push_to_talk", "quiet"]);

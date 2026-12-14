@@ -137,8 +137,10 @@ export async function dispatchVoiceTool(
       return { ok: true };
     }
     case "checkout": {
-      if (!clientVoiceTools.checkout.safeParse(args).success) return invalid;
-      const result = await visit.checkout();
+      const parsed = clientVoiceTools.checkout.safeParse(args);
+      if (!parsed.success) return invalid;
+      if (!state.basket.length) return { error: "Basket is empty. Ask which product to add." };
+      const result = await visit.checkout(parsed.data.collected);
       return result?.ok
         ? { ok: true }
         : { error: "Checkout could not be completed. Please check the basket." };

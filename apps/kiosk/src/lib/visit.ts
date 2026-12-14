@@ -139,7 +139,7 @@ export function createVisitController(store: Store, api: SessionApi) {
      * Sends the basket (product ids and quantities only) and, on success, shows the
      * handoff slip with the server's prices. The API ends the visit at checkout.
      */
-    async checkout(): Promise<ApiResult<CheckoutResponse | LocalSlip> | null> {
+    async checkout(collected = false): Promise<ApiResult<CheckoutResponse | LocalSlip> | null> {
       if (checkingOut) return null;
       checkingOut = true;
       try {
@@ -177,6 +177,10 @@ export function createVisitController(store: Store, api: SessionApi) {
           s.setSessionId(null);
           s.clearBasket();
           s.setBasketOpen(false);
+          if (collected && result.data.recapUrl) {
+            s.setView({ name: "keepsake", url: result.data.recapUrl });
+            return result;
+          }
           const returnCode = result.data.recapUrl
             ? codes.issue(result.data.recapUrl, s.language)
             : undefined;
