@@ -4,6 +4,7 @@ import { AuthClient } from "@supabase/auth-js";
 import { adminCatalogSchema, type AdminCatalog } from "@shada/shared";
 import { useEffect, useState, useCallback } from "react";
 import { z } from "zod";
+import { OperatorLogin } from "@/components/kiosk/OperatorLogin";
 import { Studio } from "./Studio";
 
 const configSchema = z.object({ url: z.url(), anonKey: z.string().min(1) });
@@ -13,7 +14,7 @@ export type Send = (
   method?: "POST" | "PATCH" | "GET",
 ) => Promise<unknown>;
 
-export function Admin({ base, demo }: { base: string; demo: boolean }) {
+export function Admin({ base, demo, google }: { base: string; demo: boolean; google?: string }) {
   const [local, setLocal] = useState(false);
   const [auth, setAuth] = useState<InstanceType<typeof AuthClient>>();
   const [token, setToken] = useState("");
@@ -38,7 +39,7 @@ export function Admin({ base, demo }: { base: string; demo: boolean }) {
         storage: sessionStorage,
         storageKey: "shada-maker",
         flowType: "implicit",
-        detectSessionInUrl: true,
+        detectSessionInUrl: !google,
       });
       const { data } = client.onAuthStateChange((_event, session) => {
         if (disposed) return;
@@ -49,8 +50,8 @@ export function Admin({ base, demo }: { base: string; demo: boolean }) {
         data.subscription.unsubscribe();
         client.stopAutoRefresh();
       };
-      setAuth(client);
       const { error } = await client.initialize();
+      if (!disposed) setAuth(client);
       if (error && !disposed) setNotice("That link expired. Request a fresh one.");
     }
     void connect().catch(() => setNotice("Sign-in unavailable. Reload to retry."));
@@ -58,7 +59,7 @@ export function Admin({ base, demo }: { base: string; demo: boolean }) {
       disposed = true;
       release();
     };
-  }, [base]);
+  }, [base, google]);
 
   useEffect(() => {
     if (!token) return;
@@ -130,31 +131,39 @@ export function Admin({ base, demo }: { base: string; demo: boolean }) {
   );
   return (
     <>
-      <header className="studio-bar">
-        <strong>
-          Shada <span lang="ar">شذى</span>
-        </strong>
-        <span>Maker studio</span>
-        {token && (
-          <button
-            type="button"
-            onClick={async () => {
-              try {
-                if ("serviceWorker" in navigator) {
-                  const reg = await navigator.serviceWorker.getRegistration("/admin");
-                  if (reg?.scope.endsWith("/admin"))
-                    await (await reg.pushManager.getSubscription())?.unsubscribe();
+      {(!google || token) && (
+        <header className="studio-bar">
+          <strong>
+            Shada <span lang="ar">شذى</span>
+          </strong>
+          <span>Maker studio</span>
+          {token && (
+            <button
+              type="button"
+              onClick={async () => {
+                try {
+                  if ("serviceWorker" in navigator) {
+                    const reg = await navigator.serviceWorker.getRegistration("/admin");
+                    if (reg?.scope.endsWith("/admin"))
+                      await (await reg.pushManager.getSubscription())?.unsubscribe();
+                  }
+                } finally {
+                  await auth?.signOut({ scope: "local" });
                 }
-              } finally {
-                await auth?.signOut({ scope: "local" });
-              }
-            }}
-          >
-            Sign out
-          </button>
-        )}
-      </header>
-      {!token ? (
+              }}
+            >
+              Sign out
+            </button>
+          )}
+        </header>
+      )}
+      {!token && google && auth ? (
+        <OperatorLogin clientId={google} auth={auth} />
+      ) : !token && google ? (
+        <main className="studio-login" role="status">
+          {notice || "Opening operator sign-in…"}
+        </main>
+      ) : !token ? (
         <main className="studio-login">
           <small>Maker access</small>
           <h1>Welcome back</h1>

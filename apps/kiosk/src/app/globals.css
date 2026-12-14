@@ -4,6 +4,7 @@
 @source "./admin";
 @source "./credits";
 @source "../components/PhotoByline.tsx";
+@source "../components/kiosk/OperatorLogin.tsx";
 @source "../components/recap";
 @source "../../../../packages/ui/src";
 @layer base {

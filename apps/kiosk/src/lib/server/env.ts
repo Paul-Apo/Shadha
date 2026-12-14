@@ -1,4 +1,5 @@
 import "server-only";
+import { createHmac } from "node:crypto";
 import { z } from "zod";
 
 /** Server-only settings. None of these may ever reach the browser. */
@@ -12,7 +13,10 @@ const serverEnvSchema = z.object({
   PUBLIC_API_URL: z.url().optional(),
   /** Shared secret the API expects in `x-kiosk-token`. */
   KIOSK_TOKEN: z.string().min(32, "must be at least 32 characters"),
-  /** PIN the operator enters once on /pair. */
+  /** Setting the web client ID enables operator-only Google sign-in. */
+  GOOGLE_CLIENT_ID: z.string().trim().min(1).optional(),
+  KIOSK_OPERATOR_EMAILS: z.string().trim().min(1).optional(),
+  /** Protect the on-device maintenance panel separately from screen access. */
   KIOSK_PIN: z.string().regex(/^\d{6,12}$/, "must be 6 to 12 digits"),
   /** Secret that signs the pairing cookie. */
   KIOSK_COOKIE_SECRET: z.string().min(32, "must be at least 32 characters"),
@@ -33,7 +37,15 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
       .join("\n");
     throw new Error(`Invalid kiosk server environment:\n${problems}`);
   }
-  return result.data;
+  const env = result.data;
+  if (env.GOOGLE_CLIENT_ID || env.KIOSK_OPERATOR_EMAILS) {
+    if (!env.GOOGLE_CLIENT_ID) throw new Error("Missing GOOGLE_CLIENT_ID");
+    // A switch to Google or a change to the operator list retires old pairings.
+    env.KIOSK_COOKIE_SECRET = createHmac("sha256", env.KIOSK_COOKIE_SECRET)
+      .update(JSON.stringify([env.GOOGLE_CLIENT_ID, env.KIOSK_OPERATOR_EMAILS]))
+      .digest("hex");
+  }
+  return env;
 }
 
 let cached: ServerEnv | undefined;
