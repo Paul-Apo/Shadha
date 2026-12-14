@@ -27,6 +27,13 @@ const app = createApp({
 const get = (path: string) => request(app).get(path).set("x-kiosk-token", TOKEN);
 
 const MAKER_A = "00000000-0000-4000-a000-00000000000a";
+// The operator can rename the sample stall in Studio.
+const { data: stallA } = await db
+  .from("makers")
+  .select("display_name_en,stall_label")
+  .eq("id", MAKER_A)
+  .single()
+  .throwOnError();
 const MAKER_B = "00000000-0000-4000-a000-00000000000b";
 const PRODUCT_1 = "00000000-0000-4000-b000-000000000001";
 const UNAPPROVED_PRODUCT = "00000000-0000-4000-b000-000000000006";
@@ -133,8 +140,8 @@ describe("GET /products/:id", () => {
     expect(detail.faq).toHaveLength(1);
     expect(detail.maker).toEqual({
       id: MAKER_A,
-      display_name: "Sample Maker A",
-      stall_label: "Stall A (sample)",
+      display_name: stallA.display_name_en,
+      stall_label: stallA.stall_label,
       is_sample: true,
     });
   });
@@ -190,7 +197,7 @@ describe("GET /makers/:id", () => {
     const res = await get(`/makers/${MAKER_A}`);
     expect(res.status).toBe(200);
     const profile = makerProfileSchema.parse(res.body);
-    expect(profile.display_name).toBe("Sample Maker A");
+    expect(profile.display_name).toBe(stallA.display_name_en);
     const { data } = await db
       .from("makers")
       .select("photo_url")

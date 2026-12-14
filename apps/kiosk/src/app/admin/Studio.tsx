@@ -19,23 +19,11 @@ import type { Send } from "./Admin";
 const tabs = ["Profile", "Products", "FAQ", "Contacts", "Orders"] as const;
 type Props = { initial: AdminCatalog; send: Send };
 export function Studio({ initial, send }: Props) {
-  const [makerId, setMaker] = useState(initial.makers[0]?.id);
-  const maker = initial.makers.find((m) => m.id === makerId);
-  if (!maker) return null;
+  const maker = initial.makers[0];
+  if (!maker || initial.makers.length !== 1)
+    return <main role="alert">Check your stall assignment with the operator.</main>;
   return (
     <main className="studio-main">
-      {initial.makers.length > 1 && (
-        <label>
-          Stall
-          <select value={makerId} onChange={(e) => setMaker(e.target.value)}>
-            {initial.makers.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.display_name_en}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
       <Workspace initial={initial} makerId={maker.id} key={maker.id} send={send} />
     </main>
   );

@@ -94,6 +94,16 @@ describe("Google operator sign-in", () => {
     expect(res.status).toBe(403);
     expect(send.mock.calls.at(-1)?.[0]).toContain("/logout");
   });
+  it("blocks an ambiguous stall assignment", async () => {
+    const { request, send } = setup();
+    const original = send.getMockImplementation()!;
+    send.mockImplementation(async (url, init) =>
+      url === env.API_URL + "/admin/catalog"
+        ? Response.json({ makers: [{ id: crypto.randomUUID() }, { id: crypto.randomUUID() }] })
+        : original(url, init),
+    );
+    expect((await pairWithGoogle(request, env, send)).status).toBe(403);
+  });
   it("rejects an invalid grant", async () => {
     const { request, send } = setup();
     send
