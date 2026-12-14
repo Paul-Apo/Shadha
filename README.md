@@ -4,6 +4,8 @@
 
 Built for the Tatweer Hackathon (Al Dhafra edition), Community track.
 
+[Deploy the kiosk, API, camel assets and maker alerts](docs/deployment.md)
+
 **Live demo:** _link coming soon_ (the kiosk screen needs a pairing PIN; the recap pages are public).
 
 ![The kiosk's attract screen: the camel beside a "Tap to talk" banner](docs/screenshots/kiosk-attract.jpg)

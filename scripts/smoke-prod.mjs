@@ -2,6 +2,7 @@
 //
 //   SMOKE_KIOSK_URL=https://kiosk.example.app SMOKE_API_URL=https://api.example.app pnpm smoke:prod
 //
+// Set NEXT_PUBLIC_CAMEL_MODEL_URL to the same full model URL used for the kiosk build.
 // Optional:
 //   SMOKE_KIOSK_TOKEN  the API's kiosk token: adds the voice health check and, with
 //                      --create-visit, buys one SAMPLE item to get a fresh recap link.
@@ -60,6 +61,54 @@ await check("Kiosk proxy refuses an unpaired browser", async () => {
   const response = await get(`${kioskUrl}/api/k/catalog/index?lang=en`);
   expect(response.status === 401, `expected 401, got ${response.status}`);
 });
+
+const origin = new URL(kioskUrl).origin;
+await check("Maker sign-in and cross-origin API access", async () => {
+  const page = await get(kioskUrl + "/admin");
+  expect(page.ok, "studio HTTP " + page.status);
+  const response = await get(apiUrl + "/admin/auth", { headers: { Origin: origin } });
+  expect(response.ok, "auth HTTP " + response.status);
+  expect(response.headers.get("access-control-allow-origin") === origin, "check CORS_ORIGINS");
+  const config = await response.json();
+  expect(config.url && config.anonKey, "missing public sign-in configuration");
+  if (origin.startsWith("https:"))
+    expect(new URL(config.url).protocol === "https:", "insecure auth URL");
+});
+
+await check("Maker installation and push worker", async () => {
+  const manifest = await get(kioskUrl + "/admin/manifest.webmanifest");
+  expect(manifest.ok && (await manifest.json()).scope === "/admin", "invalid maker manifest");
+  const worker = await get(kioskUrl + "/maker-alerts.js");
+  expect(
+    worker.ok && worker.headers.get("content-type")?.includes("javascript"),
+    "missing maker worker",
+  );
+});
+
+const model = new URL(process.env.NEXT_PUBLIC_CAMEL_MODEL_URL || "/camel/camel.glb", kioskUrl);
+for (const file of ["camel.glb", "camel-lite.glb"]) {
+  await check("Camel model " + file, async () => {
+    expect(model.pathname.endsWith("/camel.glb"), "use a full model URL ending in /camel.glb");
+    if (origin.startsWith("https:")) expect(model.protocol === "https:", "insecure model URL");
+    const url = new URL(model);
+    url.pathname = url.pathname.replace(/camel\.glb$/, file);
+    const response = await get(url, { headers: { Origin: origin } });
+    expect(response.ok, "model HTTP " + response.status);
+    if (url.origin !== origin) {
+      const allowed = response.headers.get("access-control-allow-origin");
+      expect(allowed === "*" || allowed === origin, "model storage must allow the kiosk origin");
+    }
+    const bytes = Buffer.from(await response.arrayBuffer());
+    expect(
+      bytes.length >= 12 &&
+        bytes.toString("ascii", 0, 4) === "glTF" &&
+        bytes.readUInt32LE(4) === 2 &&
+        bytes.readUInt32LE(8) === bytes.length,
+      "invalid or incomplete GLB",
+    );
+    return bytes.length + " bytes";
+  });
+}
 
 await check("API /health is ok", async () => {
   const response = await get(`${apiUrl}/health`);

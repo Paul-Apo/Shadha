@@ -47,13 +47,13 @@ New contacts are hidden by default. `publicMakerContacts()` in `packages/shared`
 
 Run these from the repository root. Local Supabase needs Docker.
 
-| Command         | What it does                                                                   |
-| --------------- | ------------------------------------------------------------------------------ |
-| `pnpm db:start` | Starts Supabase locally and prints its URLs and keys                           |
-| `pnpm db:stop`  | Stops it                                                                       |
-| `pnpm db:reset` | Recreates the local database from the migrations and loads `seed.sql`          |
-| `pnpm db:test`  | Runs the row-level security tests against the local database                   |
-| `pnpm db:push`  | Applies new migrations to the linked hosted project (`supabase link` it first) |
+| Command         | What it does                                                                                  |
+| --------------- | --------------------------------------------------------------------------------------------- |
+| `pnpm db:start` | Starts Supabase locally and prints its URLs and keys                                          |
+| `pnpm db:stop`  | Stops it                                                                                      |
+| `pnpm db:reset` | Recreates the local database from the migrations and loads `seed.sql`                         |
+| `pnpm db:test`  | Runs the row-level security tests against the local database                                  |
+| `pnpm db:push`  | Defaults to local. For a hosted project follow the [deployment guide](../docs/deployment.md). |
 
 Local Studio, for browsing the data, runs at <http://127.0.0.1:54323>.
 

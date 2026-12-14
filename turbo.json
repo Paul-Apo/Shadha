@@ -7,6 +7,10 @@
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "env": [
         "NEXT_PUBLIC_CAMEL_ENGINE",
+        "NEXT_PUBLIC_CAMEL_MODEL_URL",
+        "NEXT_PUBLIC_CAMEL_QUALITY",
+        "NEXT_PUBLIC_ARABIC_DIGITS",
+        "NEXT_PUBLIC_PUSH_TO_TALK_KEY",
         "NEXT_PUBLIC_DEFAULT_LANGUAGE",
         "NEXT_PUBLIC_IDLE_RESET_MS"
       ],

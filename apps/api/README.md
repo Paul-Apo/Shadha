@@ -122,7 +122,7 @@ docker run --env-file apps/api/.env -p 4000:4000 shada-api
 
 The image holds only the API and `packages/shared`, runs as a non-root user, and starts with `node apps/api/dist/server.js`.
 
-`railway.json` at the repository root configures Railway: it builds with this Dockerfile, redeploys only when the API, the shared package or the lockfile change, and checks `/health` before switching traffic. Set the environment variables above on the service, then apply the database migrations with `pnpm db:push`.
+`railway.json` at the repository root configures Railway: it builds with this Dockerfile, redeploys only when the API, the shared package or the lockfile change, and checks `/health` before switching traffic. Follow the [deployment guide](../../docs/deployment.md) to preview and apply migrations to an explicit hosted project and configure the service.
 
 ## Voice and text guide
 
