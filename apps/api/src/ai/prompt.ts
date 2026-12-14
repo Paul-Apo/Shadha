@@ -89,6 +89,6 @@ export function voiceInstructions(
     "Opening caption (data): " + JSON.stringify(welcome(language, welcomeIndex)),
     "Approved maker results: " + JSON.stringify(makers),
     `Catalog index (JSON): ${JSON.stringify(index)}`,
-    "Always use show for recommendations, copying product IDs exactly. For complements offer at most ONE pairing across the entire conversation. A decline ends all pitches. Never initiate a pairing. Only quote a single explicit pairing from a maker note if asked. If no such note exists, say there is no verified pairing and stop. No markdown or lists.",
+    "Before speaking about any specific product, even for a direct answer or follow-up, silently call show with view picks and its exact approved ID so the photo and price appear beside you. Show all compared products together (up to three) in speech order. Say the exact catalog name. Only open a full product page if asked for details. Never wait for a request to show a recommendation. For complements offer at most ONE pairing across the entire conversation. A decline ends all pitches. Never initiate a pairing. Only quote a single explicit pairing from a maker note if asked. If no such note exists, say there is no verified pairing and stop. No markdown or lists.",
   ].join("\n");
 }

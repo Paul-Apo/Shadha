@@ -28,6 +28,7 @@ import { useKiosk } from "@/components/kiosk/KioskProvider";
 import { VOICE_ACTIVITY_EVENT } from "./activity";
 import { voiceApi, VoiceRequestError } from "./api";
 import { reactToRequest } from "./reaction";
+import { showSpokenProducts } from "./spoken-products";
 import { directTrial } from "./trial";
 import { confirmsCollection } from "./collection";
 import { dispatchVoiceTool } from "./dispatcher";
@@ -98,6 +99,8 @@ export function VoiceGuide({
   const budgetUntil = useRef<number | null>(null);
   const budgetTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const history = useRef<Exchange[]>([]);
+  const speech = useRef({ id: "", line: "" });
+  const turnPicks = useRef<string[]>([]);
   const publish = useCallback((next: Exchange[]) => {
     // The whole visit stays on screen; only the last few turns go back to the model.
     history.current = next.slice(-SHOWN_TURNS);
@@ -144,6 +147,8 @@ export function VoiceGuide({
         setStatus("off");
         setMode("push_to_talk");
         setNotice(null);
+        speech.current = { id: "", line: "" };
+        turnPicks.current = [];
         publish([]);
       } else if (current.language !== previous.language && current.languageSource === "manual") {
         // A manual language change starts a new call with the selected language.
@@ -163,6 +168,12 @@ export function VoiceGuide({
 
   const onCaption = useCallback<Parameters<typeof connectRealtime>[0]["onCaption"]>(
     (side, id, raw, final) => {
+      if (side === "saying") {
+        const previous = speech.current;
+        const line = clip(final || id !== previous.id ? raw : previous.line + raw);
+        speech.current = { id, line };
+        showSpokenProducts(store, line, turnPicks.current);
+      }
       const list = history.current;
       // On noise alone the transcriber can read its glossary prompt back. Don't show that
       // as the visitor's words, and don't let it switch the language.
@@ -193,7 +204,7 @@ export function VoiceGuide({
         ),
       );
     },
-    [publish],
+    [publish, store],
   );
 
   const speakPending = useCallback(() => {
@@ -293,17 +304,20 @@ export function VoiceGuide({
               if (offer) {
                 express("excited");
                 void dispatchVoiceTool(kiosk, sessionId, offer.show, operation.signal, express);
+                turnPicks.current = store.getState().picks;
                 return offer.reply;
               }
             }
             const tour = !reply && startTour(text, lang, s.catalog[lang] ?? []);
             if (tour) {
               void dispatchVoiceTool(kiosk, sessionId, tour.show, operation.signal, express);
+              turnPicks.current = store.getState().picks;
               return tour.reply;
             }
             return reply;
           },
           onTurn: (id) => {
+            turnPicks.current = [];
             if (!history.current.some((turn) => turn.id === id)) {
               publish([...history.current, { id, heard: "", saying: "" }]);
             }
@@ -322,7 +336,13 @@ export function VoiceGuide({
               );
           },
           onExpire: expire,
-          onTool: (call, signal) => dispatchVoiceTool(kiosk, sessionId, call, signal, express),
+          onTool: async (call, signal) => {
+            const before = store.getState().picks;
+            const result = await dispatchVoiceTool(kiosk, sessionId, call, signal, express);
+            if (call.name === "show" && before !== store.getState().picks)
+              turnPicks.current = store.getState().picks;
+            return result;
+          },
         });
       } catch {
         if (!operation.signal.aborted) {
@@ -463,6 +483,8 @@ export function VoiceGuide({
           turn.id === id ? { ...turn, saying: clip(response.reply) } : turn,
         ),
       );
+      if (!response.clientToolCalls.some((call) => call.name === "show"))
+        showSpokenProducts(store, response.reply);
       for (const call of response.clientToolCalls) {
         const outcome = await dispatchVoiceTool(kiosk, sessionId, call, operation.signal, express);
         if (

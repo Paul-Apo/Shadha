@@ -148,12 +148,28 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
     await vi.waitFor(() =>
       expect(channel.send).toHaveBeenCalledWith(expect.stringContaining("Trial request sent")),
     );
+    const picks = {
+      name: "show",
+      call_id: "cards",
+      arguments: JSON.stringify({ view: "picks", ids: ["a"] }),
+    };
+    emit("response.function_call_arguments.done", picks);
+    expect(onTool).toHaveBeenCalledWith(
+      { name: "show", arguments: { view: "picks", ids: ["a"] } },
+      expect.anything(),
+    );
+    emit("response.output_item.done", { item: { type: "function_call", ...picks } });
+    emit("response.function_call_arguments.done", {
+      name: "show",
+      call_id: "basket",
+      arguments: JSON.stringify({ view: "basket" }),
+    });
     call.finish("Have you paid and collected everything?");
     expect(channel.send).toHaveBeenCalledWith(
       expect.stringContaining("Have you paid and collected everything?"),
     );
     emit("response.function_call_arguments.done", { ...face, call_id: "late" });
-    expect(onTool).toHaveBeenCalledTimes(1);
+    expect(onTool).toHaveBeenCalledTimes(2);
     expect(onFailure).not.toHaveBeenCalled();
   } finally {
     call.close();
