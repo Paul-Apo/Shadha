@@ -1,5 +1,6 @@
 import {
   MAX_FOLLOW_UPS,
+  clientToolName,
   endDiscoveryEvent,
   performanceLine,
   hostResponse,
@@ -14,7 +15,7 @@ import { createPushToTalk, type Phase } from "./push-to-talk";
 const callSchema = z.object({
   type: z.literal("function_call"),
   call_id: z.string(),
-  name: z.string(),
+  name: z.string().transform(clientToolName),
   arguments: z.string(),
 });
 const responseSchema = z.object({
@@ -55,6 +56,7 @@ interface ConnectionOptions {
   /** The visitor's microphone while connected, for the level meter; null when closed. */
   onMic?: (stream: MediaStream | null) => void;
   onHeard?: (text: string) => void;
+  currentLanguage?: () => Language;
   onTranscript: (text: string) => string | null;
   onCaption: (side: "heard" | "saying", id: string, text: string, final: boolean) => void;
   onTurn: (itemId: string) => void;
@@ -75,6 +77,7 @@ export function connectRealtime(options: ConnectionOptions) {
   });
   return {
     close: () => call.close(),
+    finish: (line: string) => call.finish(line),
     sync: () => call.sync(),
     interrupt: () => call.interrupt(),
     announce: (reply: string) => call.announce(reply),
@@ -91,6 +94,8 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
   let mic: MediaStream | undefined;
   let ready = false;
   let interrupted = false;
+  let finishing = false;
+  let finalAudio = false;
   let stage = "session";
   let micEnabled = false;
   let lastPhase: Phase = "ready";
@@ -101,14 +106,32 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
   let visitorTurns = Math.min(options.previousTurns ?? 0, MAX_FOLLOW_UPS);
   let pendingTranscript: string | undefined;
   let transcriptTimer: ReturnType<typeof setTimeout> | undefined;
-  function answer(text: string) {
+  let activeLanguage = language;
+  async function answer(text: string) {
     if (!pendingTranscript) return;
     pendingTranscript = undefined;
     clearTimeout(transcriptTimer);
     // Send once, even if transcription timed out. Session rules and catalog stay in force.
     if (++visitorTurns === MAX_FOLLOW_UPS + 1) send(endDiscoveryEvent());
-    performance = performanceLine(text, language);
     const caption = options.onTranscript(text);
+    const selected = options.currentLanguage?.() ?? language;
+    if (selected !== activeLanguage) {
+      const context = await voiceApi.language(
+        { sessionId, language: selected, mode, welcomeIndex: options.welcomeIndex },
+        abort.signal,
+      );
+      if (abort.signal.aborted || finishing) return;
+      send({
+        type: "session.update",
+        session: {
+          type: "realtime",
+          instructions: context.instructions,
+          audio: { input: { transcription: context.transcription } },
+        },
+      });
+      activeLanguage = selected;
+    }
+    performance = performanceLine(text, selected);
     send(caption ? hostResponse(caption) : { type: "response.create" });
   }
   let waiting: ReturnType<typeof setTimeout> | undefined;
@@ -162,6 +185,10 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
 
   function fail(error?: unknown) {
     if (abort.signal.aborted) return;
+    if (finishing) {
+      close();
+      return;
+    }
     // Never log audio, captions, session secrets or raw upstream messages.
     console.warn(
       "Voice connection ended",
@@ -279,7 +306,7 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
         } catch {
           result = { error: "This action could not be completed." };
         }
-        if (abort.signal.aborted || interrupted) return;
+        if (abort.signal.aborted || interrupted || finishing) return;
         send({
           type: "conversation.item.create",
           item: {
@@ -326,6 +353,14 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
     const result = eventSchema.safeParse(decoded);
     if (!result.success) return;
     const event = result.data;
+    if (finishing) {
+      if (event.type === "output_audio_buffer.started") {
+        finalAudio = true;
+        audio.muted = false;
+      }
+      if (finalAudio && event.type === "output_audio_buffer.stopped") close();
+      return;
+    }
     if (process.env.NODE_ENV === "development") console.debug("[realtime]", event.type);
     if (
       interrupted &&
@@ -352,7 +387,7 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
         if (event.item_id) options.onTurn(event.item_id);
         // Give transcription a bounded window to apply the same pairing rule as text.
         pendingTranscript = event.item_id ?? "unknown";
-        transcriptTimer = setTimeout(() => answer(""), 1500);
+        transcriptTimer = setTimeout(() => void answer("").catch(fail), 3000);
         break;
       case "conversation.item.input_audio_transcription.delta":
       case "conversation.item.input_audio_transcription.completed":
@@ -367,7 +402,7 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
           event.type === "conversation.item.input_audio_transcription.completed" &&
           event.item_id === pendingTranscript
         )
-          answer(event.transcript ?? "");
+          void answer(event.transcript ?? "").catch(fail);
         const text = event.transcript ?? event.delta;
         if (event.item_id && text)
           options.onCaption(
@@ -491,5 +526,27 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
     phase("thinking");
     send(hostResponse(reply));
   }
-  return { close, sync, announce, interrupt };
+  // Checkout ends the server visit. Release the mic immediately and allow only a
+  // single, tool-free closing line on the existing connection.
+  function finish(line: string) {
+    if (!ready || abort.signal.aborted) {
+      close();
+      return;
+    }
+    finishing = true;
+    clearTimeout(waiting);
+    clearTimeout(transcriptTimer);
+    clearTimeout(draining);
+    mic?.getTracks().forEach((track) => track.stop());
+    mic = undefined;
+    options.onMic?.(null);
+    if (ptt.phase() !== "ready") {
+      send({ type: "response.cancel", event_id: INTERRUPT_PREFIX + crypto.randomUUID() });
+      send({ type: "output_audio_buffer.clear", event_id: INTERRUPT_PREFIX + crypto.randomUUID() });
+    }
+    const closing = hostResponse(line);
+    send({ ...closing, response: { ...closing.response, conversation: "none" } });
+    deadline = setTimeout(() => close(), 15000);
+  }
+  return { close, sync, announce, interrupt, finish };
 }

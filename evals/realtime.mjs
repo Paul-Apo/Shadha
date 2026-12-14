@@ -11,6 +11,7 @@ import {
   budgetReply,
   shownPicks,
   clientVoiceTools,
+  clientToolName,
   serverVoiceTools,
   pairingReply,
   hostResponse,
@@ -60,7 +61,9 @@ export async function realtime(send, visit, products = []) {
             if (data.type !== "response.done") return;
             if (data.response.status !== "completed" || ++rounds > 7)
               throw Error("Incomplete response");
-            const calls = data.response.output.filter((x) => x.type === "function_call");
+            const calls = data.response.output
+              .filter((x) => x.type === "function_call")
+              .map((call) => ({ ...call, name: clientToolName(call.name) }));
             if (!calls.length) {
               clearTimeout(timer);
               resolve({

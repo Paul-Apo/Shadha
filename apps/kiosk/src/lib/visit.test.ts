@@ -183,6 +183,30 @@ describe("visit controller", () => {
     expect(api.endSession).not.toHaveBeenCalled();
   });
 
+  it("restores only the intended recap after an idle reset without a second order", async () => {
+    const store = createKioskStore({ language: "ar" });
+    const api = fakeApi();
+    const visit = createVisitController(store, api);
+    await visit.start();
+    store.getState().addToBasket(P1, 2);
+    await visit.checkout();
+    const slip = store.getState().view;
+    if (slip.name !== "handoff" || !slip.returnCode) throw Error("missing return code");
+    visit.end();
+    expect(visit.confirmCollection("000000")).toBe(false);
+    expect(visit.confirmCollection(slip.returnCode)).toBe(true);
+    expect(store.getState()).toMatchObject({
+      language: "ar",
+      sessionId: null,
+      basket: [],
+      view: { name: "keepsake", url: CHECKOUT.recapUrl },
+    });
+    visit.end();
+    expect(visit.confirmCollection(slip.returnCode)).toBe(false);
+    expect(api.checkout).toHaveBeenCalledTimes(1);
+    expect(api.startSession).toHaveBeenCalledTimes(1);
+  });
+
   it("retries checkout once in a fresh session when the old one timed out", async () => {
     const store = createKioskStore();
     const api = fakeApi();
@@ -236,19 +260,21 @@ describe("language switching", () => {
     expect(api.updateSession).toHaveBeenCalledWith(S1, "ar");
   });
 
-  it("follows the visitor's speech even after they tapped the toggle", async () => {
+  it("keeps a manual choice until an explicit switch", async () => {
     const { store, api, visit } = await visiting();
     await visit.switchLanguage("ar", "manual");
     await visit.switchLanguage("en", "auto");
-    expect(store.getState().language).toBe("en");
-    await visit.switchLanguage("ar", "auto");
     expect(store.getState().language).toBe("ar");
-    expect(api.updateSession).toHaveBeenCalledTimes(3);
+    await visit.switchLanguage("en", "request");
+    expect(store.getState().language).toBe("en");
+    expect(api.updateSession).toHaveBeenCalledTimes(2);
   });
 
   it("does nothing when the language is already the one detected", async () => {
-    const { api, visit } = await visiting();
+    const { store, api, visit } = await visiting();
     await visit.switchLanguage("en", "auto");
+    await visit.switchLanguage("ar", "auto");
+    expect(store.getState().language).toBe("en");
     expect(api.updateSession).not.toHaveBeenCalled();
   });
 

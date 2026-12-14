@@ -65,7 +65,7 @@ export const PROXY_ROUTES: readonly ProxyRoute[] = [
     body: checkoutRequestSchema,
   },
   { method: "GET", pattern: /^realtime\/health$/ },
-  { method: "POST", pattern: /^realtime\/session$/, body: realtimeRequestSchema },
+  { method: "POST", pattern: /^realtime\/(session|language)$/, body: realtimeRequestSchema },
   { method: "POST", pattern: /^realtime\/usage$/, body: voiceUsageSchema },
   { method: "POST", pattern: /^chat\/text$/, body: textChatRequestSchema },
   {

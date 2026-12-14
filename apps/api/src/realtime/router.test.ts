@@ -69,6 +69,19 @@ describe("voice endpoints", () => {
     });
   });
 
+  it("refreshes language and catalog on the same session without minting a new secret", async () => {
+    const { fetch, post } = fixture();
+    const res = await post("/realtime/language").send({
+      ...visit,
+      language: "ar",
+      mode: "push_to_talk",
+    });
+    expect(res.status).toBe(200);
+    expect(res.body.instructions).toContain("Speak only in simple Gulf Arabic");
+    expect(res.body.transcription.model).toBe("test-transcription");
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it.each(["quiet", "push_to_talk"])(
     "mints a scoped secret for %s without exposing the project key",
     async (mode) => {
@@ -80,6 +93,9 @@ describe("voice endpoints", () => {
       expect(reply.status).toBe(200);
       expect(reply.body).toEqual({ value: "temporary-secret", expiresAt: 123, maxSeconds: 300 });
       expect(fetch.mock.calls[0]?.[0]).toBe("https://api.openai.com/v1/realtime/client_secrets");
+      const body = String(fetch.mock.calls[0]?.[1]?.body);
+      expect(body).not.toMatch(/\bexpress\b/i);
+      expect(body).toContain("set_facial_emotion");
       expect(JSON.parse(String(fetch.mock.calls[0]?.[1]?.body))).toMatchObject({
         session: {
           model: "test-realtime",

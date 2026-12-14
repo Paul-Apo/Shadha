@@ -76,7 +76,7 @@ test("every main screen lays out right-to-left in Arabic", async ({ page }) => {
   });
 });
 
-test("the screen follows the language the visitor types, both ways, even after a tap", async ({
+test("the first clear question sets the language until an explicit request or tap", async ({
   page,
 }) => {
   const en = kiosk(page, "en");
@@ -96,15 +96,19 @@ test("the screen follows the language the visitor types, both ways, even after a
   await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
 
   await ask("Where do I pay?");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await ask("Switch to English please");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
-  // A tap changes it at once; the next thing the visitor says still decides.
+  // A tap overrides the first choice.
   await page
     .getByRole("button", { name: /العربية/ })
     .first()
     .tap();
   await expect(page.locator("html")).toHaveAttribute("lang", "ar");
   await ask("How much is the perfume?");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ar");
+  await ask("English please");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
 
   // A word or two isn't enough to switch.

@@ -76,6 +76,8 @@ export async function buyTwoItems(
   await expect(page.getByText(k.t("price.aed", { amount: 240 }))).toBeVisible();
   await onScreen?.("slip");
 
+  await k.button(k.t("counter.confirm")).tap();
+  await expect(page.locator("[data-slot=recap-qr]")).toBeVisible();
   await k.button(k.t("handoff.done")).tap();
   await k.expectAttract();
   // A finished visit goes back to the default language.

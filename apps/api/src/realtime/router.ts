@@ -1,5 +1,6 @@
 import {
   DISCOVERY_COMPLETE,
+  FACE_TOOL,
   MAX_FOLLOW_UPS,
   clearMatch,
   quietReply,
@@ -69,6 +70,21 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
     res.set("Cache-Control", "no-store").json(await health.result);
   });
 
+  // Refresh the localized catalog and voice rules on the same call without issuing a new secret.
+  router.post("/realtime/language", async (req, res) => {
+    if (!config?.enabled) throw new HttpError(503, "voice_disabled", "Voice is off.");
+    const { sessionId, language, welcomeIndex } = realtimeRequestSchema.parse(req.body);
+    await touch(sessionId);
+    res.set("Cache-Control", "no-store").json({
+      instructions: await instructions(
+        language,
+        await listApprovedProducts(db, language),
+        welcomeIndex,
+      ),
+      transcription: transcriptionSettings(language, config.transcriptionModel),
+    });
+  });
+
   router.post("/realtime/session", async (req, res) => {
     res.set("Cache-Control", "no-store");
     if (!config?.enabled)
@@ -89,7 +105,9 @@ export function voiceRouter(db: Db, config?: VoiceConfig): Router {
             await listApprovedProducts(db, language),
             welcomeIndex,
           ),
-          tools: voiceTools,
+          tools: voiceTools.map((tool) =>
+            tool.name === "express" ? { ...tool, name: FACE_TOOL } : tool,
+          ),
           max_output_tokens: 600,
           audio: {
             input: {

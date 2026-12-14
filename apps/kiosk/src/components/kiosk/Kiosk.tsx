@@ -12,6 +12,7 @@ import { BasketDrawer } from "./BasketDrawer";
 import { ConversationView } from "./ConversationView";
 import { DemoReset } from "./DemoReset";
 import { GridView } from "./GridView";
+import { Keepsake } from "./Keepsake";
 import { HandoffSlip } from "./HandoffSlip";
 import { KioskFrame } from "./KioskFrame";
 import { useKiosk, useKioskStore } from "./KioskProvider";
@@ -33,7 +34,9 @@ function Screen({ view }: { view: View }) {
     case "voice-maker":
       return <VoiceMakerView maker={view.maker} />;
     case "handoff":
-      return <HandoffSlip checkout={view.checkout} />;
+      return <HandoffSlip checkout={view.checkout} returnCode={view.returnCode} />;
+    case "keepsake":
+      return <Keepsake url={view.url} />;
   }
 }
 

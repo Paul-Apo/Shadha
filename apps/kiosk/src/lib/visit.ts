@@ -1,3 +1,4 @@
+import { createReturnCodes } from "./return-codes";
 import { queueCheckout, type LocalSlip } from "@/offline/checkout";
 import { WELCOME_COUNT, type CheckoutResponse } from "@shada/shared";
 import type { LanguageSource } from "./language-choice";
@@ -20,6 +21,7 @@ const isSessionEnded = (r: ApiResult<unknown>) =>
  * was reset can't attach itself to the next visitor.
  */
 export function createVisitController(store: Store, api: SessionApi) {
+  const codes = createReturnCodes();
   let generation = 0;
   // Keep only the rotation position across reloads, never visitor data.
   const key = "shada.nextWelcome";
@@ -53,7 +55,10 @@ export function createVisitController(store: Store, api: SessionApi) {
   }
 
   async function ensureSession(): Promise<string | null> {
-    if (!store.getState().sessionId && store.getState().view.name !== "attract") {
+    if (
+      !store.getState().sessionId &&
+      !["attract", "handoff", "keepsake"].includes(store.getState().view.name)
+    ) {
       await openSession();
     }
     return store.getState().sessionId;
@@ -62,6 +67,22 @@ export function createVisitController(store: Store, api: SessionApi) {
   let checkingOut = false;
 
   return {
+    // This is a visitor acknowledgement. Never write it to orders or submit checkout again.
+    confirmCollection(code?: string) {
+      const state = store.getState();
+      const view = state.view;
+      if (view.name === "handoff" && view.checkout.recapUrl) {
+        if (view.returnCode) codes.discard(view.returnCode);
+        state.setView({ name: "keepsake", url: view.checkout.recapUrl });
+        return true;
+      }
+      if (view.name !== "attract" || !code) return false;
+      const saved = codes.redeem(code);
+      if (!saved) return false;
+      store.setState({ language: saved.language, view: { name: "keepsake", url: saved.url } });
+      return true;
+    },
+
     /** First tap after attract: show the stall and open a session. */
     async start(): Promise<void> {
       const state = store.getState();
@@ -136,7 +157,10 @@ export function createVisitController(store: Store, api: SessionApi) {
           s.setSessionId(null);
           s.clearBasket();
           s.setBasketOpen(false);
-          s.setView({ name: "handoff", checkout: result.data });
+          const returnCode = result.data.recapUrl
+            ? codes.issue(result.data.recapUrl, s.language)
+            : undefined;
+          s.setView({ name: "handoff", checkout: result.data, returnCode });
         }
         return result;
       } finally {
@@ -145,13 +169,13 @@ export function createVisitController(store: Store, api: SessionApi) {
     },
 
     /**
-     * Changes the visit's language: "manual" for the visitor's tap, "auto" when they speak
-     * or type the other language. The latest one always wins, in both directions.
+     * Lock the first clear choice, including one matching the initial language.
      */
     async switchLanguage(language: Locale, source: LanguageSource = "manual"): Promise<void> {
       const state = store.getState();
-      if (state.language === language) return;
+      if (source === "auto" && state.languageSource !== null) return;
       state.setLanguage(language, source);
+      if (state.language === language) return;
       if (!state.sessionId) return;
 
       const mine = generation;

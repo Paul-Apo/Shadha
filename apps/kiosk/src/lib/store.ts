@@ -23,7 +23,8 @@ export type View =
   | { name: "voice-maker"; maker: MakerProfile }
   | { name: "product"; productId: string; from: ProductOrigin }
   /** The order slip after checkout, with the server's orders and totals. */
-  | { name: "handoff"; checkout: CheckoutResponse | LocalSlip };
+  | { name: "handoff"; checkout: CheckoutResponse | LocalSlip; returnCode?: string }
+  | { name: "keepsake"; url: string };
 
 /** The most of one product a visitor can put in the basket at the kiosk. */
 export const MAX_QTY = Math.min(10, MAX_ITEM_QUANTITY);

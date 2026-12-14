@@ -31,6 +31,7 @@ test("by touch: the slip's QR opens a working recap for the visit", async ({ pag
     .getByRole("button", { name: k.t("basket.checkout") })
     .tap();
 
+  await k.button(k.t("counter.confirm")).tap();
   const url = await decodeSlipQr(page);
   expect(url).toMatch(/\/r\/[0-9a-f]{32}$/);
   await page.setViewportSize(PHONE);

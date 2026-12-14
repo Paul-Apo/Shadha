@@ -70,7 +70,7 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
     });
     expect(onHeard).toHaveBeenCalledWith("Can you be happy?");
     const face = {
-      name: "express",
+      name: "set_facial_emotion",
       call_id: "face",
       arguments: JSON.stringify({ emotion: "happy" }),
     };
@@ -139,6 +139,12 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
     emit("response.done", { response: { status: "incomplete" } });
     emit("output_audio_buffer.stopped");
     expect(ptt.phase()).toBe("ready");
+    call.finish("Have you paid and collected everything?");
+    expect(channel.send).toHaveBeenCalledWith(
+      expect.stringContaining("Have you paid and collected everything?"),
+    );
+    emit("response.function_call_arguments.done", { ...face, call_id: "late" });
+    expect(onTool).toHaveBeenCalledTimes(1);
     expect(onFailure).not.toHaveBeenCalled();
   } finally {
     call.close();

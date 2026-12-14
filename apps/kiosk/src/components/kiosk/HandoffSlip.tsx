@@ -15,11 +15,17 @@ const QR_SIZES = [256, 200, 160] as const;
 
 /**
  * The order slip after checkout: one slip per maker, one above the other, each with where to
- * pay and the maker's consented contact, and the recap QR beside them. Everything on it (order numbers,
+ * pay and the maker's consented contact, and a return code beside them. Everything on it (order numbers,
  * names, prices, totals) is what the server returned. It always fits on the screen, so the
  * maker can read every line without scrolling.
  */
-export function HandoffSlip({ checkout }: { checkout: CheckoutResponse | LocalSlip }) {
+export function HandoffSlip({
+  checkout,
+  returnCode,
+}: {
+  checkout: CheckoutResponse | LocalSlip;
+  returnCode?: string;
+}) {
   const { visit } = useKiosk();
   const t = useT();
   const language = useKioskStore((s) => s.language);
@@ -87,7 +93,7 @@ export function HandoffSlip({ checkout }: { checkout: CheckoutResponse | LocalSl
 
         <aside
           className={cx(
-            "flex shrink-0 flex-col justify-center gap-4",
+            "flex shrink-0 flex-col justify-center-safe gap-2 overflow-y-auto",
             dense ? "w-40" : several ? "w-50" : "w-60",
           )}
         >
@@ -104,9 +110,27 @@ export function HandoffSlip({ checkout }: { checkout: CheckoutResponse | LocalSl
               <KioskPrice amount={checkout.totalAed} />
             </div>
           ) : null}
-          <div className="flex min-h-0 flex-col items-center gap-3 hairline-t border-gold pt-4">
+          <div className="flex shrink-0 flex-col items-center gap-2 hairline-t border-gold pt-2">
             {checkout.recapUrl !== null ? (
-              <RecapQr url={checkout.recapUrl} size={dense ? 176 : several ? 208 : QR_SIZES[0]} />
+              <>
+                {returnCode && (
+                  <div className="text-center">
+                    <p className="type-label text-bronze-ink">{t("counter.code")}</p>
+                    <b data-testid="return-code" className="type-h2 lining-nums" dir="ltr">
+                      {returnCode}
+                    </b>
+                    <p className="type-caption text-ink-muted">{t("counter.remember")}</p>
+                  </div>
+                )}
+                <p className="type-body-strong">{t("counter.question")}</p>
+                <Button
+                  size="compact"
+                  className="min-h-10 w-full shrink-0"
+                  onClick={() => visit.confirmCollection()}
+                >
+                  {t("counter.confirm")}
+                </Button>
+              </>
             ) : (
               links.map(({ maker, url }) => (
                 <div key={maker.id} className="flex flex-col items-center gap-1">
@@ -118,8 +142,13 @@ export function HandoffSlip({ checkout }: { checkout: CheckoutResponse | LocalSl
               ))
             )}
           </div>
-          <Button className="min-h-12 w-full" onClick={() => visit.end()}>
-            {t("handoff.done")}
+          <Button
+            variant={checkout.recapUrl ? "secondary" : "primary"}
+            size="compact"
+            className="min-h-10 w-full shrink-0"
+            onClick={() => visit.end()}
+          >
+            {t(checkout.recapUrl ? "counter.leave" : "handoff.done")}
           </Button>
         </aside>
       </section>

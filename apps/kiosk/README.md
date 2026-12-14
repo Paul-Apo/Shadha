@@ -27,9 +27,11 @@ For local development, copy `.env.example` to `.env.local`.
 
 ## Recap page
 
-`/r/<token>` is the visitor's "Al Dhafra Edition", opened from the QR code on the order slip. It's public: it needs no pairing, is server-rendered from the API's `GET /recap/:token`, and is kept out of search engines. The language comes from `?lang=en|ar`, then `Accept-Language`, then English. An unknown link gets a 404 page and an expired one an "expired" notice.
+`/r/<token>` is the visitor's "Al Dhafra Edition", opened from the QR shown after pickup confirmation. It's public: it needs no pairing, is server-rendered from the API's `GET /recap/:token`, and is kept out of search engines. The language comes from `?lang=en|ar`, then `Accept-Language`, then English. An unknown link gets a 404 page and an expired one an "expired" notice.
 
-The slip's QR code (error correction M) encodes the checkout's `recapUrl`, so the API decides where it points: set the API's `PUBLIC_RECAP_BASE_URL` to this app's `/r`. On Railway that is `PUBLIC_RECAP_BASE_URL=https://<vercel-domain>/r`.
+Checkout submits the order once. Shada asks visitors to pay the maker at the counter and collect their items. A visitor can confirm on the slip or choose **Off to pay**, then use **Back from the counter?** on the same kiosk. The six-digit return code works once for ten minutes. The recap link and language stay in that tab's memory through an idle reset. Reloading or closing the tab clears outstanding codes. Confirmation only opens the keepsake. The kiosk never takes payment or updates payment or fulfillment status. Offline slips keep their existing direct maker links.
+
+The keepsake QR code (error correction M) encodes the checkout's `recapUrl`, so the API decides where it points: set the API's `PUBLIC_RECAP_BASE_URL` to this app's `/r`. On Railway that is `PUBLIC_RECAP_BASE_URL=https://<vercel-domain>/r`.
 
 ## Meet the maker
 
@@ -79,7 +81,7 @@ The table lives in `src/lib/camel-direction.ts`. Components report moments the s
 - **Node.js version:** 24.x.
 - **Environment variables:** the four required variables above, plus `ENABLE_EXPERIMENTAL_COREPACK=1` so Vercel uses the pnpm version pinned in the root `package.json`.
 - `API_URL` must point at the deployed API, and `KIOSK_TOKEN` must match the API's value. If the API is reached through a different public address, set `PUBLIC_API_URL` to it.
-- On the API (Railway), set `PUBLIC_RECAP_BASE_URL=https://<vercel-domain>/r` so the slip's QR code opens this app's recap page.
+- On the API (Railway), set `PUBLIC_RECAP_BASE_URL=https://<vercel-domain>/r` so the keepsake QR code opens this app's recap page.
 
 After deploying, open `/pair` on the stall screen and enter `KIOSK_PIN`.
 
@@ -91,7 +93,7 @@ Souq mode is built for noise. The browser's echo cancellation, noise suppression
 
 ### Language
 
-A visit starts in `NEXT_PUBLIC_DEFAULT_LANGUAGE`. Voice uses the language selected on screen for the entire call. To change it, use the language toggle and start speaking again. Speech transcripts never switch languages. Typed questions can change the language until a visitor makes a manual choice. Arabic screens use a larger type scale for reading from 2–3 m, show product names in both scripts, and keep prices in Western digits unless `NEXT_PUBLIC_ARABIC_DIGITS=true`.
+A visit starts in `NEXT_PUBLIC_DEFAULT_LANGUAGE`. The first clear English or Arabic utterance or typed question sets the visit language unless the visitor has already chosen one. Product names and later mixed-language turns leave it unchanged. Use the language toggle or ask explicitly, for example “Speak Arabic please” or “كلمني بالإنجليزي”. A spoken switch updates the catalog and transcription hints on the same voice connection. Arabic screens use a larger type scale for reading from 2–3 m, show product names in both scripts, and keep prices in Western digits unless `NEXT_PUBLIC_ARABIC_DIGITS=true`.
 
 The kiosk retries temporary session errors and a stalled WebRTC connection once each during startup. After a disconnect, press Talk again without reloading the page. A new connection starts a fresh voice conversation. If voice is disabled or the time limit expires, the guide switches to text. Type in the question field or tap a suggestion. Catalog browsing and the basket remain available when the guide cannot answer. The idle reset clears the conversation and releases the mic.
 
