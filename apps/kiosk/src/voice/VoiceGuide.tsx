@@ -28,6 +28,7 @@ import { useKiosk } from "@/components/kiosk/KioskProvider";
 import { VOICE_ACTIVITY_EVENT } from "./activity";
 import { voiceApi, VoiceRequestError } from "./api";
 import { reactToRequest } from "./reaction";
+import { confirmsCollection } from "./collection";
 import { dispatchVoiceTool } from "./dispatcher";
 import { createPushToTalk, PTT_KEY, type Phase } from "./push-to-talk";
 import { connectRealtime } from "./realtime";
@@ -267,6 +268,12 @@ export function VoiceGuide({
                 : "Of course, we’ll continue in English.";
             const s = store.getState();
             const lang = s.language;
+            if (s.basket.length && confirmsCollection(text)) {
+              void visit.checkout(true).then((result) => {
+                if (result && !result.ok && !operation.signal.aborted) setNotice("textError");
+              });
+              return lang === "ar" ? "لحظة، أجهز لكم الرمز." : "Let me get your QR code.";
+            }
             const direct =
               quietReply(text, lang) ??
               privateRecipeReply(text, lang) ??
@@ -422,6 +429,11 @@ export function VoiceGuide({
     try {
       const sessionId = await visit.ensureSession();
       if (!sessionId || operation.signal.aborted) throw new Error("Visit unavailable");
+      if (store.getState().basket.length && confirmsCollection(text)) {
+        const result = await visit.checkout(true);
+        if (!result?.ok && !operation.signal.aborted) setNotice("textError");
+        return !!result?.ok;
+      }
       const pairingDiscussed = store.getState().pairingDiscussed;
       if (pairingRequest(text)) store.setState({ pairingDiscussed: true });
       const response = await voiceApi.text(

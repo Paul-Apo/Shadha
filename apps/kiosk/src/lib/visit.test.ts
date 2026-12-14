@@ -161,6 +161,20 @@ describe("visit controller", () => {
     });
   });
 
+  it("opens the QR directly without a counter slip after confirmed collection", async () => {
+    const store = createKioskStore();
+    const api = fakeApi();
+    const visit = createVisitController(store, api);
+    await visit.start();
+    store.getState().addToBasket(P1, 1);
+    const views: string[] = [];
+    store.subscribe((s) => views.push(s.view.name));
+    await visit.checkout(true);
+    expect(views).not.toContain("handoff");
+    expect(store.getState().view).toEqual({ name: "keepsake", url: CHECKOUT.recapUrl });
+    expect(api.checkout).toHaveBeenCalledOnce();
+  });
+
   it("checks out ids and quantities only, then shows the slip with the server's orders", async () => {
     const store = createKioskStore();
     const api = fakeApi();
