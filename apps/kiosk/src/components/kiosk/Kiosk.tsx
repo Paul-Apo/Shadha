@@ -1,5 +1,7 @@
 "use client";
 
+import { VisitMusic } from "./VisitMusic";
+
 import { OperatorPanel, VoicePreset } from "@/operator/OperatorPanel";
 import { useEffect, useState } from "react";
 import { startOffline } from "@/offline/runtime";
@@ -54,13 +56,15 @@ export function Kiosk() {
     if (typeof indexedDB !== "undefined") return startOffline(store);
   }, [store]);
   const frame = (
-    <KioskFrame>
-      <OfflineBanner />
-      <Screen view={view} />
-      <BasketDrawer />
-      <AddedToast />
-      <DemoReset />
-    </KioskFrame>
+    <VisitMusic>
+      <KioskFrame>
+        <OfflineBanner />
+        <Screen view={view} />
+        <BasketDrawer />
+        <AddedToast />
+        <DemoReset />
+      </KioskFrame>
+    </VisitMusic>
   );
   return (
     <CamelDirectorContext.Provider value={camel}>
