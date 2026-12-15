@@ -1,4 +1,5 @@
 import type { ProductSummary } from "./api.js";
+import { productStory } from "./story.js";
 import type { Language } from "./session.js";
 
 type PickItem = Pick<
@@ -48,14 +49,15 @@ export function shownPicks(
   ids: readonly string[],
   catalog: readonly Pick<
     ProductSummary,
-    "id" | "name" | "in_stock" | "strength" | "price_aed" | "maker_name"
+    "id" | "name" | "in_stock" | "strength" | "price_aed" | "maker_name" | "story"
   >[],
 ) {
   const items = [...new Set(ids)].flatMap((id) =>
     catalog.filter((item) => item.id === id && item.in_stock),
   );
   if (items.length !== new Set(ids).size) return null;
-  return items.map(({ name, strength, price_aed, maker_name }) => ({
+  return items.map(({ name, strength, price_aed, maker_name, story }) => ({
+    story: productStory(story),
     name,
     strength,
     price_aed,
@@ -117,6 +119,7 @@ export function budgetReply(
     | "strength"
     | "category"
     | "price_aed"
+    | "story"
     | "occasions"
     | "maker_name"
     | "featured"
@@ -148,6 +151,10 @@ export function budgetReply(
       : ar
         ? "للعطور"
         : "For your scent search";
+  const story =
+    picks.length === 1
+      ? productStory(picks[0]?.story, request.home ? "home" : request.gift ? "gift" : undefined)
+      : null;
   const reply =
     context +
     (ar ? "، " : ", ") +
@@ -160,7 +167,7 @@ export function budgetReply(
           : `${p.name}${maker} — ${detail ? detail + " at " : ""}${p.price_aed} AED`;
       })
       .join(ar ? "، و" : " and ") +
-    (ar ? ". نفتح التفاصيل؟" : ". Want a closer look?");
+    (story ? ". " + story : ar ? ". نفتح التفاصيل؟" : ". Want a closer look?");
   return {
     reply,
     show: { name: "show", arguments: { view: "picks", ids: picks.map((p) => p.id) } },

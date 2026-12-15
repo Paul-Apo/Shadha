@@ -5,11 +5,33 @@ type StoryItem = Pick<
   "name" | "story" | "maker_name" | "short_description" | "featured_note" | "category"
 >;
 
-function approvedDetail(item: StoryItem) {
-  const raw = item.story?.trim();
-  const story =
-    raw?.match(/^[^.!?؟。\n]{1,210}[.!?؟。](?:\s|$)/u)?.[0]?.trim() ??
-    (raw && raw.length <= 150 && !/[.!?؟。\n]/.test(raw) ? raw : null);
+/** Keep a complete sentence from the selected product, without inventing a backstory. */
+export function productStory(raw: string | undefined, occasion?: "home" | "gift") {
+  const text = raw?.trim().replace(/^(?:SAMPLE|عينة)\s*—\s*/iu, "");
+  if (!text || /placeholder|قصة تجريبية|تجريبي لد|وصف تجريبي/iu.test(text)) return null;
+  const lines = text
+    .split(/(?<=[.!?؟。])\s+|\n+/u)
+    .map((line) => line.trim())
+    .filter(
+      (line) =>
+        line.length > 0 &&
+        line.length <= 210 &&
+        !/[?؟]$/u.test(line) &&
+        !/\S{50}/u.test(line) &&
+        (!/[a-z]/i.test(line) || /[aeiouy]/i.test(line)),
+    );
+  const theme =
+    occasion === "home"
+      ? /guest|host|majlis|visitor|ضيوف|مجلس|الضيف/iu
+      : occasion === "gift"
+        ? /gift|mother|family|celebrat|eid\b|هدية|الأم|الجد|العيد|الأعياد|الأعراس/iu
+        : null;
+  const line = (theme && lines.find((s) => theme.test(s))) || lines[0];
+  return line ? line.replace(/[.!。]+$/u, "") + "." : null;
+}
+
+function approvedDetail(item: StoryItem, occasion?: "home" | "gift") {
+  const story = productStory(item.story, occasion);
   const clean = (value: string) => value.replace(/^(?:SAMPLE|عينة)\s*—\s*/iu, "").trim();
   const detail = [story, item.featured_note, item.short_description].find(
     (line) =>
@@ -51,7 +73,7 @@ export function occasionPick(
   const maker = item.maker_name ? (ar ? " من " : " from ") + item.maker_name : "";
   const title =
     item.name + maker + (ar ? " بـ" : " at ") + item.price_aed + (ar ? " درهم" : " AED");
-  const detail = approvedDetail(item);
+  const detail = approvedDetail(item, occasion);
   if (!detail) return null;
   return ar
     ? `${reason}، شوفوا ${title} — ${detail} نفتح التفاصيل؟`

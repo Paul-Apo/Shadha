@@ -63,3 +63,22 @@ it("never guesses at a match, overrides extra preferences or pitches through a d
     expect(quietReply(answer, "en")).toContain("browse");
   expect(quietReply("No, show me the attar", "en")).toBeNull();
 });
+
+it("uses the selected product's hosting story before any sales question", () => {
+  const story = "This scent means welcome. Hosts light it before guests arrive.";
+  const result = clearMatch("hosting friends", "en", [
+    { ...gift, story: "A different story." },
+    { ...home, story },
+  ]);
+  expect(result?.reply).toBe(
+    "For welcoming guests at home, I’d pick Embers from Maker A at 60 AED. Hosts light it before guests arrive.",
+  );
+  expect(result?.show.arguments.ids).toEqual([home.id]);
+});
+
+it("uses the Arabic product story and skips placeholders", () => {
+  const item = { ...gift, name: "ورد", maker_name: "الصانعة", short_description: "ورد ناعم." };
+  const offer = (story: string) => clearMatch("هدية لأمي", "ar", [{ ...item, story }])?.reply;
+  expect(offer("كانت الجدات يقطفن الورد في العيد.")).toContain("كانت الجدات يقطفن الورد في العيد.");
+  expect(offer("عينة — قصة تجريبية للمنتج.")).toContain("ورد ناعم.");
+});

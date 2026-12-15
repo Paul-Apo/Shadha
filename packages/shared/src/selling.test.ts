@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { budgetRequest, budgetReply, pairingReply } from "./selling.js";
+import { budgetRequest, budgetReply, pairingReply, shownPicks } from "./selling.js";
 const oil = { name: "Amber Oil", maker_id: "a", in_stock: true };
 const oud = { ...oil, name: "Oud", featured: true, featured_note: "Pairs well with Amber Oil" };
 const question = "What would go with Amber Oil?";
@@ -50,4 +50,38 @@ it("leaves personal stories, extra constraints and refusals for a contextual res
   ]) {
     expect(budgetRequest(words)).toBeNull();
   }
+});
+
+it("tells the story only after narrowing a budget request to one choice", () => {
+  const item = {
+    ...oil,
+    id: "a",
+    category: "attar" as const,
+    price_aed: 50,
+    occasions: ["gift"],
+    strength: "soft" as const,
+    story: "The maker remembered a box of Eid sweets.",
+  };
+  const request = budgetRequest("Show me a gift under AED 80");
+  if (!request) throw new Error("Expected budget request");
+  const products = [
+    item,
+    { ...item, id: "b", price_aed: 60, name: "Other", story: "A garden at night." },
+  ];
+  expect(budgetReply(request, "en", products)?.reply).toContain("50 AED. " + item.story);
+  expect(budgetReply({ ...request, count: 2 }, "en", products)?.reply).not.toContain(item.story);
+});
+
+it("returns a short approved story with the card shown to the voice and text guides", () => {
+  const item = {
+    ...oil,
+    id: "a",
+    price_aed: 85,
+    strength: "soft" as const,
+    story: "The first bottle was for Eid. The maker kept it.",
+  };
+  expect(shownPicks(["a"], [item])?.[0]?.story).toBe("The first bottle was for Eid.");
+  expect(
+    shownPicks(["a"], [{ ...item, story: "SAMPLE — placeholder story." }])?.[0]?.story,
+  ).toBeNull();
 });
