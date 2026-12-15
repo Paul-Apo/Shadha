@@ -1,6 +1,6 @@
 import type { ProductSummary } from "./api.js";
 import type { Language } from "./session.js";
-import { scentPicks } from "./story.js";
+import { productStory, scentPicks } from "./story.js";
 
 /** The kiosk has already asked the opener before the first visitor answer. */
 export const MAX_FOLLOW_UPS = 3;
@@ -48,6 +48,7 @@ type PickItem = Pick<
   | "occasions"
   | "maker_name"
   | "price_aed"
+  | "story"
   | "featured"
 > & { description?: string; short_description?: string };
 export function clearMatch(text: string, lang: Language, items: readonly PickItem[]) {
@@ -67,11 +68,15 @@ export function clearMatch(text: string, lang: Language, items: readonly PickIte
   const occasion = gift ? "gift" : "home";
   for (const p of scentPicks(items)) {
     if (!p.occasions.includes(occasion) || !p.maker_name) continue;
+    const story = productStory(p.story, occasion);
     const detail = (p.short_description ?? p.description ?? "")
       .trim()
       .replace(/^(?:SAMPLE|عينة)\s*—\s*/iu, "")
       .replace(/[.!؟?]+$/u, "");
-    if (!detail || detail.length > 100 || /placeholder|وصف تجريبي|[.!?؟\n]/iu.test(detail))
+    if (
+      !story &&
+      (!detail || detail.length > 100 || /placeholder|وصف تجريبي|[.!?؟\n]/iu.test(detail))
+    )
       continue;
     const reason =
       lang === "ar"
@@ -81,10 +86,18 @@ export function clearMatch(text: string, lang: Language, items: readonly PickIte
         : gift
           ? "For your mother’s gift"
           : "For welcoming guests at home";
-    const reply =
+    const title =
       lang === "ar"
-        ? `${reason}، أرشّح ${p.name} من ${p.maker_name} بـ${p.price_aed} درهم — ${detail}. ممكن نسأل الصانع عن تجربة الرائحة عند الكاونتر.`
-        : `${reason}, I’d pick ${p.name} from ${p.maker_name} at ${p.price_aed} AED — ${detail}. Ask the maker at the counter if you can try it.`;
+        ? `${reason}، أرشّح ${p.name} من ${p.maker_name} بـ${p.price_aed} درهم`
+        : `${reason}, I’d pick ${p.name} from ${p.maker_name} at ${p.price_aed} AED`;
+    const reply = story
+      ? title + ". " + story
+      : title +
+        " — " +
+        detail +
+        (lang === "ar"
+          ? ". ممكن نسأل الصانع عن تجربة الرائحة عند الكاونتر."
+          : ". Ask the maker at the counter if you can try it.");
     return { reply, show: { name: "show", arguments: { view: "picks", ids: [p.id] } } };
   }
   return null;
