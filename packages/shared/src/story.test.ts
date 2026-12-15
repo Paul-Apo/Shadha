@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { startTour, guidePick, occasionPick } from "./story.js";
+import { startTour, guidePick, occasionPick, productStory } from "./story.js";
 const oil = {
   id: "oil",
   name: "Citrus",
@@ -32,12 +32,12 @@ it("leaves a visitor’s story and vague gift requests to conversation", () => {
     expect(startTour(words, "en", [oil, rose])).toBeNull();
   }
 });
-it("connects a touch request to its occasion, maker, approved story and price", () => {
+it("tells the story without a price, maker or sales question", () => {
   const pitch = occasionPick(rose, "en", "gift");
-  expect(pitch).toContain("mother");
+  expect(pitch).not.toMatch(/AED|from A|\?/);
   expect(pitch).toContain(rose.story);
-  expect(pitch).toContain("Rose Mist from A at 60 AED");
-  expect(occasionPick(rose, "ar", "gift")).toContain("60 درهم");
+  expect(pitch).toContain("Rose Mist");
+  expect(occasionPick(rose, "ar", "gift")).not.toContain("درهم");
   expect(occasionPick(rose, "en", "home")).toBeNull();
 });
 it("answers a named Arabic story request directly", () => {
@@ -61,4 +61,15 @@ it("keeps preferences, price questions and refusals out of the generic pitch", (
   expect(
     guidePick({ ...rose, story: "", short_description: "SAMPLE — placeholder description" }, "en"),
   ).toBeNull();
+});
+
+it("combines historical context and a documented custom without sales details", () => {
+  const origin = "For centuries, caravans carried incense across Arabia.";
+  const ritual = "Hosts passed the burner around the majlis to welcome guests.";
+  expect(productStory("Ingredients: cedar and oil. " + origin + " " + ritual + " 60 AED.")).toBe(
+    origin + " " + ritual,
+  );
+  expect(productStory("", origin)).toBe(origin);
+  expect(productStory("", "Ingredients: rose and cedar.")).toBeNull();
+  expect(productStory("", "كانت الجدات يعطرن البيت قديماً.")).toBe("كانت الجدات يعطرن البيت قديماً.");
 });

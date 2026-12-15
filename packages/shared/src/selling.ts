@@ -49,15 +49,15 @@ export function shownPicks(
   ids: readonly string[],
   catalog: readonly Pick<
     ProductSummary,
-    "id" | "name" | "in_stock" | "strength" | "price_aed" | "maker_name" | "story"
+    "id" | "name" | "in_stock" | "strength" | "price_aed" | "maker_name" | "story" | "description"
   >[],
 ) {
   const items = [...new Set(ids)].flatMap((id) =>
     catalog.filter((item) => item.id === id && item.in_stock),
   );
   if (items.length !== new Set(ids).size) return null;
-  return items.map(({ name, strength, price_aed, maker_name, story }) => ({
-    story: productStory(story),
+  return items.map(({ name, strength, price_aed, maker_name, story, description }) => ({
+    story: productStory(story, description),
     name,
     strength,
     price_aed,
@@ -120,6 +120,7 @@ export function budgetReply(
     | "category"
     | "price_aed"
     | "story"
+    | "description"
     | "occasions"
     | "maker_name"
     | "featured"
@@ -139,37 +140,24 @@ export function budgetReply(
     .slice(0, request.count);
   if (!picks.length) return null;
   const ar = lang === "ar";
-  const strengths = { soft: "ناعم", medium: "متوسط", strong: "قوي" };
-  const context = request.gift
+  const first = picks[0];
+  if (!first) return null;
+  const story = picks.length === 1 ? productStory(first.story, first.description) : null;
+  if (picks.length === 1 && !story) return null;
+  const reply = story
     ? ar
-      ? "للهدية"
-      : "For your gift"
-    : request.home
-      ? ar
-        ? "للبيت"
-        : "For your home"
-      : ar
-        ? "للعطور"
-        : "For your scent search";
-  const story =
-    picks.length === 1
-      ? productStory(picks[0]?.story, request.home ? "home" : request.gift ? "gift" : undefined)
-      : null;
-  const reply =
-    context +
-    (ar ? "، " : ", ") +
-    picks
-      .map((p) => {
-        const detail = p.strength ? (ar ? strengths[p.strength] : p.strength) : "";
-        const maker = p.maker_name ? (ar ? " من " + p.maker_name : " from " + p.maker_name) : "";
-        return ar
-          ? `${p.name}${maker}، ${detail} بسعر ${p.price_aed} درهم`
-          : `${p.name}${maker} — ${detail ? detail + " at " : ""}${p.price_aed} AED`;
-      })
-      .join(ar ? "، و" : " and ") +
-    (story ? ". " + story : ar ? ". نفتح التفاصيل؟" : ". Want a closer look?");
+      ? `حكاية ${first.name} — ${story}`
+      : `${first.name} — ${story}`
+    : new Intl.ListFormat(lang).format(picks.map((p) => p.name)) + ".";
   return {
     reply,
-    show: { name: "show", arguments: { view: "picks", ids: picks.map((p) => p.id) } },
+    show: {
+      name: "show",
+      arguments: {
+        view: "picks",
+        ids: picks.map((p) => p.id),
+        ...(story ? { narrate: true } : {}),
+      },
+    },
   };
 }

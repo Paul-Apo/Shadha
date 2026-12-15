@@ -114,7 +114,7 @@ function Detail({ product }: { product: Product }) {
             </Button>
           )}
           {story && guide && guide.status !== "text" ? (
-            <Button variant="secondary" onClick={() => guide.announce(story, false)}>
+            <Button variant="secondary" onClick={() => guide.announce(story, false, product.id)}>
               {t("product.hearStory")}
             </Button>
           ) : null}

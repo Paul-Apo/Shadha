@@ -32,11 +32,16 @@ export const clientVoiceTools = {
     .strictObject({
       view: z.enum(["grid", "basket", "product", "maker", "picks"]),
       ids: z.array(id).min(1).max(3).optional(),
+      narrate: z.boolean().optional(),
       id: id.optional(),
     })
     .pipe(
       z.union([
-        z.strictObject({ view: z.literal("picks"), ids: z.array(id).min(1).max(3) }),
+        z.strictObject({
+          view: z.literal("picks"),
+          ids: z.array(id).min(1).max(3),
+          narrate: z.boolean().optional(),
+        }),
         z.strictObject({ view: z.enum(["grid", "basket"]) }),
         z.strictObject({ view: z.enum(["product", "maker"]), id }),
       ]),

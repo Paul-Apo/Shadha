@@ -102,7 +102,7 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
         item_id: id,
         transcript: "I like welcoming friends.",
       });
-      expect(ended()).toHaveLength(id === "second" || id === "third" ? 0 : 1);
+      expect(ended()).toHaveLength(id === "second" ? 0 : 1);
     }
     expect(ended()).toHaveLength(1);
     expect(JSON.parse(String(ended()[0]?.[0]))).toMatchObject({
