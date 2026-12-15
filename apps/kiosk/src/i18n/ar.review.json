@@ -1,6 +1,9 @@
 {
   "_note": "Draft Arabic translations. Every key under needsNativeReview must be checked by a native Arabic speaker before the festival; move a key to reviewed once it has been checked.",
   "needsNativeReview": [
+    "music.label",
+    "music.on",
+    "music.off",
     "masthead.title",
     "attract.tap",
     "language.toggle",

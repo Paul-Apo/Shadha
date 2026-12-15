@@ -1,5 +1,7 @@
 "use client";
 
+import { MusicButton } from "./VisitMusic";
+
 import { Button, Chip } from "@shada/ui";
 import type { ReactNode } from "react";
 import { useT } from "@/i18n/use-t";
@@ -51,6 +53,7 @@ export function KioskHeader() {
     <TopLine
       aside={
         <>
+          <MusicButton />
           <LanguageToggle />
           <BasketButton />
           <Button variant="ghost" onClick={() => visit.end()}>

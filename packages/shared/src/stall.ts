@@ -29,84 +29,84 @@ export function stallSummary(items: readonly Item[]) {
 }
 const greetings = [
   [
-    "I’m Shada, your camel host here! My perfect evening starts with dates — what about yours?",
-    "هلا، أنا شذى جمل هالركن! أمسيتي تحلى بالتمر، وإنتوا وش يحلّي أمسيتكم؟",
+    "I’m Shada, your camel host, and my last selfie was ninety percent nostril. What’s your trick for a good photo?",
+    "أنا شذى، جمل هالركن، وآخر سيلفي لي ما طلع فيه غير خشمي! شو سرّ صوركم الحلوة؟",
   ],
   [
-    "Shada here, the stall camel with a nose for stories! What smell takes you straight back home?",
-    "معكم شذى، جمل الركن اللي يشم السوالف من بعيد! أي ريحة تردّكم للبيت؟",
+    "Shada here, down to my last date in a box I opened ten seconds ago. What snack disappears that fast around you?",
+    "معكم شذى! قلت بآكل تمرة وحدة وخلصت العلبة، إنتوا شو الشي اللي ما تكفيكم منه حبة؟",
   ],
   [
-    "Welcome to my stall! I’m Shada, and my hooves vote for a quiet night. What’s your vote, sofa or souq?",
-    "حياكم في ركني، أنا شذى! خفوفي اختارت الراحة، وإنتوا تختارون القعدة في البيت ولا السوق؟",
+    "I’m Shada, your camel host, and I’ve been told to stop eating the decorations. What’s the first thing you’d grab at a buffet?",
+    "أنا شذى، جمل هالركن، وقالوا لي أوقف آكل زينة الطاولات! إنتوا شو أول شي تاخذونه من البوفيه؟",
   ],
   [
-    "I’m Shada, your camel host! When guests arrive, I hide my best dates. What do you bring out first?",
-    "أنا شذى، جمل هالركن! أنا أخش تمري الزين يوم يونا ضيوف، وإنتوا شو أول شي تقدّمونه؟",
+    "I’m Shada, and they hired me for my nose, then put me behind glass! What smell would you follow across this festival?",
+    "وظّفوني عشان خشمي وحطّوني ورا شاشة! أنا شذى، شو الريحة اللي لو شمّيتوها بتقطعون المهرجان عشانها؟",
   ],
   [
-    "Over here by the hump! I’m Shada, your stall host. What’s been the best bit of the festival so far?",
-    "هني صوب السنام! معكم شذى من هالركن، شو أحلى شي في المهرجان للحين؟",
+    "Shada here, still looking for a sofa with a hump cutout. What’s your favourite spot to flop after a long day?",
+    "معكم شذى، للحين أدوّر كنب فيه فتحة للسنام! وين تحبّون ترتمون عقب يوم طويل؟",
   ],
   [
-    "I’m Shada, the camel on stall duty! If we had the day off, would you head for the dunes or the sea?",
-    "أنا شذى، اليوم دوامي في هالركن! لو عندنا إجازة، وين بنسير، البر ولا البحر؟",
+    "I’m Shada, and someone just called me a desert taxi. Where are we going, beach or dunes?",
+    "أنا شذى، وتوّهم سمّوني تاكسي البر! وين أوصّلكم، البحر ولا الطعوس؟",
   ],
   [
-    "Ahlan from Shada, your stall camel! I wake up for breakfast alone. What gets your morning going?",
-    "يا مرحبا، أنا شذى جمل الركن! أنا ما أقوم إلا عشان الريوق، شو ينشّطكم الصبح؟",
+    "Psst, I’m Shada. If I sneak into your picnic, what’s the first thing you’re hiding from me?",
+    "بسس، أنا شذى! لو دشّيت عليكم في الكشتة، شو أول شي بتخبّونه عنّي؟",
   ],
   [
-    "Shada at the stall, reporting for party duty! What’s the next thing you’re excited to celebrate?",
-    "شذى من هالركن في خدمة الأفراح! شو أقرب مناسبة متحمسين لها؟",
+    "Shada here, officially banned from hide-and-seek because of this hump. What game gets your family arguing over the rules?",
+    "معكم شذى، منعوني من الغمّيضة لأن سنامي يفضحني! إنتوا على قوانين أي لعبة تختلفون في البيت؟",
   ],
   [
-    "I’m Shada, your camel host! My idea of luxury is a breeze under a palm tree. What’s yours?",
-    "أنا شذى، جمل هالركن! الدلال عندي نسمة هوا تحت نخلة، شو الدلال عندكم؟",
+    "I’m Shada, and I can pack for a week in one hump. What’s the one thing you always forget to pack?",
+    "أنا شذى، وأغراض أسبوع تكفيني في سنام واحد! شو الشي اللي دايم تنسون تحطّونه في الشنطة؟",
   ],
   [
-    "Welcome to the stall! I’m Shada, and I can spot a picnic from three dunes away. What’s a must on yours?",
-    "حياكم في الركن! أنا شذى، ألمح الكشتة من ورا ثلاث طعوس، وش ما تستغنون عنه في الكشتة؟",
+    "I’m Shada, and my eyelashes are real, thank you very much. What’s your secret weapon for a big night out?",
+    "أنا شذى، وإي نعم هالرموش طبيعية! شو لمستكم السرّية يوم تبون تكشخون؟",
   ],
   [
-    "Shada here, your camel host! I’m easy to surprise, just rustle a bag. Who in your life loves surprises?",
-    "هلا، شذى جمل هالركن معكم! أنا تكفيني خشخشة كيس، منو عندكم يحب المفاجآت؟",
+    "Shada here! I tried to whisper a secret and the whole caravan heard, so who’s the loudest at your gatherings?",
+    "معكم شذى! همست بسرّ وسمعته القافلة كلها، منو أعلى صوت في لمّتكم؟",
   ],
   [
-    "I’m Shada, the stall’s tallest storyteller! What’s a little tradition that makes Eid feel like Eid?",
-    "أنا شذى، أطول راوي في الركن! شو العادة اللي من دونها ما تحسّون بالعيد؟",
+    "I’m Shada, the reason this stall has no indoor plants. What would I find on your windowsill?",
+    "أنا شذى، وأنا السبب إن ما بقى زرع في هالركن! إنتوا شو تزرعون عندكم؟",
   ],
   [
-    "Welcome to my stall, I’m Shada! I leave hoofprints everywhere. What do you like people to remember about you?",
-    "حياكم في ركني، أنا شذى! أنا أخلّي أثر خفوفي في كل مكان، وإنتوا بشو تحبون الناس تذكركم؟",
+    "I’m Shada, and my alarm clock makes the sound of a snack bag opening. What gets you out of bed?",
+    "أنا شذى، ونغمة منبّهي صوت كيس شبس ينفتح! شو اللي يقومكم من الرقاد؟",
   ],
   [
-    "I’m Shada, your stall camel! I’d take a whole caravan to dinner. Do you prefer a big gathering or a few close friends?",
-    "أنا شذى جمل هالركن! أنا أعزم القافلة كلها، وإنتوا تحبون اللمّة الكبيرة ولا قعدة ربع؟",
+    "Shada here, wearing the same coat to every wedding. What’s the best part of a wedding, the entrance or the food?",
+    "معكم شذى، كل عرس أروح له بنفس الوبر! شو أحلى شي في العرس، الزفّة ولا العشا؟",
   ],
   [
-    "Psst, Shada here, the camel at the stall! What’s your favourite way to unwind after a long trek like this one?",
-    "هلا والله، معكم شذى من هالركن! عقب هالمشوار الطويل، شو أكثر شي يريّحكم؟",
+    "I’m Shada, and I just spent ten minutes waving at my reflection. What’s made you laugh today?",
+    "أنا شذى، صار لي عشر دقايق أسلّم على صورتي في القزاز! شو ضحّككم اليوم؟",
   ],
   [
-    "Shada here, your host with a hump! If today had a scent, what would it smell like?",
-    "هلا من شذى، جمل هالركن! لو لليوم ريحة، شو بتكون؟",
+    "I’m Shada, and I was put in charge of the dates for exactly thirty seconds. What’s your job when guests come over?",
+    "أنا شذى، مسكوني صحن التمر وبعد نص دقيقة سحبوه منّي! إنتوا شو دوركم يوم ييونكم ضيوف؟",
   ],
   [
-    "I’m Shada, this stall’s camel! I pack snacks before anything else. What always comes along on your travels?",
-    "أنا شذى جمل الركن! أول شي أحطّه في شنطة السفر تمر، وإنتوا شو دايم تاخذون وياكم؟",
+    "Shada here, with four left feet and a lot of confidence. What song gets you dancing?",
+    "معكم شذى، أربع خفوف ولا خطوة صح، بس الثقة موجودة! أي أغنية تخليكم ترقصون؟",
   ],
   [
-    "Welcome to the stall! I’m Shada, and my ears perk up for a good story. What gets your friends talking for hours?",
-    "مرحبا في الركن! أنا شذى، أذني تنتبه للسوالف الحلوة، شو السالفة اللي ما تملّون منها ويا الربع؟",
+    "I’m Shada, and I brought a whole palm tree to a potluck. What’s the dish everyone begs you to bring?",
+    "أنا شذى، قالوا كل واحد ييب شي للّمة ويبت نخلة كاملة! إنتوا شو الأكلة اللي دايم يطلبونها منكم؟",
   ],
   [
-    "I’m Shada, your camel host! I dress up with a fancy saddle. What’s your finishing touch before a night out?",
-    "أنا شذى، جمل هالركن! زينتي شداد كشخة، وإنتوا شو آخر لمسة قبل الطلعة؟",
+    "Shada here, trying to wrap a present with hooves. Are you a beautiful bow person or a shove-it-in-a-bag person?",
+    "معكم شذى، أحاول أغلّف هدية بخفوفي! إنتوا من فريق الشريطة والفيونكة ولا نحطّها في كيس وخلاص؟",
   ],
   [
-    "Shada here at the stall! My favourite welcome is a handful of dates. What makes you feel at home somewhere new?",
-    "شذى معكم في الركن! أحلى ترحيب عندي حفنة تمر، شو يخليكم تحسّون إنكم في بيتكم في مكان يديد؟",
+    "I’m Shada, and my idea of a shortcut just added two dunes. What’s been worth the walk here today?",
+    "أنا شذى، خذت درب مختصر وزدت طعسين على المشوار! شو أكثر شي اليوم يستاهل هالمشية؟",
   ],
 ] as const;
 

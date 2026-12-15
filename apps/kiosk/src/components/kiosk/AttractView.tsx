@@ -1,5 +1,7 @@
 "use client";
 
+import { useVisitMusic } from "./VisitMusic";
+
 import { useState, useEffect } from "react";
 import { Button } from "@shada/ui";
 import { translate } from "@/i18n";
@@ -23,7 +25,11 @@ export function AttractView() {
     return () => clearTimeout(timer);
   }, [returning]);
   const t = useT();
-  const start = () => void visit.start();
+  const music = useVisitMusic();
+  const start = () => {
+    music?.start();
+    void visit.start();
+  };
 
   return (
     <div className="relative flex size-full flex-col" onClick={returning ? undefined : start}>
