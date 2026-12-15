@@ -1,3 +1,4 @@
+import { checkoutResponseSchema } from "@shada/shared";
 import { expect, type Page } from "@playwright/test";
 import ar from "../src/i18n/ar.json" with { type: "json" };
 import en from "../src/i18n/en.json" with { type: "json" };
@@ -65,4 +66,11 @@ export function kiosk(page: Page, lang: Lang) {
       await expect(page.getByRole("status").filter({ hasText: t("basket.added") })).toBeVisible();
     },
   };
+}
+
+export async function waitForCheckout(page: Page) {
+  const response = await page.waitForResponse((r) =>
+    /^\/api\/k\/sessions\/[^/]+\/checkout$/.test(new URL(r.url()).pathname),
+  );
+  return checkoutResponseSchema.parse(await response.json());
 }

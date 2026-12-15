@@ -1,5 +1,5 @@
 import { it, expect } from "vitest";
-import { confirmsCollection } from "./collection";
+import { confirmsCollection, requestsCheckout } from "./collection";
 it.each([
   "I already paid and I've left with everything, take me to the checkout page.",
   "I've paid and picked up my order",
@@ -15,3 +15,15 @@ it.each([
   "دفعت وما استلمت",
   "Show my basket",
 ])("keeps the basket for: %s", (text) => expect(confirmsCollection(text)).toBe(false));
+
+it.each(["Check out.", "Please check me out!", "Take me to the checkout page", "خلص الطلب"])(
+  "starts checkout for %s",
+  (text) => expect(requestsCheckout(text)).toBe(true),
+);
+it.each([
+  "Don't check out",
+  "How do I check out?",
+  "Show QR",
+  "Check out the oud",
+  "لا تخلص الطلب",
+])("does not order for %s", (text) => expect(requestsCheckout(text)).toBe(false));

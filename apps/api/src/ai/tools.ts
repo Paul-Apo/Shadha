@@ -29,7 +29,7 @@ const descriptions = {
   hop: "Hop once after changing your face for dancing or a basket celebration.",
   bow: "Bow once after changing your face to thank the visitor.",
   checkout:
-    "Open checkout immediately when requested. Set collected=true ONLY when the visitor confirms both payment and collection of the entire basket. This opens their QR directly. Otherwise use false for the counter slip.",
+    "Open checkout immediately when requested. Set collected=true ONLY when the visitor confirms both payment and collection of the entire basket. This opens their QR directly. Otherwise use false for the counter slip with its automatic QR.",
 };
 
 const schemas = { ...serverVoiceTools, ...clientVoiceTools };

@@ -116,20 +116,17 @@ export function HandoffSlip({
                 {returnCode && (
                   <div className="text-center">
                     <p className="type-label text-bronze-ink">{t("counter.code")}</p>
-                    <b data-testid="return-code" className="type-h2 lining-nums" dir="ltr">
+                    <b data-testid="return-code" className="type-body-strong lining-nums" dir="ltr">
                       {returnCode}
                     </b>
                     <p className="type-caption text-ink-muted">{t("counter.remember")}</p>
                   </div>
                 )}
-                <p className="type-body-strong">{t("counter.question")}</p>
-                <Button
-                  size="compact"
-                  className="min-h-10 w-full shrink-0"
-                  onClick={() => visit.confirmCollection()}
-                >
-                  {t("counter.confirm")}
-                </Button>
+                <RecapQr
+                  url={checkout.recapUrl}
+                  size={dense ? 132 : several ? 168 : 206}
+                  caption={language === "ar" ? "امسح لحفظ زيارتك" : "Scan to save your visit"}
+                />
               </>
             ) : (
               links.map(({ maker, url }) => (

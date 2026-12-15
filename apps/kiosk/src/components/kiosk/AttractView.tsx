@@ -2,21 +2,30 @@
 
 import { useVisitMusic } from "./VisitMusic";
 
-import { useState, useEffect } from "react";
+import { RecapQr } from "./RecapQr";
+import { useState, useEffect, useSyncExternalStore } from "react";
 import { Button } from "@shada/ui";
 import { translate } from "@/i18n";
 import { useT } from "@/i18n/use-t";
 import { CamelStage } from "./CamelStage";
 import { Showcase } from "./Highlights";
 import { TopLine } from "./KioskHeader";
-import { useKiosk } from "./KioskProvider";
+import { useKiosk, useKioskStore } from "./KioskProvider";
 import { CounterReturn } from "./Keepsake";
 import { LanguageToggle } from "./LanguageToggle";
+
+const subscribe = () => () => {};
 
 /**
  * The visitor can pick a language, start a visit or retrieve their keepsake without a new order.
  */
 export function AttractView() {
+  const language = useKioskStore((s) => s.language);
+  const origin = useSyncExternalStore(
+    subscribe,
+    () => window.location.origin,
+    () => "",
+  );
   const { visit } = useKiosk();
   const [returning, setReturning] = useState(false);
   useEffect(() => {
@@ -61,18 +70,27 @@ export function AttractView() {
                 </span>
                 <span lang="ar">{translate("ar", "attract.tap")}</span>
               </Button>
-              <Button
-                variant="secondary"
-                className="self-start"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setReturning(true);
-                }}
-              >
-                <span lang="en">{translate("en", "counter.back")}</span>
-                <span aria-hidden="true"> · </span>
-                <span lang="ar">{translate("ar", "counter.back")}</span>
-              </Button>
+              <div className="flex items-center gap-5">
+                {origin && (
+                  <RecapQr
+                    url={origin + "/catalog?lang=" + language}
+                    size={160}
+                    caption={
+                      language === "ar" ? "امسح لتصفح المنتجات" : "Scan to explore the products"
+                    }
+                  />
+                )}
+                <button
+                  type="button"
+                  className="min-h-12 type-caption text-bronze-ink underline underline-offset-4"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setReturning(true);
+                  }}
+                >
+                  {t("counter.back")}
+                </button>
+              </div>
             </>
           )}
         </div>
