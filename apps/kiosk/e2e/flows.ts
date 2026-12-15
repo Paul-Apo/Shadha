@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { SAMPLE, kiosk, mockGuideOffline, type Lang } from "./kiosk";
+import { waitForCheckout, SAMPLE, kiosk, mockGuideOffline, type Lang } from "./kiosk";
 
 /** attract → conversation → recommendations → grid → filters → product ×2 → basket → slip → done. */
 export async function buyTwoItems(
@@ -63,22 +63,20 @@ export async function buyTwoItems(
     .tap();
   await expect(basket).toContainText(k.t("price.aed", { amount: 240 }));
   await onScreen?.("basket");
+  const checkout = waitForCheckout(page);
   await basket.getByRole("button", { name: k.t("basket.checkout") }).tap();
 
   await expect(page.getByRole("heading", { name: k.t("handoff.title") })).toBeVisible();
-  await expect(
-    page.getByText(k.t("handoff.payAt", { maker: SAMPLE.attar.maker[lang] })),
-  ).toBeVisible();
-  await expect(
-    page.getByText(k.t("handoff.payAt", { maker: SAMPLE.bakhoor2.maker[lang] })),
-  ).toBeVisible();
+  const { orders } = await checkout;
+  expect(new Set(orders.map((order) => order.maker.id)).size).toBe(2);
+  for (const { maker } of orders)
+    await expect(page.getByText(k.t("handoff.payAt", { maker: maker.displayName }))).toBeVisible();
   await expect(page.getByText(/SH-\d{3,}/)).toHaveCount(2);
   await expect(page.getByText(k.t("price.aed", { amount: 240 }))).toBeVisible();
   await onScreen?.("slip");
 
-  await k.button(k.t("counter.confirm")).tap();
   await expect(page.locator("[data-slot=recap-qr]")).toBeVisible();
-  await k.button(k.t("handoff.done")).tap();
+  await k.button(k.t("counter.leave")).tap();
   await k.expectAttract();
   // A finished visit goes back to the default language.
   await expect(page.locator("html")).toHaveAttribute("lang", "en");

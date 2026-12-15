@@ -27,7 +27,15 @@ export function shortUrl(url: string): string {
  * The recap QR for the handoff slip: near-black on paper with a full quiet zone, so phone
  * cameras read it under stall lighting. The caption is always bilingual.
  */
-export function RecapQr({ url, size = 320 }: { url: string; size?: number }) {
+export function RecapQr({
+  url,
+  size = 320,
+  caption,
+}: {
+  url: string;
+  size?: number;
+  caption?: string;
+}) {
   const t = useRecapT();
   const qr = useMemo(() => qrPath(url), [url]);
   const direct = url.startsWith("https://wa.me/");
@@ -38,7 +46,7 @@ export function RecapQr({ url, size = 320 }: { url: string; size?: number }) {
       <QrFrame>
         <svg
           role="img"
-          aria-label={direct ? "WhatsApp" : t("qr.label")}
+          aria-label={caption ?? (direct ? "WhatsApp" : t("qr.label"))}
           data-recap-url={url}
           width={size}
           height={size}
@@ -50,7 +58,9 @@ export function RecapQr({ url, size = 320 }: { url: string; size?: number }) {
         </svg>
       </QrFrame>
       <figcaption className="flex flex-col items-center gap-0.5 text-center">
-        {direct ? (
+        {caption ? (
+          <span className="type-caption text-ink">{caption}</span>
+        ) : direct ? (
           <span className="type-body-strong text-ink">WhatsApp</span>
         ) : (
           <>

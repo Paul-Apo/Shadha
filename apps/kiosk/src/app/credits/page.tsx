@@ -1,22 +1,7 @@
-import { productSummarySchema, type Language } from "@shada/shared";
+import { publishedProducts } from "@/lib/server/products";
 import { ProductImage } from "@shada/ui";
 import { PhotoByline } from "@/components/PhotoByline";
 import { translate } from "@/i18n";
-import { serverEnv } from "@/lib/server/env";
-
-async function publishedPhotos(lang: Language) {
-  const env = serverEnv();
-  const res = await fetch(env.API_URL.replace(/\/+$/, "") + "/products?lang=" + lang, {
-    headers: { "x-kiosk-token": env.KIOSK_TOKEN },
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error("Photo catalog unavailable");
-  return productSummarySchema
-    .array()
-    .parse(await res.json())
-    .filter((p) => p.image_url);
-}
-
 export default async function Credits({
   searchParams,
 }: {
@@ -24,7 +9,7 @@ export default async function Credits({
 }) {
   const ar = (await searchParams).lang === "ar";
   const lang = ar ? "ar" : "en";
-  const photos = await publishedPhotos(lang);
+  const photos = (await publishedProducts(lang)).filter((p) => p.image_url);
   return (
     <main dir={ar ? "rtl" : "ltr"} lang={lang} className="mx-auto max-w-5xl px-4 py-6 sm:py-10">
       <header className="flex items-center justify-between border-b border-gold pb-4 text-bronze-ink">

@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { SAMPLE, kiosk } from "./kiosk";
+import { waitForCheckout, SAMPLE, kiosk } from "./kiosk";
 import { decodeSlipQr } from "./qr";
 import { backdateVisit, recapVisit } from "./recap-fixtures";
 
@@ -26,12 +26,13 @@ test("by touch: the slip's QR opens a working recap for the visit", async ({ pag
   await k.openProduct(SAMPLE.attar);
   await k.addToBasket();
   await k.button(k.t("basket.button", { count: 1 })).tap();
+  const checkout = waitForCheckout(page);
   await page
     .getByRole("dialog", { name: k.t("basket.title") })
     .getByRole("button", { name: k.t("basket.checkout") })
     .tap();
 
-  await k.button(k.t("counter.confirm")).tap();
+  const { orders } = await checkout;
   const url = await decodeSlipQr(page);
   expect(url).toMatch(/\/r\/[0-9a-f]{32}$/);
   await page.setViewportSize(PHONE);
@@ -41,7 +42,7 @@ test("by touch: the slip's QR opens a working recap for the visit", async ({ pag
     `Visitor discovers ${SAMPLE.attar.en} at the Al Dhafra souq`,
   );
   await expect(
-    page.getByRole("link", { name: `Order again on WhatsApp · ${SAMPLE.attar.maker.en}` }),
+    page.getByRole("link", { name: `Order again on WhatsApp · ${orders[0]!.maker.displayName}` }),
   ).toBeVisible();
 });
 

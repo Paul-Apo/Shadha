@@ -32,7 +32,7 @@ import { showSpokenProducts } from "./spoken-products";
 import { prepareNarration } from "./narration";
 import { createStoryOffer } from "./story-offer";
 import { directTrial } from "./trial";
-import { confirmsCollection } from "./collection";
+import { confirmsCollection, requestsCheckout } from "./collection";
 import { dispatchVoiceTool } from "./dispatcher";
 import { createPushToTalk, PTT_KEY, type Phase } from "./push-to-talk";
 import { connectRealtime } from "./realtime";
@@ -329,8 +329,9 @@ export function VoiceGuide({
                 : "Of course, we’ll continue in English.";
             const s = store.getState();
             const lang = s.language;
-            if (s.basket.length && confirmsCollection(text)) {
-              void visit.checkout(true).then((result) => {
+            const collected = confirmsCollection(text);
+            if (s.basket.length && (collected || requestsCheckout(text))) {
+              void visit.checkout(collected).then((result) => {
                 if (result && !result.ok && !operation.signal.aborted) setNotice("textError");
               });
               return lang === "ar" ? "لحظة، أجهز لكم الرمز." : "Let me get your QR code.";
@@ -529,8 +530,9 @@ export function VoiceGuide({
         publish(history.current.map((turn) => (turn.id === id ? { ...turn, saying } : turn)));
         return true;
       }
-      if (store.getState().basket.length && confirmsCollection(text)) {
-        const result = await visit.checkout(true);
+      const collected = confirmsCollection(text);
+      if (store.getState().basket.length && (collected || requestsCheckout(text))) {
+        const result = await visit.checkout(collected);
         if (!result?.ok && !operation.signal.aborted) setNotice("textError");
         return !!result?.ok;
       }

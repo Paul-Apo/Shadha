@@ -21,3 +21,20 @@ export function confirmsCollection(input: string) {
       /(?:^|\s)و?(?:استلم|أخذ|اخذ)(?:ت|نا)/.test(text))
   );
 }
+
+// Only direct checkout commands create orders. A request for information or a QR alone never does.
+export function requestsCheckout(input: string) {
+  const text = input
+    .toLowerCase()
+    .replace(/[.,!،]+/gu, " ")
+    .trim()
+    .replace(/\s+/gu, " ");
+  return (
+    /^(?:shada )?(?:please )?(?:(?:i want to |i'm ready to |let's )?check ?out|check me out|take me to (?:the )?checkout(?: page)?)(?: please)?$/.test(
+      text,
+    ) ||
+    /^(?:شذى )?(?:لو سمحت )?(?:أتمم الطلب|اتمم الطلب|خلص الطلب|وديني للدفع|وديني لصفحة الدفع)(?: لو سمحت)?$/u.test(
+      text,
+    )
+  );
+}
