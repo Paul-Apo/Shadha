@@ -207,7 +207,7 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
                       from: { name: "conversation", suggestion },
                     });
                     const line = guidePick(item, language);
-                    if (line) guide?.announce(line, false);
+                    if (line) guide?.announce(line, false, item.id);
                   }}
                 >
                   {t("conversation.explore", { name: item.name })}
@@ -228,7 +228,7 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
                   if (!guide || id === "everything") return;
                   const matches = scentPicks(recommend(items ?? [], id));
                   const line = responseFor(id, matches[0]);
-                  if (line) guide.announce(line, false);
+                  if (line) guide.announce(line, false, matches[0]?.id);
                   else void guide.sendText(t(`suggestion.${id}`));
                 }}
               >
@@ -236,6 +236,11 @@ export function ConversationView({ suggestion }: { suggestion?: SuggestionId }) 
               </Chip>
             ))}
           </div>
+          {guide?.exchanges.at(-1)?.outputId === "offer" && !chatOpen && (
+            <p role="status" className="type-body-strong">
+              {guide.exchanges.at(-1)?.saying}
+            </p>
+          )}
           <LiveCaption />
         </div>
 

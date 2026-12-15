@@ -68,7 +68,7 @@ it("tells the story only after narrowing a budget request to one choice", () => 
     item,
     { ...item, id: "b", price_aed: 60, name: "Other", story: "A garden at night." },
   ];
-  expect(budgetReply(request, "en", products)?.reply).toContain("50 AED. " + item.story);
+  expect(budgetReply(request, "en", products)?.reply).toBe(item.name + " — " + item.story);
   expect(budgetReply({ ...request, count: 2 }, "en", products)?.reply).not.toContain(item.story);
 });
 

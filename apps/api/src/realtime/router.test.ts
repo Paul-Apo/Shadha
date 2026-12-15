@@ -141,7 +141,7 @@ describe("voice endpoints", () => {
   });
 
   it.each([0, 1, 2, 3])(
-    "ends discovery after three follow-ups with %i previous answers",
+    "ends discovery after two follow-ups with %i previous answers",
     async (count) => {
       const { post, fetch } = fixture();
       const history = [
@@ -158,8 +158,8 @@ describe("voice endpoints", () => {
         .send({ ...visit, text: "Something warm.", history })
         .expect(200);
       const { instructions } = JSON.parse(String(fetch.mock.calls[0]?.[1]?.body));
-      expect(instructions).toContain("limit of 3 follow-up questions");
-      expect(instructions.includes("Discovery is over")).toBe(count === 3);
+      expect(instructions).toContain("limit of 2 follow-up questions");
+      expect(instructions.includes("Discovery is over")).toBe(count >= 2);
     },
   );
 

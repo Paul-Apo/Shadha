@@ -29,6 +29,7 @@ import { VOICE_ACTIVITY_EVENT } from "./activity";
 import { voiceApi, VoiceRequestError } from "./api";
 import { reactToRequest } from "./reaction";
 import { showSpokenProducts } from "./spoken-products";
+import { createStoryOffer } from "./story-offer";
 import { directTrial } from "./trial";
 import { confirmsCollection } from "./collection";
 import { dispatchVoiceTool } from "./dispatcher";
@@ -65,7 +66,7 @@ interface Guide {
   press(source: string): void;
   release(source: string): void;
   selectMode(mode: VoiceMode): void;
-  announce(reply: string, opening: boolean): void;
+  announce(reply: string, opening: boolean, storyId?: string): void;
   sendText(text: string): Promise<boolean>;
 }
 
@@ -81,6 +82,7 @@ export function VoiceGuide({
 }) {
   const kiosk = useKiosk();
   const { store, visit } = kiosk;
+  const [storyOffer] = useState(() => createStoryOffer(store));
   const [ptt] = useState(() => createPushToTalk());
   const [status, setStatus] = useState<GuideStatus>("off");
   const [mode, setMode] = useState<VoiceMode>("push_to_talk");
@@ -107,6 +109,38 @@ export function VoiceGuide({
     setExchanges(history.current);
   }, []);
 
+  const askAfterStory = useCallback(() => {
+    storyOffer.wait((line) => {
+      if (ptt.held() || ptt.phase() !== "ready" || work.current) return;
+      publish([
+        ...history.current,
+        { id: "offer-" + crypto.randomUUID(), heard: "", saying: line, outputId: "offer" },
+      ]);
+      connection.current?.announce(line);
+    });
+  }, [ptt, publish, storyOffer]);
+
+  const acceptOffer = useCallback(
+    async (productId: string, sessionId: string, signal: AbortSignal) => {
+      const result = await dispatchVoiceTool(
+        kiosk,
+        sessionId,
+        { name: "add_to_basket", arguments: { id: productId, qty: 1 } },
+        signal,
+        express,
+      );
+      const ar = store.getState().language === "ar";
+      return result && typeof result === "object" && "added" in result
+        ? ar
+          ? "تمت الإضافة للسلة."
+          : "Added to your basket."
+        : ar
+          ? "تعذّرت الإضافة."
+          : "I couldn’t add that item.";
+    },
+    [kiosk, store, express],
+  );
+
   const closeConnection = useCallback(() => {
     requestedLine.current = null;
     connection.current?.close();
@@ -124,6 +158,14 @@ export function VoiceGuide({
 
   useEffect(() => {
     const unsubscribe = store.subscribe((current, previous) => {
+      if (
+        current.language !== previous.language ||
+        current.basketOpen ||
+        current.basket !== previous.basket ||
+        current.trials !== previous.trials ||
+        (current.view !== previous.view && current.view.name !== "conversation")
+      )
+        storyOffer.clear();
       if (
         current.view.name === "attract" ||
         current.view.name === "handoff" ||
@@ -147,6 +189,7 @@ export function VoiceGuide({
         setStatus("off");
         setMode("push_to_talk");
         setNotice(null);
+        storyOffer.reset();
         speech.current = { id: "", line: "" };
         turnPicks.current = [];
         publish([]);
@@ -160,11 +203,12 @@ export function VoiceGuide({
     });
     return () => {
       unsubscribe();
+      storyOffer.clear();
       work.current?.abort();
       clearTimeout(budgetTimer.current);
       closeConnection();
     };
-  }, [store, closeConnection, publish, ptt]);
+  }, [store, closeConnection, publish, ptt, storyOffer]);
 
   const onCaption = useCallback<Parameters<typeof connectRealtime>[0]["onCaption"]>(
     (side, id, raw, final) => {
@@ -250,6 +294,8 @@ export function VoiceGuide({
           ptt,
           onPhase: (next) => {
             setPhase(next);
+            if (next === "ready") askAfterStory();
+            else storyOffer.pause();
             if (next === "listening") requestedLine.current = null;
             if (next === "ready") queueMicrotask(speakPending);
             if (next === "listening" || next === "speaking") {
@@ -272,6 +318,8 @@ export function VoiceGuide({
           onHeard: (text) => reactToRequest(text, express),
           currentLanguage: () => store.getState().language,
           onTranscript: (text) => {
+            const accepted = storyOffer.reply(text);
+            if (accepted) return acceptOffer(accepted, sessionId, operation.signal);
             const choice = languageChoice(text, store.getState().languageSource);
             if (choice) void visit.switchLanguage(choice.language, choice.source);
             if (choice?.source === "request")
@@ -304,6 +352,7 @@ export function VoiceGuide({
               if (offer) {
                 express("excited");
                 void dispatchVoiceTool(kiosk, sessionId, offer.show, operation.signal, express);
+                storyOffer.shown(offer.show);
                 turnPicks.current = store.getState().picks;
                 return offer.reply;
               }
@@ -312,6 +361,7 @@ export function VoiceGuide({
             if (tour) {
               void dispatchVoiceTool(kiosk, sessionId, tour.show, operation.signal, express);
               turnPicks.current = store.getState().picks;
+              storyOffer.shown(tour.show);
               return tour.reply;
             }
             return reply;
@@ -341,6 +391,14 @@ export function VoiceGuide({
             const result = await dispatchVoiceTool(kiosk, sessionId, call, signal, express);
             if (call.name === "show" && before !== store.getState().picks)
               turnPicks.current = store.getState().picks;
+            if (
+              !signal.aborted &&
+              result &&
+              typeof result === "object" &&
+              "ok" in result &&
+              result.ok
+            )
+              storyOffer.shown(call);
             return result;
           },
         });
@@ -354,12 +412,29 @@ export function VoiceGuide({
         if (work.current === operation) work.current = null;
       }
     },
-    [status, expire, store, visit, mode, ptt, onCaption, publish, kiosk, express, speakPending],
+    [
+      status,
+      expire,
+      store,
+      visit,
+      mode,
+      ptt,
+      onCaption,
+      publish,
+      kiosk,
+      express,
+      speakPending,
+      storyOffer,
+      acceptOffer,
+      askAfterStory,
+    ],
   );
 
   const press = useCallback(
     (source: string) => {
+      storyOffer.pause();
       if (ptt.phase() === "speaking") {
+        storyOffer.interrupt();
         requestedLine.current = null;
         connection.current?.interrupt();
       }
@@ -367,7 +442,7 @@ export function VoiceGuide({
       if (connection.current) connection.current.sync();
       else void start();
     },
-    [ptt, start],
+    [ptt, start, storyOffer],
   );
 
   const release = useCallback(
@@ -434,6 +509,7 @@ export function VoiceGuide({
     }
     if (work.current) return false;
     store.setState({ hostStopped: true });
+    const accepted = storyOffer.reply(text);
     const typed = languageChoice(text, store.getState().languageSource);
     if (typed) await visit.switchLanguage(typed.language, typed.source);
     closeConnection();
@@ -452,6 +528,12 @@ export function VoiceGuide({
     try {
       const sessionId = await visit.ensureSession();
       if (!sessionId || operation.signal.aborted) throw new Error("Visit unavailable");
+      if (accepted) {
+        const saying = await acceptOffer(accepted, sessionId, operation.signal);
+        if (operation.signal.aborted) return false;
+        publish(history.current.map((turn) => (turn.id === id ? { ...turn, saying } : turn)));
+        return true;
+      }
       if (store.getState().basket.length && confirmsCollection(text)) {
         const result = await visit.checkout(true);
         if (!result?.ok && !operation.signal.aborted) setNotice("textError");
@@ -489,6 +571,14 @@ export function VoiceGuide({
         const outcome = await dispatchVoiceTool(kiosk, sessionId, call, operation.signal, express);
         if (
           !operation.signal.aborted &&
+          outcome &&
+          typeof outcome === "object" &&
+          "ok" in outcome &&
+          outcome.ok
+        )
+          storyOffer.shown(call);
+        if (
+          !operation.signal.aborted &&
           typeof outcome === "object" &&
           outcome &&
           "error" in outcome
@@ -496,8 +586,10 @@ export function VoiceGuide({
           setNotice("textError");
         }
       }
+      askAfterStory();
       return true;
     } catch {
+      storyOffer.clear();
       if (!operation.signal.aborted) setNotice("textError");
       return false;
     } finally {
@@ -521,12 +613,15 @@ export function VoiceGuide({
         press,
         release,
         selectMode,
-        announce: (reply, opening) => {
+        announce: (reply, opening, storyId) => {
+          if (storyId) storyOffer.begin(storyId);
+          else storyOffer.clear();
           if (opening) {
             // The start cue already smiles and greets before opening audio.
             void start(reply);
             return;
           }
+          if (status === "text" && storyId) askAfterStory();
           if (status === "text" || phase === "listening") return;
           if (status === "connected" && phase === "ready") {
             connection.current?.announce(reply);

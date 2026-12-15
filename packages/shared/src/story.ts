@@ -2,90 +2,73 @@ import type { ProductSummary } from "./api.js";
 import type { Language } from "./session.js";
 type StoryItem = Pick<
   ProductSummary,
-  "name" | "story" | "maker_name" | "short_description" | "featured_note" | "category"
+  | "name"
+  | "story"
+  | "description"
+  | "short_description"
+  | "maker_name"
+  | "featured_note"
+  | "category"
 >;
 
-/** Keep a complete sentence from the selected product, without inventing a backstory. */
-export function productStory(raw: string | undefined, occasion?: "home" | "gift") {
+const historical =
+  /centur|years? ago|year \d|ancient|long before|grew out of|in the Gulf|نشأت|توارث|tradition|history|generations?|grandmother|caravan|passed down|originally|once used|\b(?:was|were) used|\b\d{3,4}\b|قرون|القرن|قديما|القدم|منذ|كانت|قوافل|الجدّ?ات|التراث|أجيال|سنة|عام /iu;
+const practice =
+  /guest|host|majlis|visitor|family|families|women|celebrat|wedding|prayer|eid\b|respect|ritual|craft|ضيوف|مجلس|الضيف|العيد|الأعياد|الأعراس|في الخليج|النساء|الجدّ?ات|احترام|البيت/iu;
+function sentences(raw?: string) {
   const text = raw?.trim().replace(/^(?:SAMPLE|عينة)\s*—\s*/iu, "");
-  if (!text || /placeholder|قصة تجريبية|تجريبي لد|وصف تجريبي/iu.test(text)) return null;
-  const lines = text
+  if (!text || /placeholder|قصة تجريبية|تجريبي لد|وصف تجريبي/iu.test(text)) return [];
+  return text
     .split(/(?<=[.!?؟。])\s+|\n+/u)
-    .map((line) => line.trim())
+    .map((s) => s.trim())
     .filter(
-      (line) =>
-        line.length > 0 &&
-        line.length <= 210 &&
-        !/[?؟]$/u.test(line) &&
-        !/\S{50}/u.test(line) &&
-        (!/[a-z]/i.test(line) || /[aeiouy]/i.test(line)),
+      (s) =>
+        s.length > 0 &&
+        s.length <= 245 &&
+        !/\S{50}|[?؟]$|\bAED\b|درهم|ingredients?:|blend of|blend that|made from|خلطة عطرية|المكونات|…$/iu.test(
+          s,
+        ),
     );
-  const theme =
-    occasion === "home"
-      ? /guest|host|majlis|visitor|ضيوف|مجلس|الضيف/iu
-      : occasion === "gift"
-        ? /gift|mother|family|celebrat|eid\b|هدية|الأم|الجد|العيد|الأعياد|الأعراس/iu
-        : null;
-  const line = (theme && lines.find((s) => theme.test(s))) || lines[0];
-  return line ? line.replace(/[.!。]+$/u, "") + "." : null;
 }
 
-function approvedDetail(item: StoryItem, occasion?: "home" | "gift") {
-  const story = productStory(item.story, occasion);
-  const clean = (value: string) => value.replace(/^(?:SAMPLE|عينة)\s*—\s*/iu, "").trim();
-  const detail = [story, item.featured_note, item.short_description].find(
-    (line) =>
-      line &&
-      !/placeholder|تجريبي لد|وصف تجريبي/iu.test(line) &&
-      line
-        .trim()
-        .split(/\s+/)
-        .every((w) => w.length < 50) &&
-      (!/[a-z]/i.test(line) || /[aeiouy]/i.test(line)),
-  );
-  const line = detail && clean(detail);
-  if (!line) return null;
-  return line.replace(/[.!?؟。]+$/u, "") + ".";
+// Extract whole approved sentences, keeping dates, attribution and uncertainty intact.
+export function productStory(raw?: string, description?: string) {
+  const story = sentences(raw);
+  const background = sentences(description).filter((s) => historical.test(s) || practice.test(s));
+  const lines = [...story, ...background];
+  const origin =
+    lines.find((s) => /\byear \d|نحو عام /iu.test(s)) ?? lines.find((s) => historical.test(s));
+  const custom = lines
+    .slice(origin ? lines.indexOf(origin) + 1 : 0)
+    .find((s) => s !== origin && practice.test(s));
+  const first = origin ?? custom ?? story[0];
+  if (!first) return null;
+  const second = origin && custom && first.length + custom.length < 370 ? custom : null;
+  return [first, second]
+    .filter(Boolean)
+    .map((s) => s?.replace(/[.!。]+$/u, "") + ".")
+    .join(" ");
 }
 
-export function guidePick(first: StoryItem, language: Language) {
-  const detail = approvedDetail(first);
+export function guidePick(item: StoryItem, language: Language) {
+  const detail = productStory(item.story, item.description ?? item.short_description);
   if (!detail) return null;
-  return language === "ar" ? `حكاية ${first.name} — ${detail}` : `${first.name} — ${detail}`;
+  return language === "ar" ? `حكاية ${item.name} — ${detail}` : `${item.name} — ${detail}`;
 }
 
-/** Only for explicit touch choices. Use the visitor's selected occasion, never an inferred one. */
 export function occasionPick(
   item: StoryItem & Pick<ProductSummary, "in_stock" | "occasions" | "price_aed">,
   language: Language,
   occasion: "home" | "gift",
 ) {
   if (!item.in_stock || !item.occasions.includes(occasion)) return null;
-  const ar = language === "ar";
-  const reason =
-    occasion === "gift"
-      ? ar
-        ? "لهدية الوالدة"
-        : "For your mother’s gift"
-      : ar
-        ? "للبيت"
-        : "For your home";
-  const maker = item.maker_name ? (ar ? " من " : " from ") + item.maker_name : "";
-  const title =
-    item.name + maker + (ar ? " بـ" : " at ") + item.price_aed + (ar ? " درهم" : " AED");
-  const detail = approvedDetail(item, occasion);
-  if (!detail) return null;
-  return ar
-    ? `${reason}، شوفوا ${title} — ${detail} نفتح التفاصيل؟`
-    : `${reason}, try ${title} — ${detail} Want a closer look?`;
+  return guidePick(item, language);
 }
 
 type CatalogItem = Omit<StoryItem, "short_description"> &
   Pick<ProductSummary, "id" | "price_aed" | "in_stock" | "occasions" | "strength" | "featured"> & {
     short_description?: string;
-    description?: string;
   };
-
 export function scentPicks<
   T extends Pick<ProductSummary, "in_stock" | "category" | "strength" | "featured">,
 >(items: readonly T[]) {
@@ -98,12 +81,12 @@ export function scentPicks<
 // A relative, a gift or a hobby in a visitor's story is not a shopping request.
 export function startTour(raw: string, language: Language, items: readonly CatalogItem[]) {
   const text = raw.trim().toLowerCase();
-  const named = scentPicks(items).filter((p) => text.includes(p.name.toLowerCase()));
+  const named = items.filter((p) => p.in_stock && text.includes(p.name.toLowerCase()));
   const first = named[0];
-  if (named.length !== 1 || !first?.story?.trim()) return null;
+  if (named.length !== 1 || !first) return null;
   const question = text.replace(first.name.toLowerCase(), "@").replace(/[.!?؟ ]+$/u, "");
   if (
-    !/^(?:(?:tell me|what.s|what is) the story (?:of|behind) @|what inspired @|(?:وش|شو|ما) (?:قصة|حكاية) @|احكي لي قصة @)$/iu.test(
+    !/^(?:(?:tell me|what.s|what is) the (?:story|history) (?:of|behind) @|what inspired @|(?:وش|شو|ما) (?:قصة|حكاية|تاريخ) @|احكي لي قصة @)$/iu.test(
       question,
     )
   )
@@ -116,6 +99,6 @@ export function startTour(raw: string, language: Language, items: readonly Catal
   if (!reply) return null;
   return {
     reply,
-    show: { name: "show", arguments: { view: "picks", ids: [first.id] } },
+    show: { name: "show", arguments: { view: "picks", ids: [first.id], narrate: true } },
   };
 }

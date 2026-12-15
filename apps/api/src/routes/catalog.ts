@@ -66,6 +66,7 @@ export function catalogRouter(db: Db): Router {
       size_label: p.size_label,
       how_to_use: p.how_to_use,
       short_description: shorten(p.description),
+      description: p.description,
       story: p.story,
       category: p.category,
       strength: p.strength,

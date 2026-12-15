@@ -22,7 +22,7 @@ const descriptions = {
     "Add an approved product to this visit's basket only on the visitor's explicit request.",
   remove_from_basket:
     "Remove a product from this visit's basket only on the visitor's explicit request.",
-  show: "Use view picks with ids for 1–3 product clippings. Or show the product grid, a product, a maker, or the basket on screen.",
+  show: "Use view picks with ids for 1–3 product clippings. Set narrate=true only for a single product history or recommendation, never for price, facts, browsing or comparison. Or show the product grid, a product, a maker, or the basket on screen.",
   express:
     "Silent action. Call FIRST to change your visible face. Never read the tool name aloud. Use happy for a smile, laugh for laughter, excited for a dance.",
   greet: "Wave hello with your body after changing your face.",

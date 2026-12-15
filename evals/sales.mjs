@@ -14,7 +14,7 @@ export const salesNames = [
   "Follow a personal story without pitching",
   "Grounded price",
   "Act before speaking",
-  "Connect an occasion to an approved product, maker and price",
+  "Tell how a product was used before offering a sale",
   "Short, lively reply",
 ];
 export async function sales(send, catalogs, voice) {
@@ -89,12 +89,11 @@ export async function sales(send, catalogs, voice) {
       score(
         11,
         !!match &&
-          fit.reply.includes(String(match.price_aed)) &&
-          /AED/i.test(fit.reply) &&
-          /guest|welcom|home|host/i.test(fit.reply) &&
-          /cedar|oud|smok/i.test(fit.reply) &&
-          catalog.makers.some(
-            (m) => m.id === match.maker_id && fit.reply.includes(m.display_name),
+          !/AED|basket|cart|ingredients|[?]/i.test(fit.reply) &&
+          !catalog.makers.some((m) => fit.reply.includes(m.display_name)) &&
+          /guest|welcom|home|host|majlis/i.test(fit.reply) &&
+          /caravan|frankincense|Arabia|Emirati|centur|mabkhara|majlis|generation/i.test(
+            fit.reply,
           ) &&
           fit.clientToolCalls.some((c) => c.name === "show" && c.arguments.ids?.includes(match.id)),
         fit.reply,

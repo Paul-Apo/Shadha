@@ -3,11 +3,11 @@ import type { Language } from "./session.js";
 import { productStory, scentPicks } from "./story.js";
 
 /** The kiosk has already asked the opener before the first visitor answer. */
-export const MAX_FOLLOW_UPS = 3;
+export const MAX_FOLLOW_UPS = 2;
 
 /** Shared by text and speech. A tool call is never another visitor turn. */
 export const DISCOVERY_COMPLETE =
-  "Discovery is over for this visit. No more questions about the visitor, no requests for more detail. Use what they already said. If there is a genuine match, take the lead now: silently set the excited face, show one available product and explain the fit, maker and AED price. Invite a concrete next step without asking for more background. If nothing fits, acknowledge their answer and let them browse in peace. Respect refusals and answer direct requests first. Never repeat a pitch.";
+  "Discovery is over for this visit. No more questions about the visitor, no requests for more detail. Use what they already said. If there is a genuine match, take the lead now: silently set the excited face, show one available product with narrate=true and tell its documented history. Then pause without a question. Leave price and maker to the card unless asked. If nothing fits, acknowledge their answer and let them browse in peace. Respect refusals and answer direct requests first. Never repeat a pitch.";
 
 export function endDiscoveryEvent() {
   return {
@@ -67,38 +67,14 @@ export function clearMatch(text: string, lang: Language, items: readonly PickIte
   if (!gift && !home) return null;
   const occasion = gift ? "gift" : "home";
   for (const p of scentPicks(items)) {
-    if (!p.occasions.includes(occasion) || !p.maker_name) continue;
-    const story = productStory(p.story, occasion);
-    const detail = (p.short_description ?? p.description ?? "")
-      .trim()
-      .replace(/^(?:SAMPLE|عينة)\s*—\s*/iu, "")
-      .replace(/[.!؟?]+$/u, "");
-    if (
-      !story &&
-      (!detail || detail.length > 100 || /placeholder|وصف تجريبي|[.!?؟\n]/iu.test(detail))
-    )
-      continue;
-    const reason =
-      lang === "ar"
-        ? gift
-          ? "لهدية الوالدة"
-          : "لاستقبال ضيوفكم"
-        : gift
-          ? "For your mother’s gift"
-          : "For welcoming guests at home";
-    const title =
-      lang === "ar"
-        ? `${reason}، أرشّح ${p.name} من ${p.maker_name} بـ${p.price_aed} درهم`
-        : `${reason}, I’d pick ${p.name} from ${p.maker_name} at ${p.price_aed} AED`;
-    const reply = story
-      ? title + ". " + story
-      : title +
-        " — " +
-        detail +
-        (lang === "ar"
-          ? ". ممكن نسأل الصانع عن تجربة الرائحة عند الكاونتر."
-          : ". Ask the maker at the counter if you can try it.");
-    return { reply, show: { name: "show", arguments: { view: "picks", ids: [p.id] } } };
+    if (!p.occasions.includes(occasion)) continue;
+    const story = productStory(p.story, p.description ?? p.short_description);
+    if (!story) continue;
+    const reply = lang === "ar" ? `حكاية ${p.name} — ${story}` : `${p.name} — ${story}`;
+    return {
+      reply,
+      show: { name: "show", arguments: { view: "picks", ids: [p.id], narrate: true } },
+    };
   }
   return null;
 }
