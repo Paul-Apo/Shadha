@@ -29,6 +29,7 @@ import { VOICE_ACTIVITY_EVENT } from "./activity";
 import { voiceApi, VoiceRequestError } from "./api";
 import { reactToRequest } from "./reaction";
 import { showSpokenProducts } from "./spoken-products";
+import { prepareNarration } from "./narration";
 import { createStoryOffer } from "./story-offer";
 import { directTrial } from "./trial";
 import { confirmsCollection } from "./collection";
@@ -386,19 +387,13 @@ export function VoiceGuide({
               );
           },
           onExpire: expire,
+          prepareNarration: (heard, draft, calls) =>
+            prepareNarration(store, storyOffer, heard, draft, calls),
           onTool: async (call, signal) => {
             const before = store.getState().picks;
             const result = await dispatchVoiceTool(kiosk, sessionId, call, signal, express);
             if (call.name === "show" && before !== store.getState().picks)
               turnPicks.current = store.getState().picks;
-            if (
-              !signal.aborted &&
-              result &&
-              typeof result === "object" &&
-              "ok" in result &&
-              result.ok
-            )
-              storyOffer.shown(call);
             return result;
           },
         });
@@ -560,23 +555,21 @@ export function VoiceGuide({
         operation.signal,
       );
       if (operation.signal.aborted) return false;
-      publish(
-        history.current.map((turn) =>
-          turn.id === id ? { ...turn, saying: clip(response.reply) } : turn,
-        ),
+      const line = prepareNarration(
+        store,
+        storyOffer,
+        text,
+        response.reply,
+        response.clientToolCalls,
       );
-      if (!response.clientToolCalls.some((call) => call.name === "show"))
-        showSpokenProducts(store, response.reply);
+      const saying = line ?? response.reply;
+      publish(
+        history.current.map((turn) => (turn.id === id ? { ...turn, saying: clip(saying) } : turn)),
+      );
+      if (!line && !response.clientToolCalls.some((call) => call.name === "show"))
+        showSpokenProducts(store, saying);
       for (const call of response.clientToolCalls) {
         const outcome = await dispatchVoiceTool(kiosk, sessionId, call, operation.signal, express);
-        if (
-          !operation.signal.aborted &&
-          outcome &&
-          typeof outcome === "object" &&
-          "ok" in outcome &&
-          outcome.ok
-        )
-          storyOffer.shown(call);
         if (
           !operation.signal.aborted &&
           typeof outcome === "object" &&

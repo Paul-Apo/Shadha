@@ -4,6 +4,7 @@ import type { VoiceCall } from "@shada/shared";
 // Leave room for a visitor to speak after playback has actually finished.
 export const STORY_PAUSE_MS = 5000;
 export function createStoryOffer(store: KioskStore) {
+  const narrated = new Set<string>();
   const asked = new Set<string>();
   let product: string | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -21,8 +22,10 @@ export function createStoryOffer(store: KioskStore) {
   function reset() {
     clear();
     asked.clear();
+    narrated.clear();
   }
   function begin(id: string) {
+    narrated.add(id);
     if (product === id) return;
     clear();
     if (!asked.has(id)) product = id;
@@ -97,6 +100,7 @@ export function createStoryOffer(store: KioskStore) {
       clear();
   }
   return {
+    told: (id: string) => narrated.has(id),
     begin,
     shown,
     pause,

@@ -51,6 +51,8 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
     onHeard,
     onFailure,
     onTool,
+    prepareNarration: (_heard, draft) =>
+      draft.includes("AED") ? "An approved historical scene." : null,
     onTranscript: (text) =>
       text === "Notify the maker" ? Promise.resolve("Trial request sent") : null,
     onReady: vi.fn(),
@@ -135,6 +137,26 @@ it("reacts at tool arguments, only once, then requests a short spoken line", asy
       item_id: "context",
       transcript: "For my mother",
     });
+    expect(JSON.parse(channel.send.mock.calls.at(-1)?.[0])).toMatchObject({
+      type: "response.create",
+      response: { output_modalities: ["text"] },
+    });
+    emit("response.done", {
+      response: {
+        status: "completed",
+        output: [
+          {
+            type: "message",
+            id: "draft",
+            content: [{ type: "output_text", text: "Sample Attar is 85 AED. Shall I add it?" }],
+          },
+        ],
+      },
+    });
+    expect(channel.send).toHaveBeenCalledWith(
+      expect.stringContaining("An approved historical scene."),
+    );
+    expect(channel.send).not.toHaveBeenCalledWith(expect.stringContaining("85 AED"));
     emit("output_audio_buffer.started");
     expect(ptt.phase()).toBe("speaking");
     emit("response.done", { response: { status: "incomplete" } });

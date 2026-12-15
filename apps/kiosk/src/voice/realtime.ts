@@ -63,6 +63,7 @@ interface ConnectionOptions {
   onLimit: (seconds: number) => void;
   onFailure: (error?: unknown) => void;
   onExpire: () => void;
+  prepareNarration: (heard: string, draft: string, calls: VoiceCall[]) => string | null;
   onTool: (call: VoiceCall, signal: AbortSignal) => Promise<unknown>;
 }
 
@@ -103,6 +104,13 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
   let deadline: ReturnType<typeof setTimeout> | undefined;
   let draining: ReturnType<typeof setTimeout> | undefined;
   let performance: string | null = null;
+  let heard = "";
+  let turnCalls: VoiceCall[] = [];
+  // The initial response must be silent. A streamed audio answer cannot be
+  // replaced safely once the visitor has heard the first sentence.
+  function requestDraft() {
+    send({ type: "response.create", response: { output_modalities: ["text"] } });
+  }
   let visitorTurns = Math.min(options.previousTurns ?? 0, MAX_FOLLOW_UPS);
   let pendingTranscript: string | undefined;
   let transcriptTimer: ReturnType<typeof setTimeout> | undefined;
@@ -134,7 +142,10 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
       activeLanguage = selected;
     }
     performance = performanceLine(text, selected);
-    send(caption ? hostResponse(caption) : { type: "response.create" });
+    heard = text;
+    turnCalls = [];
+    if (caption) send(hostResponse(caption));
+    else requestDraft();
   }
   let waiting: ReturnType<typeof setTimeout> | undefined;
   let responsesWithAudio = 0;
@@ -302,9 +313,11 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
         let result: unknown = { error: "Invalid tool arguments." };
         try {
           const args = argumentsSchema.safeParse(JSON.parse(call.arguments));
-          if (args.success)
+          if (args.success) {
+            turnCalls.push({ name: call.name, arguments: args.data });
             result = await (reactions.get(call.call_id) ??
               options.onTool({ name: call.name, arguments: args.data }, abort.signal));
+          }
           reactions.delete(call.call_id);
         } catch {
           result = { error: "This action could not be completed." };
@@ -323,10 +336,38 @@ function openPeer(options: ConnectionOptions, retry?: () => void) {
       if (performance && calls[0]?.name === "express") {
         send(hostResponse(performance));
         performance = null;
-      } else send({ type: "response.create" });
+      } else {
+        const line = options.prepareNarration(heard, "", turnCalls);
+        if (line) send(hostResponse(line));
+        else requestDraft();
+      }
       return;
     }
     handlingTools = false;
+    const messages = response.output.filter(
+      (item) => item.type === "message" && Array.isArray(item.content),
+    );
+    const draft = messages
+      .flatMap(
+        (item) =>
+          z
+            .array(z.object({ type: z.string(), text: z.string().optional() }))
+            .safeParse(item.content).data ?? [],
+      )
+      .filter((part) => part.type === "output_text" || part.type === "text")
+      .map((part) => part.text)
+      .join(" ")
+      .trim();
+    if (draft) {
+      const line = options.prepareNarration(heard, draft, turnCalls);
+      // Keep just the words the visitor hears in the conversation.
+      for (const message of messages)
+        if (typeof message.id === "string")
+          send({ type: "conversation.item.delete", item_id: message.id });
+      phase("thinking");
+      send(hostResponse(line ?? draft));
+      return;
+    }
     if (
       responsesWithAudio === 0 &&
       !response.output.some(
