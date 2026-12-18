@@ -108,15 +108,24 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
     await admin.goto(verify.href);
     await expect(admin).toHaveURL(new RegExp("^http://127[.]0[.]0[.]1:" + KIOSK_PORT + "/admin"));
     await admin.getByRole("button", { name: "Products", exact: true }).click();
-    await admin.getByLabel("Product name · EN", { exact: true }).fill(name);
-    await admin.getByLabel("Feature on the kiosk").check();
-    await admin.getByLabel("Featured note · EN").fill("Sample highlight");
-    await admin.getByRole("button", { name: "Save product" }).click();
-    await expect(admin.getByRole("status").filter({ hasText: "Changes saved" })).toBeVisible();
+    const listed = admin.getByRole("listitem").filter({ hasText: "Draft weave" });
+    await expect(listed).toContainText("Draft");
+    // Editing happens in a pop-up, opened with one button.
+    await admin.getByRole("button", { name: "Edit a product" }).click();
+    const editor = admin.getByRole("dialog", { name: "Edit a product" });
+    await editor.getByLabel("Product name · EN", { exact: true }).fill(name);
+    await editor.getByLabel("Feature on the kiosk").check();
+    await editor.getByLabel("Featured note · EN").fill("Sample highlight");
+    await editor.getByRole("button", { name: "Save product" }).click();
+    await expect(editor.getByRole("status").filter({ hasText: "Changes saved." })).toBeVisible();
     admin.once("dialog", (dialog) => dialog.accept());
-    await admin.getByLabel("Approve for the camel").click();
-    await expect(admin.getByLabel("Approve for the camel")).toBeChecked();
+    await editor.getByLabel("Approve for the camel").click();
+    await expect(editor.getByLabel("Approve for the camel")).toBeChecked();
+    await admin.screenshot({ path: "test-results/studio/edit-dialog.png" });
     await admin.screenshot({ path: "test-results/admin-product.jpg", quality: 85 });
+    await editor.getByRole("button", { name: "Close" }).click();
+    await expect(editor).toHaveCount(0);
+    await expect(admin.getByRole("listitem").filter({ hasText: name })).toContainText("Published");
     const k = kiosk(page, "en");
     await page.goto("/");
     await k.attract().tap();
@@ -125,23 +134,35 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
     await expect(page.getByText("Sample highlight").first()).toBeVisible();
     await k.openProduct({ en: name, ar: "قطعة" });
 
-    // The maker adds a new product: a hidden draft until they add its story and approve it.
+    // The maker adds a new product with its details; it stays a hidden draft until approved.
     const added = "Sample saddle bag " + maker.slice(0, 6);
-    await admin.getByLabel("New product name · EN").fill(added);
-    await admin.getByLabel("New product name · AR").fill("حقيبة");
-    await admin.getByLabel("New product category").selectOption("craft");
-    await admin.getByLabel("New product price (AED)").fill("95");
-    await admin.getByRole("button", { name: "Add draft product" }).click();
-    await expect(admin.getByRole("status").filter({ hasText: "Draft added" })).toBeVisible();
-    await expect(admin.getByLabel("Product name · EN", { exact: true })).toHaveValue(added);
-    await expect(admin.getByLabel("Approve for the camel")).not.toBeChecked();
-    await admin.getByLabel("Product story · EN").fill("Woven from my mother's pattern.");
-    await admin.getByRole("button", { name: "Save product" }).click();
-    await expect(admin.getByRole("status").filter({ hasText: "Changes saved" })).toBeVisible();
-    admin.once("dialog", (dialog) => dialog.accept());
-    await admin.getByLabel("Approve for the camel").click();
-    await expect(admin.getByLabel("Approve for the camel")).toBeChecked();
+    const story = "Woven from my mother's pattern.";
+    const adder = admin.getByRole("region", { name: "Add a product" });
+    await adder.getByLabel("Product name · EN").fill(added);
+    await adder.getByLabel("Product name · AR").fill("حقيبة");
+    await adder.getByLabel(/^Category/).selectOption("craft");
+    await adder.getByLabel(/^Price/).fill("95");
+    await adder.getByLabel(/^Size/).fill("Large");
+    await adder.getByLabel(/^Occasions/).fill("Travel, Gifts");
+    await adder.getByLabel("Description · EN").fill("A camel-hair saddle bag.");
+    // The story is required: without it the form doesn't send.
+    await adder.getByRole("button", { name: "Add product" }).click();
+    await expect(admin.getByRole("dialog")).toHaveCount(0);
+    await adder.getByLabel("Product story · EN").fill(story);
     await admin.screenshot({ path: "test-results/studio/add-product.png", fullPage: true });
+    await adder.getByRole("button", { name: "Add product" }).click();
+    await expect(
+      editor.getByRole("status").filter({ hasText: "Product added as a draft" }),
+    ).toBeVisible();
+    await expect(editor.getByLabel("Product name · EN", { exact: true })).toHaveValue(added);
+    await expect(editor.getByLabel("Product story · EN")).toHaveValue(story);
+    await expect(editor.getByLabel(/^Size/)).toHaveValue("Large");
+    await expect(editor.getByLabel("Approve for the camel")).not.toBeChecked();
+    admin.once("dialog", (dialog) => dialog.accept());
+    await editor.getByLabel("Approve for the camel").click();
+    await expect(editor.getByLabel("Approve for the camel")).toBeChecked();
+    await editor.getByRole("button", { name: "Close" }).click();
+    await expect(adder.getByLabel("Product name · EN")).toHaveValue("");
     await page.goto("/");
     await k.attract().tap();
     await k.button(k.t("suggestion.everything")).tap();

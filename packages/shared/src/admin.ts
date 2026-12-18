@@ -62,10 +62,30 @@ export const newContact = contactEdit
   .pick({ value: true, label: true })
   .extend({ maker_id: z.uuid(), channel: contactChannelSchema });
 export const newFaq = faqEdit.extend({ product_id: z.uuid() });
-/** A maker's new product starts as a hidden draft with just these fields. */
+/**
+ * A maker's new product. It starts as a hidden draft: it can't be created approved or featured.
+ * Names, category, price, the English description and the English story are required, so the
+ * camel always has something true to say; the rest is optional.
+ */
 export const newProduct = productEdit
-  .pick({ name_en: true, name_ar: true, category: true, price_aed: true })
-  .extend({ maker_id: z.uuid() });
+  .omit({ featured: true, featured_note_en: true, featured_note_ar: true })
+  .extend({
+    maker_id: z.uuid(),
+    description_en: text.trim().min(1),
+    story_en: text.trim().min(1),
+  })
+  .partial({
+    description_ar: true,
+    how_to_use_en: true,
+    how_to_use_ar: true,
+    story_ar: true,
+    size_label: true,
+    strength: true,
+    occasions: true,
+    scent_notes: true,
+    in_stock: true,
+    image_url: true,
+  });
 export const approvalEdit = z.strictObject({ approved: z.boolean() });
 export const uploadResponse = z.strictObject({ url: z.url() });
 export const imageLimit = 2 * 1024 * 1024;

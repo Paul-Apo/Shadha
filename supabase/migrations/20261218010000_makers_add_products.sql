@@ -1,7 +1,11 @@
 -- Makers can add products to their own stall. A new product starts as a hidden draft:
--- makers may set only its name, category and price here, so it is never approved,
+-- approved_at, featured and is_sample can't be set on insert, so it is never published,
 -- featured or marked as a sample on creation. Publishing is the existing approval update.
-grant insert (maker_id, name_en, name_ar, category, price_aed) on public.products to authenticated;
+grant insert (
+  maker_id, name_en, name_ar, category, price_aed, size_label, strength, in_stock,
+  occasions, scent_notes, description_en, description_ar, how_to_use_en, how_to_use_ar,
+  story_en, story_ar, image_url
+) on public.products to authenticated;
 
 create policy "Makers can add products to their own stall" on public.products
   for insert to authenticated

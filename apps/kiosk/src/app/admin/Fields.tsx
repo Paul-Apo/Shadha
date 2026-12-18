@@ -7,29 +7,38 @@ export function Bilingual({
   en,
   ar,
   short = false,
+  need = short ? "both" : "none",
+  marked = false,
   change,
 }: {
   title: string;
   en: string;
   ar: string;
   short?: boolean;
+  /** Which languages must be filled in. Short fields default to both. */
+  need?: "both" | "en" | "none";
+  /** Show "*" on required fields and "(optional)" on the others. */
+  marked?: boolean;
   change: (en: string, ar: string) => void;
 }) {
   const Control = short ? "input" : "textarea";
+  const enRequired = need !== "none",
+    arRequired = need === "both";
+  const mark = (required: boolean) => (!marked ? "" : required ? " *" : " (optional)");
   return (
     <div className="studio-pair">
       <label>
-        {title} · EN
-        <Control value={en} onChange={(e) => change(e.target.value, ar)} required={short} />
+        {title} · EN{mark(enRequired)}
+        <Control value={en} onChange={(e) => change(e.target.value, ar)} required={enRequired} />
       </label>
       <label>
-        {title} · AR
+        {title} · AR{mark(arRequired)}
         <Control
           dir="rtl"
           lang="ar"
           value={ar}
           onChange={(e) => change(en, e.target.value)}
-          required={short}
+          required={arRequired}
         />
       </label>
     </div>

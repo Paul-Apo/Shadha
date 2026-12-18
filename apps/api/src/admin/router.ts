@@ -130,11 +130,10 @@ export function adminRouter(config: AdminConfig) {
   });
   routes.post("/products", async (req, res) => {
     // Row-level security only lets makers add products to their own stall.
-    const result = await scoped(res)
-      .from("products")
-      .insert(newProduct.parse(req.body))
-      .select("*")
-      .single();
+    const db = scoped(res);
+    const product = newProduct.parse(req.body);
+    validateImage(db, product.maker_id, product.image_url);
+    const result = await db.from("products").insert(product).select("*").single();
     if (result.error || !result.data) throw invalid();
     res.status(201).json(productSchema.parse(result.data));
   });
