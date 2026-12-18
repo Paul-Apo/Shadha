@@ -22,8 +22,11 @@ Build-time variables (inlined into the browser bundle, so changing them needs a 
 | `NEXT_PUBLIC_IDLE_RESET_MS`    | `60000` | Milliseconds without a touch before a visit resets |
 | `NEXT_PUBLIC_DEFAULT_LANGUAGE` | `en`    | Language of the attract screen (`en` or `ar`)      |
 | `NEXT_PUBLIC_ARABIC_DIGITS`    | `false` | `true`: Arabic prices in Arabic-Indic digits       |
+| `NEXT_PUBLIC_CAMERA_ENABLED`   | `false` | `true`: camera presence on by default              |
 
 For local development, copy `.env.example` to `.env.local`.
+
+Camera presence loads MediaPipe's face detector from `public/vision/`: the model (`models/blaze_face_short_range.tflite`, Apache 2.0) is committed; the WebAssembly runtime is copied from `@mediapipe/tasks-vision` by `scripts/sync-vision.mjs`, which `dev` and `build` run first.
 
 ## Recap page
 

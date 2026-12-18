@@ -68,6 +68,20 @@ flowchart LR
 - Maker contacts appear only for channels the maker switched on **and** consented to, separately for the screen and the recap.
 - Secrets stay on servers: the OpenAI key and kiosk token never reach the browser. The screen pairs once with a PIN (signed httpOnly cookie, lockout after five wrong PINs).
 - Database access goes through row-level security; zod validates every boundary.
+- **Camera presence is off by default** and privacy-first when an operator turns it on (see below).
+
+### Camera presence ("the camel's eyes")
+
+With a USB webcam on the kiosk, the camel can notice someone who stops in front of the stall, turn to them, perk its ears and invite them in, and follow them with its head while they talk.
+
+- **Off by default.** The operator turns it on in the operator panel, or a screen's build sets `NEXT_PUBLIC_CAMERA_ENABLED=true`.
+- **Everything happens in the browser.** Faces are found by MediaPipe's face detector, running on the kiosk's own CPU. Its runtime and model are served by the kiosk itself (`/vision/`), never from a CDN.
+- **Nothing is recorded, stored, uploaded or sent.** Not to our API, not to OpenAI, not anywhere. Each camera frame is looked at and dropped; the kiosk never shows the camera. MediaPipe's library also tries to post usage statistics to Google once a minute; the kiosk refuses those requests before they leave the browser.
+- **No identification.** No face matching, no age or gender guessing, no counting of individuals. Only three derived numbers live in memory: whether someone is near, their rough position, and the size of their face in the picture (how close they are). They are gone when the visit ends.
+- **Visible.** While the camera is on, the screen says so: "Camera only detects when someone is near. Nothing is recorded." (in English or Arabic).
+- **Polite.** It invites only someone standing near and facing the screen for 1.5 s, follows only the closest person, never interrupts a conversation, waits 20 s after a visit before inviting anyone again, and doesn't call out to people walking past. If the visitor has been gone for 10 s mid-visit, it says "Come back anytime!" and the normal idle reset carries on.
+- **Fails quietly.** With no camera, or permission refused, everything works as before.
+- **Tuning.** `/lab/eyes` (paired screens only) shows a debug view of the camera with the detected box, distance and state, and sliders for every threshold. "Save for this screen" keeps the numbers in that browser only.
 - CI runs lint, type checks, tests, a build and a gitleaks secret scan on every pull request. See [SECURITY.md](SECURITY.md).
 
 ## Status
@@ -133,33 +147,34 @@ cp apps/api/.env.example apps/api/.env
 cp apps/kiosk/.env.example apps/kiosk/.env.local
 ```
 
-| Variable                       | App   | What it is                                                                                                                       |
-| ------------------------------ | ----- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                         | API   | Port for the API (default 4000)                                                                                                  |
-| `CORS_ORIGINS`                 | API   | Comma-separated list of allowed origins, e.g. `http://localhost:3000`                                                            |
-| `SUPABASE_URL`                 | API   | URL of your Supabase project                                                                                                     |
-| `SUPABASE_SERVICE_ROLE_KEY`    | API   | Supabase service role key; keep it secret                                                                                        |
-| `OPENAI_API_KEY`               | API   | Your OpenAI key; keep it secret                                                                                                  |
-| `OPENAI_REALTIME_MODEL`        | API   | The OpenAI Realtime model to use                                                                                                 |
-| `OPENAI_TEXT_MODEL`            | API   | The text model used when live voice is unavailable                                                                               |
-| `OPENAI_TRANSCRIPTION_MODEL`   | API   | Writes down what the visitor said, for captions                                                                                  |
-| `OPENAI_TTS_VOICE`             | API   | The camel's voice, default `ash`                                                                                                 |
-| `VOICE_ENABLED`                | API   | `true` to allow voice (default `false`); text and touch work either way                                                          |
-| `KIOSK_TOKEN`                  | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`)                                 |
-| `PUBLIC_RECAP_BASE_URL`        | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                                                       |
-| `RECAP_TTL_DAYS`               | API   | Days a recap link keeps working (default 90)                                                                                     |
-| `TRUST_PROXY_HOPS`             | API   | Proxies in front of the API, for rate limiting by client IP (default 1)                                                          |
-| `API_URL`                      | Kiosk | Where the API runs, e.g. `http://localhost:4000`. Server only                                                                    |
-| `KIOSK_TOKEN`                  | Kiosk | The same value as the API's `KIOSK_TOKEN`. Server only                                                                           |
-| `KIOSK_PIN`                    | Kiosk | 6–12 digit PIN the operator enters once on `/pair`                                                                               |
-| `KIOSK_COOKIE_SECRET`          | Kiosk | Signs the pairing cookie; at least 32 characters                                                                                 |
-| `KIOSK_ID`                     | Kiosk | Name of this screen in visit records (default `kiosk-1`)                                                                         |
-| `NEXT_PUBLIC_IDLE_RESET_MS`    | Kiosk | Milliseconds without a touch before the kiosk resets (default 60000)                                                             |
-| `NEXT_PUBLIC_DEFAULT_LANGUAGE` | Kiosk | Language a new visit starts in: `en` (default) or `ar`                                                                           |
-| `NEXT_PUBLIC_ARABIC_DIGITS`    | Kiosk | `true` shows Arabic-screen prices in Arabic-Indic digits (٨٥); default Western digits (85)                                       |
-| `NEXT_PUBLIC_CAMEL_ENGINE`     | Kiosk | `none` leaves the camel's stage empty (browser tests); unset, the 3D camel shows; see [packages/camel](packages/camel/README.md) |
-| `NEXT_PUBLIC_CAMEL_MODEL_URL`  | Kiosk | Where the 3D camel model (`camel.glb`) is hosted; defaults to `/camel/camel.glb`                                                 |
-| `NEXT_PUBLIC_CAMEL_QUALITY`    | Kiosk | `high` (default) or `low`, which uses the lighter model for weaker screens                                                       |
+| Variable                       | App   | What it is                                                                                                                         |
+| ------------------------------ | ----- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                         | API   | Port for the API (default 4000)                                                                                                    |
+| `CORS_ORIGINS`                 | API   | Comma-separated list of allowed origins, e.g. `http://localhost:3000`                                                              |
+| `SUPABASE_URL`                 | API   | URL of your Supabase project                                                                                                       |
+| `SUPABASE_SERVICE_ROLE_KEY`    | API   | Supabase service role key; keep it secret                                                                                          |
+| `OPENAI_API_KEY`               | API   | Your OpenAI key; keep it secret                                                                                                    |
+| `OPENAI_REALTIME_MODEL`        | API   | The OpenAI Realtime model to use                                                                                                   |
+| `OPENAI_TEXT_MODEL`            | API   | The text model used when live voice is unavailable                                                                                 |
+| `OPENAI_TRANSCRIPTION_MODEL`   | API   | Writes down what the visitor said, for captions                                                                                    |
+| `OPENAI_TTS_VOICE`             | API   | The camel's voice, default `ash`                                                                                                   |
+| `VOICE_ENABLED`                | API   | `true` to allow voice (default `false`); text and touch work either way                                                            |
+| `KIOSK_TOKEN`                  | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`)                                   |
+| `PUBLIC_RECAP_BASE_URL`        | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                                                         |
+| `RECAP_TTL_DAYS`               | API   | Days a recap link keeps working (default 90)                                                                                       |
+| `TRUST_PROXY_HOPS`             | API   | Proxies in front of the API, for rate limiting by client IP (default 1)                                                            |
+| `API_URL`                      | Kiosk | Where the API runs, e.g. `http://localhost:4000`. Server only                                                                      |
+| `KIOSK_TOKEN`                  | Kiosk | The same value as the API's `KIOSK_TOKEN`. Server only                                                                             |
+| `KIOSK_PIN`                    | Kiosk | 6–12 digit PIN the operator enters once on `/pair`                                                                                 |
+| `KIOSK_COOKIE_SECRET`          | Kiosk | Signs the pairing cookie; at least 32 characters                                                                                   |
+| `KIOSK_ID`                     | Kiosk | Name of this screen in visit records (default `kiosk-1`)                                                                           |
+| `NEXT_PUBLIC_IDLE_RESET_MS`    | Kiosk | Milliseconds without a touch before the kiosk resets (default 60000)                                                               |
+| `NEXT_PUBLIC_DEFAULT_LANGUAGE` | Kiosk | Language a new visit starts in: `en` (default) or `ar`                                                                             |
+| `NEXT_PUBLIC_ARABIC_DIGITS`    | Kiosk | `true` shows Arabic-screen prices in Arabic-Indic digits (٨٥); default Western digits (85)                                         |
+| `NEXT_PUBLIC_CAMEL_ENGINE`     | Kiosk | `none` leaves the camel's stage empty (browser tests); unset, the 3D camel shows; see [packages/camel](packages/camel/README.md)   |
+| `NEXT_PUBLIC_CAMEL_MODEL_URL`  | Kiosk | Where the 3D camel model (`camel.glb`) is hosted; defaults to `/camel/camel.glb`                                                   |
+| `NEXT_PUBLIC_CAMEL_QUALITY`    | Kiosk | `high` (default) or `low`, which uses the lighter model for weaker screens                                                         |
+| `NEXT_PUBLIC_CAMERA_ENABLED`   | Kiosk | `true` turns camera presence on by default on this screen; off unless set. See [Camera presence](#camera-presence-the-camels-eyes) |
 
 The API and the kiosk server check their variables when they start and exit with a list of anything missing.
 
@@ -233,6 +248,7 @@ The kiosk resets itself after 60 seconds without a touch, ready for the next vis
 - Pair the screen once: open `/pair` and enter `KIOSK_PIN`.
 - **Souq mode** (default) is push-to-talk, so background noise doesn't confuse the camel. **Quiet mode** listens automatically and suits calm rooms.
 - **Demo reset:** hold the top-left corner of the screen for three seconds, or press Ctrl+Alt+R. It ends the visit, returns to the attract screen, reloads the catalog and checks that the API and voice are ready.
+- **Camera presence:** tick **Camera presence** in the operator panel to let the camel notice and follow visitors. Allow the browser's camera permission once for the kiosk's address. Tune it on the stall's screen in `/lab/eyes`.
 - **Voice check:** `/lab/voice` runs every step of the voice pipeline with a green or red light and a plain fix for each failure.
 
 ## API
