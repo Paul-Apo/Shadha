@@ -4,6 +4,7 @@ import { CamelRandom, ThreeCamelEngine, seededRandom, type CamelHandle } from "@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { startPresenceCamera, type CameraStatus } from "@/presence/detector";
 import { closest, type Face } from "@/presence/geometry";
+import { welcome } from "@/presence/welcome";
 import { createPresenceMachine, type PresenceState } from "@/presence/machine";
 import {
   DEFAULT_PRESENCE,
@@ -107,6 +108,7 @@ export function EyesLab() {
     const machine = createPresenceMachine(live.current.settings);
     const started = performance.now();
     const recent: number[] = [];
+    let cancelWelcome = () => {};
     const stop = startPresenceCamera({
       settings: () => live.current.settings,
       onStatus: setStatus,
@@ -131,14 +133,21 @@ export function EyesLab() {
           const at = ((now - started) / 1000).toFixed(1) + " s";
           setLog((l) => [`${at} · ${event}`, ...l].slice(0, 8));
           if (event === "notice") {
-            camel.current?.notice();
-            setVisiting(true);
+            // Same welcome as the kiosk: notice, bow, then the visit opens.
+            cancelWelcome();
+            cancelWelcome = welcome({
+              notice: () => camel.current?.notice(),
+              bow: () => camel.current?.bow(),
+              start: () => setVisiting(true),
+              stillWaiting: () => !live.current.visiting,
+            });
           }
         }
       },
     });
     return () => {
       stop();
+      cancelWelcome();
       video?.replaceChildren();
       draw(canvas, []);
       setState(null);

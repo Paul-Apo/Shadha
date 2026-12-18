@@ -70,12 +70,14 @@ export function startPresenceCamera(options: PresenceCameraOptions): () => void 
       const { FaceDetector, FilesetResolver } = await import("@mediapipe/tasks-vision");
       const files = await FilesetResolver.forVisionTasks(VISION_WASM);
       let confidence = options.settings().minConfidence;
-      const detector = await FaceDetector.createFromOptions(files, {
-        // The CPU, so finding faces never competes with the camel's WebGL.
-        baseOptions: { modelAssetPath: FACE_MODEL, delegate: "CPU" },
-        runningMode: "VIDEO",
-        minDetectionConfidence: confidence,
-      });
+      const detector = await quietly(() =>
+        FaceDetector.createFromOptions(files, {
+          // The CPU, so finding faces never competes with the camel's WebGL.
+          baseOptions: { modelAssetPath: FACE_MODEL, delegate: "CPU" },
+          runningMode: "VIDEO",
+          minDetectionConfidence: confidence,
+        }),
+      );
       close = () => detector.close();
       if (stopped) return close();
       options.onVideo?.(video);
@@ -97,11 +99,9 @@ export function startPresenceCamera(options: PresenceCameraOptions): () => void 
         if (video.readyState >= 2 && video.currentTime !== lastFrame && video.videoWidth) {
           lastFrame = video.currentTime;
           const frame = { width: video.videoWidth, height: video.videoHeight };
-          const faces = detector
-            .detectForVideo(video, now)
-            .detections.flatMap((d) =>
-              d.boundingBox ? [toFace(d.boundingBox, d.keypoints, frame)] : [],
-            );
+          const faces = quietly(() => detector.detectForVideo(video, now)).detections.flatMap(
+            (d) => (d.boundingBox ? [toFace(d.boundingBox, d.keypoints, frame)] : []),
+          );
           options.onFaces(faces, now, performance.now() - now);
         }
         timer = setTimeout(tick, Math.max(0, 1000 / settings.fps - (performance.now() - now)));
@@ -116,4 +116,35 @@ export function startPresenceCamera(options: PresenceCameraOptions): () => void 
   })();
 
   return stop;
+}
+
+/**
+ * MediaPipe's runtime prints its own start-up notes ("INFO: Created TensorFlow Lite XNNPACK
+ * delegate for CPU.") through console.error, which the development overlay shows as an error.
+ * While its code runs, only those info lines are dropped; real errors still get through.
+ */
+export function quietly<T>(run: () => T): T {
+  const error = console.error;
+  console.error = (...args: unknown[]) => {
+    if (typeof args[0] === "string" && isRuntimeInfo(args[0])) return;
+    error(...args);
+  };
+  const restore = () => {
+    console.error = error;
+  };
+  try {
+    const result = run();
+    if (result instanceof Promise) {
+      return result.finally(restore) as T;
+    }
+    restore();
+    return result;
+  } catch (e) {
+    restore();
+    throw e;
+  }
+}
+
+export function isRuntimeInfo(message: string): boolean {
+  return /^(INFO: |I\d{4} )/.test(message);
 }

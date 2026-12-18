@@ -49,13 +49,14 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("useCamelDirector", () => {
-  it("passes the camera's notice straight to the camel, then greets as the visit opens", () => {
+  it("passes the camera's notice and bow straight to the camel, then greets as the visit opens", () => {
     const k = setup();
     act(() => {
       k.director.notice();
+      k.director.bow();
       k.store.getState().setView({ name: "conversation" });
     });
-    expect(k.triggers).toEqual(["notice", "greet"]);
+    expect(k.triggers).toEqual(["notice", "bow", "greet"]);
   });
 
   it("greets and is happy on the first tap", () => {
