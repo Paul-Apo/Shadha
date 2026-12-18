@@ -11,6 +11,7 @@ export default defineConfig([
     ".next-e2e/**",
     "public/sw.js",
     "public/sw-e2e.js",
+    "public/vision/wasm/**",
     "out/**",
     "build/**",
     "playwright-report/**",

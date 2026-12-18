@@ -276,6 +276,9 @@ importers:
 
   apps/kiosk:
     dependencies:
+      '@mediapipe/tasks-vision':
+        specifier: 1.4.0
+        version: 1.4.0
       '@shada/camel':
         specifier: workspace:*
         version: link:../../packages/camel
@@ -1123,6 +1126,9 @@ packages:
 
   '@mediapipe/tasks-vision@0.10.17':
     resolution: {integrity: sha512-CZWV/q6TTe8ta61cZXjfnnHsfWIdFhms03M9T7Cnd5y2mdpylJM0rF1qRq+wsQVRMLz1OYPVEBU9ph2Bx8cxrg==}
+
+  '@mediapipe/tasks-vision@1.4.0':
+    resolution: {integrity: sha512-XWynWyK9Zv9b7EjFt9gIRLe9GYUubpi0r7y8Tsr/4uoharaPxG1SpntU8l0XT47QenylzuvXnjQBzgnuAamc/g==}
 
   '@monogrid/gainmap-js@3.7.5':
     resolution: {integrity: sha512-LX0QK3/vHShDDq60g2DxWq2IeGa6m2dYBOlpbDHJ7e35PKKUvxNSnUnoFezKNezGxKZ+HUEnPKapE5sx3nG93g==}
@@ -4765,6 +4771,8 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@mediapipe/tasks-vision@0.10.17': {}
+
+  '@mediapipe/tasks-vision@1.4.0': {}
 
   '@monogrid/gainmap-js@3.7.5(three@0.187.0)':
     dependencies:
