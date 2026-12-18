@@ -108,7 +108,7 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
     await admin.goto(verify.href);
     await expect(admin).toHaveURL(new RegExp("^http://127[.]0[.]0[.]1:" + KIOSK_PORT + "/admin"));
     await admin.getByRole("button", { name: "Products", exact: true }).click();
-    await admin.getByLabel("Product name · EN").fill(name);
+    await admin.getByLabel("Product name · EN", { exact: true }).fill(name);
     await admin.getByLabel("Feature on the kiosk").check();
     await admin.getByLabel("Featured note · EN").fill("Sample highlight");
     await admin.getByRole("button", { name: "Save product" }).click();
@@ -124,6 +124,28 @@ test("unpaired maker signs in from Mailpit and publishes an edit to the kiosk", 
     await k.button(k.t("suggestion.everything")).tap();
     await expect(page.getByText("Sample highlight").first()).toBeVisible();
     await k.openProduct({ en: name, ar: "قطعة" });
+
+    // The maker adds a new product: a hidden draft until they add its story and approve it.
+    const added = "Sample saddle bag " + maker.slice(0, 6);
+    await admin.getByLabel("New product name · EN").fill(added);
+    await admin.getByLabel("New product name · AR").fill("حقيبة");
+    await admin.getByLabel("New product category").selectOption("craft");
+    await admin.getByLabel("New product price (AED)").fill("95");
+    await admin.getByRole("button", { name: "Add draft product" }).click();
+    await expect(admin.getByRole("status").filter({ hasText: "Draft added" })).toBeVisible();
+    await expect(admin.getByLabel("Product name · EN", { exact: true })).toHaveValue(added);
+    await expect(admin.getByLabel("Approve for the camel")).not.toBeChecked();
+    await admin.getByLabel("Product story · EN").fill("Woven from my mother's pattern.");
+    await admin.getByRole("button", { name: "Save product" }).click();
+    await expect(admin.getByRole("status").filter({ hasText: "Changes saved" })).toBeVisible();
+    admin.once("dialog", (dialog) => dialog.accept());
+    await admin.getByLabel("Approve for the camel").click();
+    await expect(admin.getByLabel("Approve for the camel")).toBeChecked();
+    await admin.screenshot({ path: "test-results/studio/add-product.png", fullPage: true });
+    await page.goto("/");
+    await k.attract().tap();
+    await k.button(k.t("suggestion.everything")).tap();
+    await k.openProduct({ en: added, ar: "حقيبة" });
     await admin.getByRole("button", { name: "Orders", exact: true }).click();
     await expect(admin.getByText("No orders yet today.")).toBeVisible();
     await fixture("/rest/v1/sessions", "POST", { id: visit, kiosk_id: "sample" });

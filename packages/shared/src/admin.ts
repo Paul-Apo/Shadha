@@ -62,6 +62,10 @@ export const newContact = contactEdit
   .pick({ value: true, label: true })
   .extend({ maker_id: z.uuid(), channel: contactChannelSchema });
 export const newFaq = faqEdit.extend({ product_id: z.uuid() });
+/** A maker's new product starts as a hidden draft with just these fields. */
+export const newProduct = productEdit
+  .pick({ name_en: true, name_ar: true, category: true, price_aed: true })
+  .extend({ maker_id: z.uuid() });
 export const approvalEdit = z.strictObject({ approved: z.boolean() });
 export const uploadResponse = z.strictObject({ url: z.url() });
 export const imageLimit = 2 * 1024 * 1024;

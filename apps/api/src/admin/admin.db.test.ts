@@ -2,7 +2,7 @@ import { orderNotifier, trialNotifier } from "../notifications/orders.js";
 import { vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { adminCatalogSchema, uploadResponse } from "@shada/shared";
+import { adminCatalogSchema, productSchema, uploadResponse } from "@shada/shared";
 import { beforeAll, afterAll, expect, it } from "vitest";
 import request from "supertest";
 import sharp from "sharp";
@@ -473,4 +473,70 @@ it("preserves photo attribution through publication and clears it when a maker r
     image_credit_url: null,
     image_license: null,
   });
+});
+
+it("lets a maker add a product to their own stall only, as a hidden draft", async () => {
+  const add = (body: object) => request(app).post("/admin/products").set(auth()).send(body);
+  const draft = { name_en: "New attar", name_ar: "عطر جديد", category: "craft", price_aed: 42.5 };
+  await request(app)
+    .post("/admin/products")
+    .send({ ...draft, maker_id: a })
+    .expect(401);
+  await add({ ...draft, maker_id: b }).expect(400);
+  // Only name, category and price: it can't be created approved, featured or as a sample.
+  await add({ ...draft, maker_id: a, approved_at: new Date().toISOString() }).expect(400);
+  await add({ ...draft, maker_id: a, featured: true }).expect(400);
+  await add({ ...draft, maker_id: a, name_en: " " }).expect(400);
+  await add({ ...draft, maker_id: a, price_aed: -1 }).expect(400);
+
+  const created = productSchema.parse((await add({ ...draft, maker_id: a }).expect(201)).body);
+  expect(created).toMatchObject({
+    ...draft,
+    maker_id: a,
+    approved_at: null,
+    featured: false,
+    is_sample: false,
+  });
+  const others = await db.from("products").select("id").eq("maker_id", b).throwOnError();
+  expect(others.data).toEqual([{ id: pb }]);
+
+  // Hidden from visitors until the maker approves it, then it is a normal product.
+  await request(app)
+    .get("/products/" + created.id)
+    .set(kiosk)
+    .expect(404);
+  await edit("products/" + created.id, {
+    story_en: "My grandmother's attar.",
+    story_ar: "عطر جدتي.",
+  }).expect(200);
+  await edit("products/" + created.id + "/approval", { approved: true }).expect(200);
+  const shown = await request(app)
+    .get("/products/" + created.id)
+    .set(kiosk)
+    .expect(200);
+  expect(JSON.stringify(shown.body)).toContain("My grandmother's attar.");
+
+  const read = adminCatalogSchema.parse(
+    (await request(app).get("/admin/catalog").set(auth()).expect(200)).body,
+  );
+  expect(read.products.map((p) => p.id)).toContain(created.id);
+  const audit = await db
+    .from("audit_log")
+    .select("field")
+    .eq("actor_id", user)
+    .eq("record_id", created.id)
+    .throwOnError();
+  expect(audit.data).toContainEqual({ field: "name_en" });
+
+  // The database itself refuses a signed-in maker writing other columns or other stalls.
+  const maker = createClient(url, anonKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { authorization: "Bearer " + jwt } },
+  });
+  const direct = { ...draft, maker_id: a };
+  expect(
+    (await maker.from("products").insert({ ...direct, approved_at: "2026-01-01" })).error,
+  ).toBeTruthy();
+  expect((await maker.from("products").insert({ ...direct, is_sample: true })).error).toBeTruthy();
+  expect((await maker.from("products").insert({ ...direct, maker_id: b })).error).toBeTruthy();
 });

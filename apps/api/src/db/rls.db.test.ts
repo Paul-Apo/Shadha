@@ -294,15 +294,22 @@ describe("a signed-in maker", () => {
     expect(error?.code).toBe(INSUFFICIENT_PRIVILEGE);
   });
 
-  it("can't insert or delete products", async () => {
-    const insert = await maker.from("products").insert({
-      maker_id: MAKER_A,
-      name_en: "x",
-      name_ar: "x",
-      category: "craft",
-      price_aed: 1,
-    });
-    expect(insert.error?.code).toBe(INSUFFICIENT_PRIVILEGE);
+  it("can add draft products to its own stall only, and can't delete products", async () => {
+    const draft = { name_en: "x", name_ar: "x", category: "craft", price_aed: 1 } as const;
+    const own = await maker
+      .from("products")
+      .insert({ ...draft, maker_id: MAKER_A })
+      .select("approved_at")
+      .single();
+    expect(own.error).toBeNull();
+    expect(own.data).toEqual({ approved_at: null });
+
+    const other = await maker.from("products").insert({ ...draft, maker_id: MAKER_B });
+    expect(other.error?.code).toBe(INSUFFICIENT_PRIVILEGE);
+    const approved = await maker
+      .from("products")
+      .insert({ ...draft, maker_id: MAKER_A, approved_at: new Date().toISOString() });
+    expect(approved.error?.code).toBe(INSUFFICIENT_PRIVILEGE);
 
     const del = await maker.from("products").delete().eq("id", MAKER_A_PRODUCTS[0]);
     expect(del.error?.code).toBe(INSUFFICIENT_PRIVILEGE);

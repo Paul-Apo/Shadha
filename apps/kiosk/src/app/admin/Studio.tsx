@@ -2,7 +2,10 @@ import { Orders } from "./Orders";
 import { useState, useEffect } from "react";
 import {
   CONTACT_CHANNELS,
+  PRODUCT_CATEGORIES,
+  newProduct,
   productEdit,
+  productSchema,
   profileEdit,
   faqEdit,
   type AdminCatalog,
@@ -52,12 +55,12 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
   const product = products.find((p) => p.id === productId);
   if (!maker) return null;
 
-  async function save(action: () => Promise<unknown>) {
+  async function save(action: () => Promise<unknown>, done = "Changes saved.") {
     setBusy(true);
     setMessage("");
     try {
       await action();
-      setMessage("Changes saved.");
+      setMessage(done);
     } catch (error) {
       setMessage(
         error instanceof z.ZodError
@@ -228,7 +231,10 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
                   </option>
                 ))}
               </select>
-              {!product && "No products assigned to this stall."}
+              {!product &&
+                (tab === "Products"
+                  ? " No products yet. Add your first one below."
+                  : " No products yet. Add one in the Products tab.")}
             </label>
           )}
           {tab === "Products" && product && (
@@ -248,6 +254,55 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
                 }}
               />
             </>
+          )}
+          {tab === "Products" && (
+            <form
+              aria-label="Add a product"
+              action={(data) =>
+                save(async () => {
+                  const body = newProduct.parse({
+                    maker_id: makerId,
+                    name_en: data.get("name_en"),
+                    name_ar: data.get("name_ar"),
+                    category: data.get("category"),
+                    price_aed: Number(data.get("price_aed")),
+                  });
+                  const created = productSchema.parse(await send("/products", body, "POST"));
+                  setProducts((all) => [...all, created]);
+                  selectProduct(created.id);
+                }, "Draft added. Add its story and photo, save, then approve it for the camel.")
+              }
+            >
+              <h3>Add a product</h3>
+              <p>
+                It starts as a hidden draft. The camel only talks about it after you approve it.
+              </p>
+              <div className="studio-pair">
+                <label>
+                  New product name · EN
+                  <input name="name_en" required maxLength={300} />
+                </label>
+                <label>
+                  New product name · AR
+                  <input name="name_ar" dir="rtl" lang="ar" required maxLength={300} />
+                </label>
+              </div>
+              <div className="studio-pair">
+                <label>
+                  New product category
+                  <select name="category" defaultValue={PRODUCT_CATEGORIES[0]}>
+                    {PRODUCT_CATEGORIES.map((c) => (
+                      <option key={c}>{c}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  New product price (AED)
+                  <input name="price_aed" type="number" required min="0" step=".01" />
+                </label>
+              </div>
+              <button>Add draft product</button>
+            </form>
           )}
           {tab === "FAQ" && product && (
             <>
