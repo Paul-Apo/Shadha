@@ -85,6 +85,8 @@ export function CamelLab() {
   const [listening, setListening] = useState(false);
   const [talking, setTalking] = useState(false);
   const [slider, setSlider] = useState(0);
+  // Where the visitor stands (camera presence), -1 to 1; null is straight ahead.
+  const [look, setLook] = useState<{ x: number; y: number } | null>(null);
   const [source, setSource] = useState<MouthSource>("slider");
   const [mic, setMic] = useState<MediaStream | null>(null);
   const [micError, setMicError] = useState<string | null>(null);
@@ -105,6 +107,7 @@ export function CamelLab() {
     isListening: listening,
     isTalking: talking,
     mouthOpen,
+    lookAt: look ?? undefined,
     size: 720,
   };
 
@@ -190,6 +193,27 @@ export function CamelLab() {
               mic lip-sync test
             </Toggle>
             {micError ? <p role="alert">{micError}</p> : null}
+          </Group>
+          <Group title="Look at (camera presence)">
+            {(["x", "y"] as const).map((axis) => (
+              <label key={axis} className="flex w-full items-center gap-2 type-body">
+                {axis === "x" ? "left ↔ right" : "down ↔ up"}
+                <input
+                  type="range"
+                  min={-1}
+                  max={1}
+                  step={0.05}
+                  value={look?.[axis] ?? 0}
+                  onChange={(e) => setLook({ x: 0, y: 0, ...look, [axis]: Number(e.target.value) })}
+                  className="flex-1 accent-bronze"
+                  aria-label={"look " + axis}
+                />
+                <output className="w-10 text-end lining-nums">{look?.[axis] ?? "–"}</output>
+              </label>
+            ))}
+            <Toggle on={look === null} onClick={() => setLook(null)}>
+              ahead
+            </Toggle>
           </Group>
         </div>
       </section>

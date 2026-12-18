@@ -28,6 +28,10 @@ test("the camel lab loads the 3D camel and drives it with every control", async 
   for (const name of ["listening", "fake speech", "greet", "hop", "bow"]) {
     await button(name).click();
   }
+  // Camera presence: the head follows a visitor's position.
+  await page.getByLabel("look x").fill("0.8");
+  await page.getByLabel("look y").fill("-0.4");
+  await button("ahead").click();
   await expect(camel).toHaveAttribute("data-camel-status", "ready");
   expect(errors).toEqual([]);
 });

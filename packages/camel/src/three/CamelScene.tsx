@@ -18,7 +18,7 @@ import {
 } from "three";
 import { clone as cloneSkinned } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { Emotion } from "@shada/shared";
-import type { CamelHandle } from "../camel-props.js";
+import type { CamelHandle, CamelLookAt } from "../camel-props.js";
 import { createController } from "../controller.js";
 import type { Random } from "../random.js";
 import { SandDust } from "./SandDust.js";
@@ -31,6 +31,7 @@ export interface CamelSceneProps {
   isTalking: boolean;
   mouthOpen: number;
   voiceBrightness?: number;
+  lookAt?: CamelLookAt;
   dir: 1 | -1;
   random: Random;
   reducedMotion: boolean;
@@ -189,8 +190,9 @@ export function CamelScene(props: CamelSceneProps) {
       greet: () => void controller.send({ type: "trigger", trigger: "greet" }, now()),
       hop: () => void controller.send({ type: "trigger", trigger: "hop" }, now()),
       bow: () => void controller.send({ type: "trigger", trigger: "bow" }, now()),
+      notice: () => rig.notice(now()),
     }),
-    [controller],
+    [controller, rig],
   );
 
   const euler = useMemo(() => new Euler(), []);
@@ -199,9 +201,9 @@ export function CamelScene(props: CamelSceneProps) {
   useFrame((_, dt) => {
     const t = now();
     const view = controller.send({ type: "tick" }, t);
-    const { mouthOpen, voiceBrightness, dir } = live.current;
+    const { mouthOpen, voiceBrightness, dir, lookAt } = live.current;
     const pose = rig.frame(
-      { view, mouthOpen, brightness: voiceBrightness, dir, cameraTurn: -TURN_DEG },
+      { view, mouthOpen, brightness: voiceBrightness, dir, cameraTurn: -TURN_DEG, lookAt },
       t,
       (dt * 1000) / Math.max(1, live.current.timeScale ?? 1),
     );

@@ -12,15 +12,16 @@ const camel = useRef<CamelHandle>(null);
 camel.current?.hop();
 ```
 
-| Prop          | Type               | Meaning                                                                                     |
-| ------------- | ------------------ | ------------------------------------------------------------------------------------------- |
-| `emotion`     | `Emotion`          | `idle`, `happy`, `laugh`, `excited`, `curious`, `serious` or `thinking`                     |
-| `isListening` | `boolean`          | The visitor is holding the talk button: ears perk forward, the head tilts                   |
-| `isTalking`   | `boolean`          | The camel's voice is playing: `mouthOpen` drops the jaw and parts the lips, with light nods |
-| `mouthOpen`   | `number`           | 0–100, the voice's loudness; at 0 the lips close fully                                      |
-| `size`        | `number \| string` | Rendered height (a number is pixels); defaults to the container's height                    |
+| Prop          | Type               | Meaning                                                                                                                                                     |
+| ------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `emotion`     | `Emotion`          | `idle`, `happy`, `laugh`, `excited`, `curious`, `serious` or `thinking`                                                                                     |
+| `isListening` | `boolean`          | The visitor is holding the talk button: ears perk forward, the head tilts                                                                                   |
+| `isTalking`   | `boolean`          | The camel's voice is playing: `mouthOpen` drops the jaw and parts the lips, with light nods                                                                 |
+| `mouthOpen`   | `number`           | 0–100, the voice's loudness; at 0 the lips close fully                                                                                                      |
+| `size`        | `number \| string` | Rendered height (a number is pixels); defaults to the container's height                                                                                    |
+| `lookAt`      | `{ x, y }?`        | Optional: where the visitor is on screen, -1 to 1 (x left→right, y bottom→top). The head turns to follow, smoothed and limited; absent means straight ahead |
 
-The ref has `greet()` (head bob and lip wiggle), `hop()` (a small jump with a puff of sand) and `bow()` (a slow goodbye bow). Triggers asked for while one plays are queued.
+The ref has `greet()` (head bob and lip wiggle), `hop()` (a small jump with a puff of sand) and `bow()` (a slow goodbye bow). Triggers asked for while one plays are queued. `notice()` snaps the ears forward with a quick blink, on top of whatever is playing (the kiosk calls it when the camera sees someone stop).
 
 `NEXT_PUBLIC_CAMEL_ENGINE=none` leaves the camel's stage empty; the browser tests use it, since headless Chrome draws WebGL in software.
 

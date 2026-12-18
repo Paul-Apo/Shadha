@@ -121,7 +121,7 @@ export default function ThreeCamel(
 
   // The camel frames itself to its box.
   const height = typeof size === "number" ? size : "100%";
-  const { emotion, isListening, isTalking, mouthOpen, voiceBrightness, ref } = props;
+  const { emotion, isListening, isTalking, mouthOpen, voiceBrightness, lookAt, ref } = props;
   if (status === "failed") return null;
 
   return (
@@ -155,6 +155,7 @@ export default function ThreeCamel(
                 isTalking={isTalking}
                 mouthOpen={mouthOpen}
                 voiceBrightness={voiceBrightness}
+                lookAt={lookAt}
                 dir={dir}
                 random={random}
                 reducedMotion={reduced}
