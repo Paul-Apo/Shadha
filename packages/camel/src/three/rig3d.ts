@@ -50,6 +50,7 @@ const MOUTH_RELEASE_MS = 80;
 /** How far the jaw opens at full voice. */
 const JAW_MAX = 20;
 const BLINK_MS = 160;
+const SPEECH_NOD_MS = 600;
 
 /**
  * Builds each frame of the 3D camel from the controller's view and the voice: the held pose for the
@@ -78,11 +79,12 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
   let shift = 0;
   let shiftTarget = 0;
   let notice = -1e9;
-  let wasEngaged = false;
+  let wasEngaged: boolean | undefined;
+  let attention = 0;
+  let listen = 0;
   let dust = 0;
   let lastStomp = -1;
   let hopLanded = false;
-  let nextListenNod = 0;
 
   return {
     frame(input: Rig3dInput, now: number, dtMs: number): Pose3d {
@@ -90,12 +92,16 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
       const dt = Math.min(dtMs, 100);
       const s = now / 1000;
       const beat = (hz: number) => Math.sin(s * Math.PI * 2 * hz);
+      const engaged = view.listening || view.talking;
+      const listening = view.listening && !view.talking;
+      const k = 1 - Math.exp(-dt / BLEND_MS);
+      listen += (Number(listening) - listen) * (1 - Math.exp(-dt / 180));
+      attention += (Number(engaged) - attention) * (wasEngaged === undefined ? 1 : k);
 
       // 1. The held pose: emotion, plus listening, eased towards.
       const target = zeroPose();
       if (view.emotion !== "idle") add(target, emotionPose3d(view.emotion, dir));
-      if (view.listening && !view.talking) add(target, LISTENING);
-      const k = 1 - Math.exp(-dt / BLEND_MS);
+      add(target, LISTENING, listen);
       for (const b of BONE_NAMES) {
         const from = held.bones[b];
         const to = target.bones[b];
@@ -114,7 +120,6 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
 
       // 2. Noticing: when a visitor starts talking or the camel starts answering, it perks up,
       //    looks at the camera and blinks.
-      const engaged = view.listening || view.talking;
       if (engaged && !wasEngaged) {
         notice = now;
         blinkAt = now + 120;
@@ -135,7 +140,7 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
         bones: { spine1: [breath * 0.7 * a, 0, 0], spine2: [-breath * 0.9 * a, 0, 0] },
       });
       pose.lift += breath * 0.002 * a;
-      add(pose, neck(beat(0.083) * 3 * a, beat(0.051) * 5 * a, beat(0.067) * 2 * a));
+      add(pose, neck(breath * 0.7 * life * (1 - attention)));
 
       // Gaze: home is the visitor. The head and neck turn to the camera and stay there, with a
       // brief glance aside now and then; while engaged it never looks away.
@@ -157,9 +162,9 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
       };
       const pitch = FACE_PITCH + (look.pitch - FACE_PITCH) * life;
       const yaw = face + (look.yaw - face) * life;
-      add(pose, neck(pitch * 0.25, yaw * 0.6));
+      add(pose, neck(FACE_PITCH * 0.25, face * 0.6));
       add(pose, {
-        bones: { head: [pitch * 0.75, yaw * 0.4, 0] },
+        bones: { head: [pitch - FACE_PITCH * 0.25, yaw - face * 0.6, 0] },
       });
 
       // Weight shifts every few seconds.
@@ -222,40 +227,27 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
         add(pose, { bones: { jaw: [Math.max(0, beat(hz * 2)) * 2.5 * life, 0, 0] } });
       }
 
-      // A tiny nod now and then while the visitor speaks.
-      if (view.listening && !view.talking && now > nextListenNod) {
-        nod = { start: now, size: 3 };
-        nextListenNod = now + between(random, 2200, 3600);
-      }
-
       // 4. Emotion beats that move rather than hold.
       switch (view.emotion) {
         case "happy":
-          add(pose, { bones: { head: [beat(1.4) * 5 * life, 0, 0] } });
-          pose.lift += Math.abs(beat(0.7)) * 0.004 * life;
+          pose.lift += beat(0.7) ** 2 * 0.003 * life;
           break;
         case "laugh": {
-          // "Ha-ha-ha": bursts of an open mouth, in phrases, with the chest and head bouncing.
-          const phrase = Math.sqrt(Math.max(0, Math.sin(s * Math.PI * 2 * 0.45)));
-          const ha = Math.abs(beat(2.6)) * phrase;
+          // Let the jaw carry the laugh, with a small follow-through in the chest and head.
+          const phrase = Math.max(0, beat(0.45));
+          const ha = beat(2.6) ** 2 * ease(phrase);
           add(pose, {
             bones: {
               jaw: [4 + ha * 16, 0, 0],
-              head: [-ha * 7, 0, 0],
-              spine2: [ha * 2.5, 0, 0],
-              neck4: [-ha * 3, 0, 0],
+              head: [-ha * 2 * life, 0, 0],
+              spine2: [ha * life, 0, 0],
             },
             morphs: { mouth_open: 0.2 + ha * 0.8, upper_lip_lift: ha * 0.4 },
           });
-          add(pose, {
-            bones: { "ear.L.0": [beat(3.1) * 12, 0, 0], "ear.R.0": [-beat(3.1) * 12, 0, 0] },
-          });
-          pose.lift += ha * 0.012 * life;
-          pose.shake = [beat(9.3) * 0.004 * ha * life, beat(7.1) * 0.003 * ha * life];
+          pose.lift += ha * 0.004 * life;
           break;
         }
         case "excited": {
-          add(pose, { bones: { head: [beat(2.8) * 7 * life, 0, 0] } });
           // A front-leg stomp every 1.5 s, with a puff of sand when the hoof lands.
           const cycle = s / 1.5;
           const p = cycle % 1;
@@ -271,12 +263,9 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
             lastStomp = Math.floor(cycle);
             dust += 1;
           }
-          pose.lift += Math.abs(beat(1.4)) * 0.008 * life;
+          pose.lift += stomp * 0.004 * life;
           break;
         }
-        case "curious":
-          add(pose, { bones: { head: [0, 0, beat(0.3) * 4 * life] } });
-          break;
         case "thinking":
           add(pose, { bones: { head: [0, beat(0.12) * 4 * life, 0] } });
           break;
@@ -292,31 +281,32 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
         const up = mouth > prevMouth + 0.002;
         if (rising && !up && prevMouth > 0.3) {
           wobble = { side: wobble.side === 1 ? -1 : 1, start: now, size: Math.min(1, prevMouth) };
-          if (prevMouth > 0.6) nod = { start: now, size: 4 + prevMouth * 3 };
+          if (prevMouth > 0.6 && now - nod.start >= SPEECH_NOD_MS) {
+            nod = { start: now, size: 3 * prevMouth };
+          }
         }
         rising = up;
-        const shape = Math.max(0, Math.min(1, (bright - 0.25) / 0.5));
-        add(pose, {
-          bones: { jaw: [mouth * JAW_MAX, 0, 0] },
-          morphs: {
-            mouth_open: mouth,
-            lips_wide: mouth * shape * 0.7,
-            upper_lip_lift: mouth * (0.15 + shape * 0.5),
-          },
-        });
-        add(pose, neck(mouth * 2 * life));
       } else {
         rising = false;
       }
+      const shape = Math.max(0, Math.min(1, (bright - 0.25) / 0.5));
+      add(pose, {
+        bones: { jaw: [mouth * JAW_MAX, 0, 0] },
+        morphs: {
+          mouth_open: mouth,
+          lips_wide: mouth * shape * 0.7,
+          upper_lip_lift: mouth * (0.15 + shape * 0.5),
+        },
+      });
       prevMouth = mouth;
       const wp = (now - wobble.start) / 220;
       if (wp >= 0 && wp < 1) {
         const w = Math.sin(Math.PI * wp) * wobble.size * 0.8;
         pose.morphs[wobble.side === 1 ? "lip_wobble_left" : "lip_wobble_right"] += w;
       }
-      const ndp = (now - nod.start) / 380;
+      const ndp = (now - nod.start) / SPEECH_NOD_MS;
       if (ndp >= 0 && ndp < 1) {
-        add(pose, { bones: { head: [Math.sin(Math.PI * ndp) * nod.size * life, 0, 0] } });
+        add(pose, { bones: { head: [Math.sin(Math.PI * ndp) ** 2 * nod.size * life, 0, 0] } });
       }
 
       // 6. The one-shot moves.
@@ -327,13 +317,10 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
           hopLanded = landed;
         }
       } else hopLanded = false;
-      // Keep the eyes facing the visitor even when a curious pose or greeting turns the neck.
-      if (engaged) {
-        const { head, neck0, neck1, neck2, neck3, neck4 } = pose.bones;
-        const combinedYaw = head[1] + neck0[1] + neck1[1] + neck2[1] + neck3[1] + neck4[1];
-        add(pose, neck(0, (face - combinedYaw) * 0.6));
-        add(pose, { bones: { head: [0, (face - combinedYaw) * 0.4, 0] } });
-      }
+      // Ease the gaze back to the visitor without twisting the neck along with it.
+      const { head, neck0, neck1, neck2, neck3, neck4 } = pose.bones;
+      const combinedYaw = head[1] + neck0[1] + neck1[1] + neck2[1] + neck3[1] + neck4[1];
+      head[1] += (face - combinedYaw) * attention;
       pose.dust = dust;
 
       // Keep the lids and lips within what the shapes were sculpted for.
