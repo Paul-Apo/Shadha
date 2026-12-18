@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { closest, toFace, toLookAt } from "./geometry";
-import { DEFAULT_PRESENCE, cameraEnabledByDefault, loadPresenceSettings } from "./settings";
+import { DEFAULT_PRESENCE, loadPresenceSettings } from "./settings";
 
 const frame = { width: 320, height: 240 };
 const eyes = (nose: number) => [
@@ -61,11 +61,5 @@ describe("presence settings", () => {
   it("ignores broken or out-of-range tuning", () => {
     expect(loadPresenceSettings({ getItem: () => "{oops" })).toEqual(DEFAULT_PRESENCE);
     expect(loadPresenceSettings({ getItem: () => '{"fps":500}' })).toEqual(DEFAULT_PRESENCE);
-  });
-
-  it("keeps the camera off unless explicitly enabled", () => {
-    expect(cameraEnabledByDefault(undefined)).toBe(false);
-    expect(cameraEnabledByDefault("1")).toBe(false);
-    expect(cameraEnabledByDefault(" TRUE ")).toBe(true);
   });
 });

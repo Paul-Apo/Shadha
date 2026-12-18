@@ -89,8 +89,3 @@ function safeStorage(): Storage | null {
     return null;
   }
 }
-
-/** The camera starts off; NEXT_PUBLIC_CAMERA_ENABLED=true turns it on by default on a screen. */
-export function cameraEnabledByDefault(value = process.env.NEXT_PUBLIC_CAMERA_ENABLED): boolean {
-  return value?.trim().toLowerCase() === "true";
-}

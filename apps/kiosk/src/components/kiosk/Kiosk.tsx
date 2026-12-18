@@ -2,9 +2,8 @@
 
 import { VisitMusic } from "./VisitMusic";
 
-import { OperatorPanel, VoicePreset } from "@/operator/OperatorPanel";
-import { CameraNote, Presence } from "@/presence/Presence";
-import { useEffect, useState } from "react";
+import { Presence } from "@/presence/Presence";
+import { useEffect } from "react";
 import { startOffline } from "@/offline/runtime";
 import type { View } from "@/lib/store";
 import { VoiceMakerView } from "@/voice/MakerView";
@@ -50,8 +49,6 @@ export function Kiosk() {
   const camel = useCamelDirector();
 
   const { store } = useKiosk();
-  const [panel, setPanel] = useState(false);
-  const enabled = useKioskStore((s) => s.voiceEnabled);
   const online = useKioskStore((s) => s.online);
   useEffect(() => {
     if (typeof indexedDB !== "undefined") return startOffline(store);
@@ -65,22 +62,13 @@ export function Kiosk() {
           <BasketDrawer />
           <AddedToast />
           <DemoReset />
-          <CameraNote />
         </KioskFrame>
       </Presence>
     </VisitMusic>
   );
   return (
     <CamelDirectorContext.Provider value={camel}>
-      {online && enabled && !panel ? (
-        <VoiceGuide express={camel.express}>
-          <VoicePreset />
-          {frame}
-        </VoiceGuide>
-      ) : (
-        frame
-      )}
-      <OperatorPanel open={panel} setOpen={setPanel} />
+      {online ? <VoiceGuide express={camel.express}>{frame}</VoiceGuide> : frame}
     </CamelDirectorContext.Provider>
   );
 }

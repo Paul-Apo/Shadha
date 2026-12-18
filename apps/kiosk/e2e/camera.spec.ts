@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { E2E_PIN, KIOSK_PORT } from "./constants";
+import { KIOSK_PORT } from "./constants";
 
 // Chrome's fake camera: a moving test pattern and no permission prompt. The detector sometimes
 // takes the pattern's circle for a face, so these tests don't depend on who it sees.
@@ -34,54 +34,33 @@ const local = (url: string) =>
   url.startsWith("blob:") ||
   new URL(url).origin === `http://localhost:${KIOSK_PORT}`;
 
-test("the camera stays off by default and the kiosk works as before", async ({ page }) => {
-  const asked = await watchCamera(page);
+test("with the camera refused, the kiosk works as before", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = () =>
+      Promise.reject(new DOMException("Permission denied", "NotAllowedError"));
+  });
   await page.goto("/");
   await page.getByRole("button", { name: /Tap to talk/ }).click();
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByTestId("camera-note")).toHaveCount(0);
-  expect(await asked()).toBe(0);
+  expect(errors).toEqual([]);
 });
 
-test("turned on by the operator, it shows the note and keeps everything on this screen", async ({
-  browser,
-}) => {
-  // Its own pairing: the operator test uses up the shared pairing's PIN attempts on purpose.
-  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
-  const page = await context.newPage();
-  await page.goto("/pair");
-  await page.getByLabel("PIN").fill(E2E_PIN);
-  await page.getByRole("button", { name: "Pair screen" }).click();
-  await expect(page.getByText("This screen is paired.")).toBeVisible();
+test("with a camera, it watches quietly and keeps everything on this screen", async ({ page }) => {
   const asked = await watchCamera(page);
+  const requests = recordRequests(page);
   await page.goto("/");
   await expect(page.getByRole("button", { name: /Tap to talk/ })).toBeVisible();
-  const panel = page.getByRole("dialog", { name: "Operator panel" });
-  await page.mouse.move(12, 12);
-  await page.mouse.down();
-  await expect(panel).toBeVisible({ timeout: 5500 });
-  await page.mouse.up();
-  await panel.getByLabel("Operator PIN").fill(E2E_PIN);
-  await panel.getByRole("button", { name: "Unlock" }).click();
-  const toggle = panel.getByLabel(/Camera presence/);
-  await expect(toggle).not.toBeChecked();
-  const requests = recordRequests(page);
-  await toggle.check();
-  await panel.getByRole("button", { name: "Close" }).click();
-
-  await expect(page.getByTestId("camera-note")).toHaveText(
-    "Camera only detects when someone is near. Nothing is recorded.",
-  );
-  // Closing the panel restarts the camera once (voice pauses while the panel is open).
-  expect(await asked()).toBeGreaterThan(0);
+  await expect.poll(asked).toBeGreaterThan(0);
   // Let it look for a while.
   await page.waitForTimeout(3000);
   expect(requests.filter((r) => !local(r.url))).toEqual([]);
   expect(requests.some((r) => r.url.endsWith("/vision/models/blaze_face_short_range.tflite"))).toBe(
     true,
   );
-  await expect(page.getByTestId("camera-note")).toBeVisible();
-  await context.close();
+  // The kiosk never shows the camera's picture.
+  await expect(page.locator("video")).toHaveCount(0);
 });
 
 test("the eyes lab finds faces in the browser only and sends nothing", async ({ page }) => {
