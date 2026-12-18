@@ -155,7 +155,7 @@ function Light({ name, ok }: { name: string; ok: boolean | null }) {
 
 function Dashboard({ token }: { token: string }) {
   const { store, visit } = useKiosk();
-  const { pending, voiceEnabled, operatorMode } = useKioskStore((s) => s);
+  const { pending, voiceEnabled, cameraEnabled, operatorMode } = useKioskStore((s) => s);
   const [orders, setOrders] = useState<OperatorOrder[]>([]);
   const [message, setMessage] = useState("");
   const [api, setApi] = useState<boolean | null>(null);
@@ -217,6 +217,14 @@ function Dashboard({ token }: { token: string }) {
             onChange={(e) => store.setState({ voiceEnabled: e.target.checked })}
           />{" "}
           Voice enabled
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={cameraEnabled}
+            onChange={(e) => store.setState({ cameraEnabled: e.target.checked })}
+          />{" "}
+          Camera presence (detects people nearby; nothing is recorded)
         </label>
         <label>
           Sound mode

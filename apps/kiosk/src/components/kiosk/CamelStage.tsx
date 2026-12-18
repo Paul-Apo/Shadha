@@ -3,6 +3,7 @@
 import { Camel, useVoiceShape } from "@shada/camel";
 import { cx } from "@shada/ui";
 import { useT } from "@/i18n/use-t";
+import { usePresenceLookAt } from "@/presence/Presence";
 import { useVoiceGuide } from "@/voice/VoiceGuide";
 import { useCamelDirection } from "./use-camel-director";
 
@@ -21,6 +22,7 @@ export function CamelStage({ size, className }: { size: keyof typeof WIDTHS; cla
   const guide = useVoiceGuide();
   const talking = guide?.phase === "speaking";
   const voice = useVoiceShape(talking ? (guide?.stream ?? null) : null);
+  const lookAt = usePresenceLookAt();
   const emotion = director?.lastCue?.startsWith("express:")
     ? director.emotion
     : guide?.phase === "thinking"
@@ -53,6 +55,7 @@ export function CamelStage({ size, className }: { size: keyof typeof WIDTHS; cla
             isTalking={talking}
             mouthOpen={voice.mouthOpen}
             voiceBrightness={voice.brightness}
+            lookAt={lookAt}
             size="min(100cqh, 112.5cqw)"
           />
         </div>

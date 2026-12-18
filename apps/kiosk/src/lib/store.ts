@@ -11,6 +11,7 @@ import type { LanguageSource } from "./language-choice";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { NO_FILTERS, type CatalogFilters, type SuggestionId } from "./catalog-filters";
 import { DEFAULT_LOCALE, type Locale } from "./locale";
+import { cameraEnabledByDefault } from "@/presence/settings";
 
 /** Where a product page was opened from, so "Back" returns to exactly that screen. */
 export type ProductOrigin = { name: "conversation"; suggestion?: SuggestionId } | { name: "grid" };
@@ -61,6 +62,8 @@ export interface KioskState {
   hostStopped: boolean;
   picks: string[];
   voiceEnabled: boolean;
+  /** Camera presence; off unless the operator (or NEXT_PUBLIC_CAMERA_ENABLED) turns it on. */
+  cameraEnabled: boolean;
   operatorMode: VoiceMode;
   /** True once the proxy says this screen isn't paired. */
   unpaired: boolean;
@@ -116,6 +119,7 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
     online: true,
     pending: 0,
     voiceEnabled: true,
+    cameraEnabled: cameraEnabledByDefault(),
     operatorMode: "push_to_talk",
     unpaired: false,
 

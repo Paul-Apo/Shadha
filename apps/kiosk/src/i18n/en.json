@@ -194,5 +194,7 @@
     "maker.follow": "Follow on Instagram"
   },
   "offline.caption": "I’m offline, but I can still show you everything!",
-  "offline.pending": "Orders waiting to sync · {count}"
+  "offline.pending": "Orders waiting to sync · {count}",
+  "camera.note": "Camera only detects when someone is near. Nothing is recorded.",
+  "camera.goodbye": "Come back anytime!"
 }

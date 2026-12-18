@@ -3,6 +3,7 @@
 import { VisitMusic } from "./VisitMusic";
 
 import { OperatorPanel, VoicePreset } from "@/operator/OperatorPanel";
+import { CameraNote, Presence } from "@/presence/Presence";
 import { useEffect, useState } from "react";
 import { startOffline } from "@/offline/runtime";
 import type { View } from "@/lib/store";
@@ -57,13 +58,16 @@ export function Kiosk() {
   }, [store]);
   const frame = (
     <VisitMusic>
-      <KioskFrame>
-        <OfflineBanner />
-        <Screen view={view} />
-        <BasketDrawer />
-        <AddedToast />
-        <DemoReset />
-      </KioskFrame>
+      <Presence>
+        <KioskFrame>
+          <OfflineBanner />
+          <Screen view={view} />
+          <BasketDrawer />
+          <AddedToast />
+          <DemoReset />
+          <CameraNote />
+        </KioskFrame>
+      </Presence>
     </VisitMusic>
   );
   return (
