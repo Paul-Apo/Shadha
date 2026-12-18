@@ -5,7 +5,6 @@ import {
   type CheckoutResponse,
   type MakerProfile,
   type ProductSummary,
-  type VoiceMode,
 } from "@shada/shared";
 import type { LanguageSource } from "./language-choice";
 import { createStore, type StoreApi } from "zustand/vanilla";
@@ -60,8 +59,6 @@ export interface KioskState {
   welcomed: boolean;
   hostStopped: boolean;
   picks: string[];
-  voiceEnabled: boolean;
-  operatorMode: VoiceMode;
   /** True once the proxy says this screen isn't paired. */
   unpaired: boolean;
 
@@ -115,8 +112,6 @@ export function createKioskStore(init: { language?: Locale } = {}): KioskStore {
     catalog: {},
     online: true,
     pending: 0,
-    voiceEnabled: true,
-    operatorMode: "push_to_talk",
     unpaired: false,
 
     setLanguage: (language, source = "manual") => set({ language, languageSource: source }),

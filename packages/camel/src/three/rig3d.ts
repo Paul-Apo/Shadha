@@ -32,6 +32,8 @@ export interface Rig3dInput {
   dir: 1 | -1;
   /** How far the camel's body is turned from the camera, in degrees, so it can glance at it. */
   cameraTurn: number;
+  /** Where the visitor is on screen, -1 to 1 (x: left to right, y: bottom to top); absent: ahead. */
+  lookAt?: { x: number; y: number };
 }
 
 export interface Rig3dOptions {
@@ -51,6 +53,13 @@ const MOUTH_RELEASE_MS = 80;
 const JAW_MAX = 20;
 const BLINK_MS = 160;
 const SPEECH_NOD_MS = 600;
+/** How far the head turns to follow a visitor at the edge of the camera's view. */
+export const LOOK_YAW_MAX = 22;
+export const LOOK_PITCH_MAX = 7;
+/** Follow movements smaller than this (in -1..1 units) are ignored, so a still visitor gets a still camel. */
+const LOOK_DEADZONE = 0.04;
+/** How quickly the head catches up with a moving visitor. */
+const LOOK_MS = 350;
 
 /**
  * Builds each frame of the 3D camel from the controller's view and the voice: the held pose for the
@@ -85,8 +94,16 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
   let dust = 0;
   let lastStomp = -1;
   let hopLanded = false;
+  let follow = { x: 0, y: 0 };
+  let followTarget = { x: 0, y: 0 };
 
   return {
+    /** The camel has spotted someone: ears snap forward and it blinks. */
+    notice(now: number) {
+      notice = now;
+      blinkAt = now + 120;
+    },
+
     frame(input: Rig3dInput, now: number, dtMs: number): Pose3d {
       const { view, mouthOpen, dir, cameraTurn } = input;
       const dt = Math.min(dtMs, 100);
@@ -142,25 +159,48 @@ export function createRig3d({ random, reducedMotion }: Rig3dOptions) {
       pose.lift += breath * 0.002 * a;
       add(pose, neck(breath * 0.7 * life * (1 - attention)));
 
-      // Gaze: home is the visitor. The head and neck turn to the camera and stay there, with a
-      // brief glance aside now and then; while engaged it never looks away.
-      const face = cameraTurn + HEAD_YAW;
-      if (nextLook === 0) look = lookTarget = { yaw: face, pitch: FACE_PITCH };
+      // Following: ease towards where the visitor stands, ignoring tiny movements.
+      const seen = input.lookAt;
+      const wanted = seen ? { x: clamp(seen.x, -1, 1), y: clamp(seen.y, -1, 1) } : { x: 0, y: 0 };
+      if (
+        !seen ||
+        Math.abs(wanted.x - followTarget.x) > LOOK_DEADZONE ||
+        Math.abs(wanted.y - followTarget.y) > LOOK_DEADZONE
+      ) {
+        followTarget = wanted;
+      }
+      const fk = 1 - Math.exp(-dt / (seen ? LOOK_MS : LOOK_MS * 2));
+      follow = {
+        x: follow.x + (followTarget.x - follow.x) * fk,
+        y: follow.y + (followTarget.y - follow.y) * fk,
+      };
+      const followed = Boolean(seen);
+
+      // Gaze: home is the visitor. The head and neck turn to the camera (or to where the visitor
+      // stands) and stay there, with a brief glance aside now and then; while engaged or
+      // following someone it never looks far away.
+      const face = cameraTurn + HEAD_YAW + follow.x * LOOK_YAW_MAX;
+      const facePitch = FACE_PITCH - follow.y * LOOK_PITCH_MAX;
+      if (nextLook === 0) look = { yaw: face, pitch: facePitch };
       if (now > nextLook) {
-        const aside = nextLook !== 0 && random() < 0.3;
+        const aside = nextLook !== 0 && !followed && random() < 0.3;
         lookTarget = aside
-          ? { yaw: face + between(random, -18, 18), pitch: between(random, -6, 4) }
-          : { yaw: face + between(random, -3, 3), pitch: FACE_PITCH + between(random, -2, 2) };
+          ? { yaw: between(random, -18, 18), pitch: between(random, -6, 4) - FACE_PITCH }
+          : { yaw: between(random, -3, 3), pitch: between(random, -2, 2) };
         nextLook = now + (aside ? between(random, 900, 1600) : between(random, 3000, 6000));
         if (!aside && random() < 0.4) blinkAt = now + 80;
       }
-      const gaze = engaged ? { yaw: face, pitch: FACE_PITCH } : lookTarget;
+      // Glances are offsets from wherever home is, so they follow the visitor too.
+      const gaze =
+        engaged || followed
+          ? { yaw: face + (engaged ? 0 : lookTarget.yaw * 0.3), pitch: facePitch }
+          : { yaw: face + lookTarget.yaw, pitch: facePitch + lookTarget.pitch };
       const gk = 1 - Math.exp(-dt / (engaged ? 220 : 520));
       look = {
         yaw: look.yaw + (gaze.yaw - look.yaw) * gk,
         pitch: look.pitch + (gaze.pitch - look.pitch) * gk,
       };
-      const pitch = FACE_PITCH + (look.pitch - FACE_PITCH) * life;
+      const pitch = facePitch + (look.pitch - facePitch) * life;
       const yaw = face + (look.yaw - face) * life;
       add(pose, neck(FACE_PITCH * 0.25, face * 0.6));
       add(pose, {

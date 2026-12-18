@@ -16,8 +16,20 @@ export interface CamelProps {
    * its lips on bright sounds.
    */
   voiceBrightness?: number;
+  /**
+   * Optional: where the visitor is, as the screen sees them, from -1 to 1 on each axis (x: left to
+   * right, y: bottom to top). The head turns to follow, smoothly and within natural limits. Absent
+   * means straight ahead.
+   */
+  lookAt?: CamelLookAt;
   /** Rendered height (a number is pixels). Defaults to filling its container's height. */
   size?: number | string;
+}
+
+/** A point on the screen, -1 to 1 on each axis; { x: 0, y: 0 } is straight ahead. */
+export interface CamelLookAt {
+  x: number;
+  y: number;
 }
 
 /** One-shot moves, played in order if several are asked for at once. */
@@ -28,6 +40,8 @@ export interface CamelHandle {
   hop(): void;
   /** A slow goodbye bow, at checkout and reset. */
   bow(): void;
+  /** Ears snap forward and a quick blink: the camel has spotted someone. */
+  notice(): void;
 }
 
 export interface CamelEngineProps extends CamelProps {

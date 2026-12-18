@@ -131,7 +131,7 @@
     "insecure": "Voice needs a secure page (https or localhost) to use the microphone. You can type a question.",
     "expired": "Voice time is up. You can keep typing.",
     "textError": "The guide could not complete that request. Try again or ask the maker.",
-    "privacy": "OpenAI processes your voice to answer you. Shada does not record or store it.",
+    "privacy": "We don't store any video or audio.",
     "keys": "Hold Space or the talk button to speak, even while Shada is talking.",
     "back": "Back to the conversation",
     "contacts": "Contact the maker",
@@ -194,5 +194,6 @@
     "maker.follow": "Follow on Instagram"
   },
   "offline.caption": "I’m offline, but I can still show you everything!",
-  "offline.pending": "Orders waiting to sync · {count}"
+  "offline.pending": "Orders waiting to sync · {count}",
+  "camera.goodbye": "Come back anytime!"
 }

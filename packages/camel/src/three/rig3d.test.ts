@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ControllerView } from "../controller.js";
 import { seededRandom } from "../random.js";
-import { createRig3d, emotionPose3d, type Pose3d } from "./rig3d.js";
+import { LOOK_YAW_MAX, createRig3d, emotionPose3d, type Pose3d } from "./rig3d.js";
 
 const view = (patch: Partial<ControllerView> = {}): ControllerView => ({
   mode: "idle",
@@ -31,6 +31,13 @@ function run(inp: Input | ((t: number) => Input), ms: number, seed = 3): Pose3d[
   return poses;
 }
 const last = (poses: Pose3d[]) => poses[poses.length - 1] as Pose3d;
+const totalYaw = ({ bones }: Pose3d) =>
+  bones.head[1] +
+  bones.neck0[1] +
+  bones.neck1[1] +
+  bones.neck2[1] +
+  bones.neck3[1] +
+  bones.neck4[1];
 
 describe("createRig3d", () => {
   it("faces the visitor over a turned body in either layout", () => {
@@ -166,5 +173,69 @@ describe("createRig3d", () => {
 
   it("is deterministic for a given random seed", () => {
     expect(last(run(input(), 5000))).toEqual(last(run(input(), 5000)));
+  });
+
+  it("turns to follow a visitor, within limits, and back to centre when they go", () => {
+    const engaged = view({ listening: true });
+    const centre = totalYaw(last(run(input({ cameraTurn: -30, view: engaged }), 1500)));
+    const right = totalYaw(
+      last(run(input({ cameraTurn: -30, view: engaged, lookAt: { x: 1, y: 0 } }), 1500)),
+    );
+    const left = totalYaw(
+      last(run(input({ cameraTurn: -30, view: engaged, lookAt: { x: -5, y: 0 } }), 1500)),
+    );
+    expect(right - centre).toBeCloseTo(LOOK_YAW_MAX, 0);
+    // Out-of-range positions are held at the edge.
+    expect(centre - left).toBeCloseTo(LOOK_YAW_MAX, 0);
+    const back = run(
+      (t) =>
+        input({ cameraTurn: -30, view: engaged, lookAt: t < 1500 ? { x: 1, y: 0 } : undefined }),
+      6000,
+    );
+    expect(totalYaw(last(back))).toBeCloseTo(centre, 0);
+  });
+
+  it("follows smoothly: no frame-to-frame jumps, and ignores tiny movements", () => {
+    const engaged = view({ talking: true });
+    const poses = run(
+      (t) =>
+        input({
+          cameraTurn: -30,
+          view: engaged,
+          // A jittery detection around a visitor who steps from the centre to the right.
+          lookAt: { x: (t > 500 ? 0.6 : 0) + Math.sin(t) * 0.02, y: 0 },
+        }),
+      3000,
+    );
+    for (let i = 1; i < poses.length; i++) {
+      expect(
+        Math.abs(totalYaw(poses[i] as Pose3d) - totalYaw(poses[i - 1] as Pose3d)),
+      ).toBeLessThan(1.5);
+    }
+    const settled = poses.slice(-30).map(totalYaw);
+    expect(Math.max(...settled) - Math.min(...settled)).toBeLessThan(0.05);
+  });
+
+  it("lifts the nose towards a taller visitor", () => {
+    const engaged = view({ listening: true });
+    const pitch = (p: Pose3d) => p.bones.head[0] + p.bones.neck4[0];
+    const level = pitch(last(run(input({ view: engaged, lookAt: { x: 0, y: 0 } }), 1500)));
+    const up = pitch(last(run(input({ view: engaged, lookAt: { x: 0, y: 1 } }), 1500)));
+    expect(up).toBeLessThan(level - 3);
+  });
+
+  it("perks its ears and blinks when it notices someone", () => {
+    const rig = createRig3d({ random: seededRandom(3), reducedMotion: false });
+    const base = rig.frame(input(), 0, 16);
+    rig.notice(16);
+    let blinked = 0;
+    let ears = 0;
+    for (let t = 32; t < 600; t += 16) {
+      const p = rig.frame(input(), t, 16);
+      blinked = Math.max(blinked, p.morphs.blink);
+      ears = Math.max(ears, Math.abs(p.bones["ear.L.0"][0] - base.bones["ear.L.0"][0]));
+    }
+    expect(blinked).toBeGreaterThan(0.9);
+    expect(ears).toBeGreaterThan(10);
   });
 });

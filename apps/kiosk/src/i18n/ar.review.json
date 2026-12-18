@@ -192,7 +192,8 @@
     "recap.maker.step2",
     "recap.maker.step3",
     "recap.maker.save",
-    "recap.maker.follow"
+    "recap.maker.follow",
+    "camera.goodbye"
   ],
   "reviewed": []
 }

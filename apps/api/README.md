@@ -15,8 +15,6 @@ Add the kiosk origin to `CORS_ORIGINS` and its exact `/admin` URL to the Supabas
 
 From the repository root run `pnpm admin:invite <email> <makerId>` locally with the API environment configured. This creates a new account linked to an existing maker. Open `/admin` on an unpaired browser and request a sign-in link. The API verifies the Supabase access token and uses the maker's database permissions for all catalog and storage requests. Only `GET /admin/auth` and `POST /admin/login` allow anonymous access under this prefix.
 
-On a paired kiosk hold the upper-left corner for three seconds and enter `KIOSK_PIN`. The panel locks after 30 seconds of inactivity. The server uses the kiosk token for `POST /operator/orders`. Settings survive a visitor reset and clear on reload.
-
 ## Counter orders and alerts
 
 Apply pending migrations with `pnpm exec supabase migration up --local` on a local stack. Use a separate VAPID key pair for each deployment. Generate a production pair in a private terminal and store it in the API host's secret manager.

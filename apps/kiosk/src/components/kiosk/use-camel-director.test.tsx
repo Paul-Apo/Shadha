@@ -18,6 +18,7 @@ function setup(view?: (store: KioskStore) => void, child?: React.ReactNode) {
     greet: () => triggers.push("greet"),
     hop: () => triggers.push("hop"),
     bow: () => triggers.push("bow"),
+    notice: () => triggers.push("notice"),
   };
   const seen: { director: CamelDirector | null } = { director: null };
   function Probe({ children }: { children?: React.ReactNode }) {
@@ -48,6 +49,16 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("useCamelDirector", () => {
+  it("passes the camera's notice and bow straight to the camel, then greets as the visit opens", () => {
+    const k = setup();
+    act(() => {
+      k.director.notice();
+      k.director.bow();
+      k.store.getState().setView({ name: "conversation" });
+    });
+    expect(k.triggers).toEqual(["notice", "bow", "greet"]);
+  });
+
   it("greets and is happy on the first tap", () => {
     const k = setup();
     expect(k.emotion).toBe("idle");

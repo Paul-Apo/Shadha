@@ -2,7 +2,7 @@ import { orderNotifier, trialNotifier } from "../notifications/orders.js";
 import { vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
-import { adminCatalogSchema, operatorOrders, uploadResponse } from "@shada/shared";
+import { adminCatalogSchema, uploadResponse } from "@shada/shared";
 import { beforeAll, afterAll, expect, it } from "vitest";
 import request from "supertest";
 import sharp from "sharp";
@@ -433,19 +433,6 @@ it("restricts devices and order alerts to the maker, even across concurrent sync
     await db.from("orders").delete().eq("id", foreign);
   }
 });
-it("restricts the order list and pending transitions to the selected kiosk", async () => {
-  const decide = (id: string, status: "fulfilled" | "cancelled") =>
-    request(app)
-      .post("/operator/orders")
-      .set(kiosk)
-      .send({ kioskId: id, decision: { id: order, status } });
-  await request(app).post("/operator/orders").send({ kioskId }).expect(401);
-  await decide(randomUUID(), "cancelled").expect(404);
-  const response = await decide(kioskId, "fulfilled").expect(200);
-  expect(operatorOrders.parse(response.body)).toMatchObject([{ id: order, status: "fulfilled" }]);
-  await decide(kioskId, "cancelled").expect(409);
-});
-
 it("preserves photo attribution through publication and clears it when a maker replaces the photo", async () => {
   const photo = db.storage.from("product-images").getPublicUrl(a + "/" + randomUUID() + ".webp")
     .data.publicUrl;

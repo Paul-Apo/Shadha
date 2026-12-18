@@ -1,4 +1,3 @@
-import { operatorRouter } from "./routes/operator.js";
 import { adminRouter, type AdminConfig } from "./admin/router.js";
 import { orderSyncRouter } from "./routes/order-sync.js";
 import cors from "cors";
@@ -153,7 +152,6 @@ export function createApp({
   kiosk.use(catalogRouter(db));
   kiosk.use(makersRouter(db));
   kiosk.use(orderSyncRouter(db, notifyOrder));
-  kiosk.use(operatorRouter(db));
   kiosk.use(sessionsRouter(db, notifyTrial));
   kiosk.use(checkoutRouter(db, recapBaseUrl, notifyOrder));
   kiosk.use(eventsRouter(db));

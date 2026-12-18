@@ -34,6 +34,10 @@ export interface CamelDirector {
   cue(cue: CamelCue): void;
   /** Sets an emotion directly (and optionally plays a trigger): the hook the AI will use. */
   express(emotion: Emotion, trigger?: CamelTrigger): void;
+  /** The camera saw someone stop: ears up and a blink, on whichever camel is showing. */
+  notice(): void;
+  /** A slow, respectful bow, when the camera brings someone to the camel. */
+  bow(): void;
 }
 
 interface Shown {
@@ -142,6 +146,8 @@ export function useCamelDirector(): CamelDirector {
   const attach = useCallback((handle: CamelHandle | null) => {
     camel.current = handle;
   }, []);
+  const notice = useCallback(() => camel.current?.notice(), []);
+  const bow = useCallback(() => camel.current?.bow(), []);
 
   return useMemo(
     () => ({
@@ -151,8 +157,10 @@ export function useCamelDirector(): CamelDirector {
       attach,
       cue,
       express,
+      notice,
+      bow,
     }),
-    [shown, attach, cue, express],
+    [shown, attach, cue, express, notice, bow],
   );
 }
 

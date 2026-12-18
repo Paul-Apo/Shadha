@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "next dev --port 3000",
-    "build": "next build && node build-worker.mjs",
+    "dev": "node scripts/sync-vision.mjs && next dev --port 3000",
+    "build": "node scripts/sync-vision.mjs && next build && node build-worker.mjs",
     "start": "next start --port 3000",
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
@@ -13,6 +13,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "1.4.0",
     "@shada/camel": "workspace:*",
     "@shada/shared": "workspace:*",
     "@shada/ui": "workspace:*",

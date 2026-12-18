@@ -25,6 +25,8 @@ Build-time variables (inlined into the browser bundle, so changing them needs a 
 
 For local development, copy `.env.example` to `.env.local`.
 
+Camera presence loads MediaPipe's face detector from `public/vision/`: the model (`models/blaze_face_short_range.tflite`, Apache 2.0) is committed; the WebAssembly runtime is copied from `@mediapipe/tasks-vision` by `scripts/sync-vision.mjs`, which `dev` and `build` run first.
+
 ## Recap page
 
 `/r/<token>` is the visitor's "Al Dhafra Edition", opened from the QR shown after pickup confirmation. It's public: it needs no pairing, is server-rendered from the API's `GET /recap/:token`, and is kept out of search engines. The language comes from `?lang=en|ar`, then `Accept-Language`, then English. An unknown link gets a 404 page and an expired one an "expired" notice.

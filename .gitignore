@@ -43,6 +43,8 @@ next-env.d.ts
 apps/kiosk/public/sw.js
 apps/kiosk/public/sw-e2e.js
 apps/kiosk/public/camel/camel-layered.svg
+# Face detector runtime, copied from node_modules by apps/kiosk/scripts/sync-vision.mjs
+apps/kiosk/public/vision/wasm/
 
 # 3D model sources are large; only optimised models are published, never committed.
 *.glb

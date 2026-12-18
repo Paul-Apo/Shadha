@@ -68,6 +68,19 @@ flowchart LR
 - Maker contacts appear only for channels the maker switched on **and** consented to, separately for the screen and the recap.
 - Secrets stay on servers: the OpenAI key and kiosk token never reach the browser. The screen pairs once with a PIN (signed httpOnly cookie, lockout after five wrong PINs).
 - Database access goes through row-level security; zod validates every boundary.
+- **Camera presence** is privacy-first: nothing from the camera is recorded or sent (see below).
+
+### Camera presence ("the camel's eyes")
+
+With a USB webcam on the kiosk, the camel can notice someone who stops in front of the stall, turn to them, perk its ears and invite them in, and follow them with its head while they talk.
+
+- **On when a camera is there.** It runs whenever a webcam is connected and the browser has been allowed to use it. No camera, or permission refused: the kiosk works exactly as before.
+- **Everything happens in the browser.** Faces are found by MediaPipe's face detector, running on the kiosk's own CPU. Its runtime and model are served by the kiosk itself (`/vision/`), never from a CDN.
+- **Nothing is recorded, stored, uploaded or sent.** Not to our API, not to OpenAI, not anywhere. Each camera frame is looked at and dropped; the kiosk never shows the camera. MediaPipe's library also tries to post usage statistics to Google once a minute; the kiosk refuses those requests before they leave the browser.
+- **No identification.** No face matching, no age or gender guessing, no counting of individuals. Only three derived numbers live in memory: whether someone is near, their rough position, and the size of their face in the picture (how close they are). They are gone when the visit ends.
+- **Stated on screen.** The voice panel says: "We don't store any video or audio." (in English or Arabic).
+- **Polite.** It invites only someone standing near and facing the screen for 1.5 s, follows only the closest person, never interrupts a conversation, waits 20 s after a visit before inviting anyone again, and doesn't call out to people walking past. If the visitor has been gone for 10 s mid-visit, it says "Come back anytime!" and the normal idle reset carries on.
+- **Tuning.** `/lab/eyes` (paired screens only) shows a debug view of the camera with the detected box, distance and state, and sliders for every threshold. "Save for this screen" keeps the numbers in that browser only.
 - CI runs lint, type checks, tests, a build and a gitleaks secret scan on every pull request. See [SECURITY.md](SECURITY.md).
 
 ## Status
