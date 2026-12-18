@@ -122,6 +122,28 @@ describe("createRig3d", () => {
     expect(pose.stage.push).toBeGreaterThan(0.02);
   });
 
+  it("eases the listening lean in and out from the shoulders", () => {
+    const listening = view({ listening: true, mode: "listening" });
+    const poses = run((t) => input({ view: t >= 512 && t < 1536 ? listening : view() }), 2560);
+    const idle = run(input(), 2560);
+    const lean = (i: number) =>
+      (poses[i]?.bones.spine2[0] ?? NaN) - (idle[i]?.bones.spine2[0] ?? NaN);
+
+    expect(lean(32)).toBeLessThan(0.05);
+    expect(lean(95)).toBeGreaterThan(2.9);
+    expect(lean(95) - lean(96)).toBeLessThan(0.05);
+    expect(last(poses).bones.spine2[0]).toBeCloseTo(last(idle).bones.spine2[0], 1);
+  });
+
+  it("keeps the neck steady across speech peaks", () => {
+    const talking = view({ talking: true, mode: "talking" });
+    const silent = run(input({ view: talking }), 1500);
+    const speaking = run((t) => input({ view: talking, mouthOpen: t % 320 < 160 ? 100 : 0 }), 1500);
+    expect(speaking.map((pose) => pose.bones.neck4)).toEqual(
+      silent.map((pose) => pose.bones.neck4),
+    );
+  });
+
   it("mirrors the curious tilt on right-to-left screens", () => {
     expect(emotionPose3d("curious", 1).bones?.head?.[2]).toBe(
       -(emotionPose3d("curious", -1).bones?.head?.[2] ?? 0),

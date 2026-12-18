@@ -66,8 +66,6 @@ export interface Pose3d {
   /** How far the whole camel is lifted, and shifted sideways, in model units (it is ~1.6 tall). */
   lift: number;
   shift: number;
-  /** A small camera shake, in model units. */
-  shake: [number, number];
   /** Increases by one for each sand-dust puff at the front feet. */
   dust: number;
 }
@@ -85,7 +83,6 @@ export function zeroPose(): Pose3d {
     stage: { push: 0, keyLight: 0, cool: 0, catchlight: 0 },
     lift: 0,
     shift: 0,
-    shake: [0, 0],
     dust: 0,
   };
 }
@@ -173,17 +170,17 @@ export function emotionPose3d(emotion: Emotion, dir: 1 | -1): Patch {
         stage: { push: -0.05, catchlight: 0.4 },
       });
     case "curious":
-      return merge(neck(6, 22 * dir, 6 * dir), {
+      return merge(neck(4, 5 * dir), {
         bones: {
-          head: [2, 12 * dir, 24 * dir],
+          head: [-2, 4 * dir, 7 * dir],
           "ear.L.0": [dir > 0 ? 38 : -6, 0, 0],
           "ear.L.1": [dir > 0 ? 12 : 0, 0, 0],
           "ear.R.0": [dir > 0 ? -6 : 38, 0, 0],
           "ear.R.1": [dir > 0 ? 0 : 12, 0, 0],
-          spine2: [0, 3 * dir, 0],
+          spine2: [2, 0, 0],
         },
         morphs: { upper_lip_lift: 0.2 },
-        stage: { push: 0.05, catchlight: 0.5 },
+        stage: { push: 0.025, catchlight: 0.5 },
       });
     case "serious":
       return merge(neck(5), ears(-24), {
@@ -199,8 +196,8 @@ export function emotionPose3d(emotion: Emotion, dir: 1 | -1): Patch {
   }
 }
 
-/** Listening: the head tilts towards the visitor, ears forward, the camera leans in. */
-export const LISTENING: Patch = merge(neck(2), ears(30), {
-  bones: { head: [2, 0, 4] },
-  stage: { push: 0.04, catchlight: 0.3 },
+/** Listening: reach from the shoulders and keep the muzzle level as the neck follows. */
+export const LISTENING: Patch = merge(neck(4), ears(30), {
+  bones: { spine2: [3, 0, 0], head: [-5, 0, 0] },
+  stage: { push: 0.025, catchlight: 0.3 },
 });

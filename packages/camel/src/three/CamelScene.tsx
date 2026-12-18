@@ -48,7 +48,8 @@ const FOV = 28;
 /** Room left above the camel's head, as a share of its height. */
 const HEADROOM = 0.14;
 const KEY = 1.1;
-const RIM = 1.6;
+const FACE_FILL = 0.85;
+const RIM = 1.35;
 const WARM_KEY = new Color("#FFF4E2");
 const COOL_KEY = new Color("#E4ECF4");
 
@@ -232,16 +233,11 @@ export function CamelScene(props: CamelSceneProps) {
     }
     if (rim.current) rim.current.intensity = RIM * (1 - cool * 0.3);
     if (gloss) gloss.envMapIntensity = 2.6 * pose.stage.catchlight;
-    // Camera: a slow drift, a push in or out with the mood, a tiny shake when laughing.
+    // Keep the frame steady as the camera eases in or out with the mood.
     push.current +=
       (pose.stage.push - push.current) *
       (1 - Math.exp(-dt / 0.5 / Math.max(1, live.current.timeScale ?? 1)));
-    const s = t / 1000;
-    camera.position.set(
-      Math.sin(s * 0.11) * 0.05 + pose.shake[0],
-      aim + 0.1 + Math.sin(s * 0.07) * 0.02 + pose.shake[1],
-      distance * (1 - push.current),
-    );
+    camera.position.set(0, aim + 0.1, distance * (1 - push.current));
     // Aimed at the middle of the camel and the room above it, so it stands on the floor line.
     camera.lookAt(0, aim, 0);
   });
@@ -250,7 +246,7 @@ export function CamelScene(props: CamelSceneProps) {
   return (
     <>
       <Environment resolution={quality === "high" ? 256 : 64} frames={1}>
-        {/* A warm studio: a large soft key above, a gentle fill, a golden rim behind. */}
+        {/* A warm studio with a soft light reflected in the eyes near the camera. */}
         <Lightformer
           form="rect"
           intensity={2.4}
@@ -260,10 +256,10 @@ export function CamelScene(props: CamelSceneProps) {
         />
         <Lightformer
           form="rect"
-          intensity={0.9}
-          color="#F3E6CF"
-          position={[-4, 1, 3]}
-          scale={[3, 3, 1]}
+          intensity={1.35}
+          color="#FFF8ED"
+          position={[-1.5, 1.8, 4]}
+          scale={[3, 2.5, 1]}
         />
         <Lightformer
           form="ring"
@@ -282,6 +278,7 @@ export function CamelScene(props: CamelSceneProps) {
         />
       </Environment>
       <directionalLight ref={key} position={[2.5, 3, 2.5]} intensity={KEY} color="#FFF4E2" />
+      <directionalLight position={[-0.8, 1.2, 4]} intensity={FACE_FILL} color="#FFF8ED" />
       <directionalLight ref={rim} position={[-2, 1.8, -3]} intensity={RIM} color="#E9B85C" />
       <group ref={group}>
         <primitive object={scene} />
