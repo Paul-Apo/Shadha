@@ -87,7 +87,7 @@ With a USB webcam on the kiosk, the camel can notice someone who stops in front 
 
 - **Working core:** touch flow, voice and text chat grounded in the catalog, basket, order slip, QR recap in English and Arabic, WhatsApp reorder, animated camel.
 - **Sample data only.** No real maker data is in this repository or the demo. We are validating the problem and the flow with makers at the souq.
-- **Maker studio** includes a live order list, optional push alerts and controls for the contacts visitors can save. See [setup and testing](apps/api/README.md).
+- **Maker studio** lets makers add their own products (each starts as a hidden draft until they approve it) and includes a live order list, optional push alerts and controls for the contacts visitors can save. See [setup and testing](apps/api/README.md).
 
 ## Tech stack
 

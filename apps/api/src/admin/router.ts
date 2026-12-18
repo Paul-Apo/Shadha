@@ -12,7 +12,9 @@ import {
   makerContactSchema,
   newContact,
   newFaq,
+  newProduct,
   productEdit,
+  productSchema,
   profileEdit,
 } from "@shada/shared";
 import type { Db } from "../db/client.js";
@@ -125,6 +127,15 @@ export function adminRouter(config: AdminConfig) {
     const patch = profileEdit.partial().parse(req.body);
     validateImage(db, id, patch.photo_url);
     res.json(saved(await db.from("makers").update(patch).eq("id", id).select("id").maybeSingle()));
+  });
+  routes.post("/products", async (req, res) => {
+    // Row-level security only lets makers add products to their own stall.
+    const db = scoped(res);
+    const product = newProduct.parse(req.body);
+    validateImage(db, product.maker_id, product.image_url);
+    const result = await db.from("products").insert(product).select("*").single();
+    if (result.error || !result.data) throw invalid();
+    res.status(201).json(productSchema.parse(result.data));
   });
   routes.patch("/products/:id", async (req, res) => {
     const db = scoped(res),

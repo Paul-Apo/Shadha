@@ -222,3 +222,58 @@ body.studio {
   margin-block: 1rem;
   justify-content: flex-start;
 }
+.studio-products {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.studio-products li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 0.5rem;
+}
+.studio-draft,
+.studio-live {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.studio-draft {
+  color: var(--ui-ink-muted);
+}
+.studio-live {
+  color: var(--ui-bronze-ink);
+}
+.studio-add {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 2px solid var(--ui-bronze-ink);
+}
+.studio-dialog {
+  margin: auto;
+  width: min(720px, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1.25rem 1.5rem;
+  border: 1px solid var(--ui-line);
+  border-radius: 0.75rem;
+  background: var(--ui-canvas);
+  color: var(--ui-ink);
+}
+.studio-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.studio-dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+}
+.studio-dialog-head h2 {
+  margin: 0;
+}

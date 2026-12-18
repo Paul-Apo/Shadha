@@ -12,12 +12,17 @@ export function ProductForm({
   change,
   submit,
   send,
+  adding = false,
 }: {
   product: Product;
   change: (patch: Partial<Product>) => void;
   submit: () => void;
   send: Send;
+  /** A new product: required fields are marked, and featuring comes later, after approval. */
+  adding?: boolean;
 }) {
+  const optional = adding ? " (optional)" : "";
+  const required = adding ? " *" : "";
   return (
     <form
       onSubmit={(e) => {
@@ -28,28 +33,33 @@ export function ProductForm({
       <Bilingual
         short
         title="Product name"
+        marked={adding}
         en={p.name_en}
         ar={p.name_ar}
         change={(name_en, name_ar) => change({ name_en, name_ar })}
       />
       <div className="studio-pair">
         <label>
-          Price (AED)
+          Price (AED){required}
           <input
             type="number"
             required
             min="0"
             step=".01"
-            defaultValue={p.price_aed}
+            defaultValue={adding ? undefined : p.price_aed}
             onChange={(e) => change({ price_aed: Number(e.target.value) })}
           />
         </label>
         <label>
-          Size
-          <input value={p.size_label} onChange={(e) => change({ size_label: e.target.value })} />
+          Size{optional}
+          <input
+            placeholder={adding ? "e.g. 12 ml" : undefined}
+            value={p.size_label}
+            onChange={(e) => change({ size_label: e.target.value })}
+          />
         </label>
         <label>
-          Category
+          Category{required}
           <select
             value={p.category}
             onChange={(e) => change({ category: productCategorySchema.parse(e.target.value) })}
@@ -60,7 +70,7 @@ export function ProductForm({
           </select>
         </label>
         <label>
-          Strength
+          Strength{optional}
           <select
             value={p.strength ?? ""}
             onChange={(e) =>
@@ -82,20 +92,27 @@ export function ProductForm({
         />
         In stock
       </label>
-      <Tags title="Occasions" items={p.occasions} set={(occasions) => change({ occasions })} />
       <Tags
-        title="Scent notes"
+        title={"Occasions" + optional}
+        items={p.occasions}
+        set={(occasions) => change({ occasions })}
+      />
+      <Tags
+        title={"Scent notes" + optional}
         items={p.scent_notes}
         set={(scent_notes) => change({ scent_notes })}
       />
       <Bilingual
         title="Description"
+        need={adding ? "en" : "none"}
+        marked={adding}
         en={p.description_en}
         ar={p.description_ar}
         change={(description_en, description_ar) => change({ description_en, description_ar })}
       />
       <Bilingual
         title="How to use"
+        marked={adding}
         en={p.how_to_use_en}
         ar={p.how_to_use_ar}
         change={(how_to_use_en, how_to_use_ar) => change({ how_to_use_en, how_to_use_ar })}
@@ -106,6 +123,8 @@ export function ProductForm({
       </p>
       <Bilingual
         title="Product story"
+        need={adding ? "en" : "none"}
+        marked={adding}
         en={p.story_en}
         ar={p.story_ar}
         change={(story_en, story_ar) => change({ story_en, story_ar })}
@@ -124,29 +143,33 @@ export function ProductForm({
           })
         }
       />
-      <label>
-        <input
-          type="checkbox"
-          checked={p.featured ?? false}
-          onChange={(e) => change({ featured: e.target.checked })}
-        />{" "}
-        Feature on the kiosk
-      </label>
-      <div className="studio-pair">
-        {(["en", "ar"] as const).map((lang) => (
-          <label key={lang}>
-            Featured note · {lang.toUpperCase()}
+      {!adding && (
+        <>
+          <label>
             <input
-              lang={lang}
-              dir={lang === "ar" ? "rtl" : "ltr"}
-              maxLength={140}
-              value={p[`featured_note_${lang}`] ?? ""}
-              onChange={(e) => change({ [`featured_note_${lang}`]: e.target.value || null })}
-            />
+              type="checkbox"
+              checked={p.featured ?? false}
+              onChange={(e) => change({ featured: e.target.checked })}
+            />{" "}
+            Feature on the kiosk
           </label>
-        ))}
-      </div>
-      <button>Save product</button>
+          <div className="studio-pair">
+            {(["en", "ar"] as const).map((lang) => (
+              <label key={lang}>
+                Featured note · {lang.toUpperCase()}
+                <input
+                  lang={lang}
+                  dir={lang === "ar" ? "rtl" : "ltr"}
+                  maxLength={140}
+                  value={p[`featured_note_${lang}`] ?? ""}
+                  onChange={(e) => change({ [`featured_note_${lang}`]: e.target.value || null })}
+                />
+              </label>
+            ))}
+          </div>
+        </>
+      )}
+      <button>{adding ? "Add product" : "Save product"}</button>
     </form>
   );
 }

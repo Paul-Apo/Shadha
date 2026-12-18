@@ -1,8 +1,11 @@
 import { Orders } from "./Orders";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, type ReactNode } from "react";
 import {
   CONTACT_CHANNELS,
+  PRODUCT_CATEGORIES,
+  newProduct,
   productEdit,
+  productSchema,
   profileEdit,
   faqEdit,
   type AdminCatalog,
@@ -35,6 +38,9 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
   const [contacts, setContacts] = useState(initial.contacts.filter((c) => c.maker_id === makerId));
   const [faq, setFaq] = useState(initial.faq);
   const [productId, selectProduct] = useState(products[0]?.id);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(() => emptyProduct(makerId));
+  const [draftKey, setDraftKey] = useState(0);
   const [tab, setTab] = useState<(typeof tabs)[number]>(() =>
     typeof window !== "undefined" && new URLSearchParams(location.search).has("orders")
       ? "Orders"
@@ -52,12 +58,12 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
   const product = products.find((p) => p.id === productId);
   if (!maker) return null;
 
-  async function save(action: () => Promise<unknown>) {
+  async function save(action: () => Promise<unknown>, done = "Changes saved.") {
     setBusy(true);
     setMessage("");
     try {
       await action();
-      setMessage("Changes saved.");
+      setMessage(done);
     } catch (error) {
       setMessage(
         error instanceof z.ZodError
@@ -139,9 +145,11 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
       <div className={tab === "Orders" ? "studio-orders" : "studio-grid"}>
         <fieldset disabled={busy}>
           <legend>{tab}</legend>
-          <div className="studio-status" role="status">
-            {busy ? "Saving…" : message}
-          </div>
+          {!editing && (
+            <div className="studio-status" role="status">
+              {busy ? "Saving…" : message}
+            </div>
+          )}
           {tab === "Orders" && (
             <>
               {!audio && (
@@ -212,7 +220,7 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
               <button>Save profile</button>
             </form>
           )}
-          {(tab === "Products" || tab === "FAQ") && (
+          {tab === "FAQ" && (
             <label>
               Product
               <select
@@ -228,25 +236,108 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
                   </option>
                 ))}
               </select>
-              {!product && "No products assigned to this stall."}
+              {!product && " No products yet. Add one in the Products tab."}
             </label>
           )}
-          {tab === "Products" && product && (
+          {tab === "Products" && (
             <>
-              {approval("/products/" + product.id, product.approved_at, (approved_at) =>
-                changeProduct({ approved_at }),
+              <section aria-labelledby="your-products">
+                <h3 id="your-products">Your products</h3>
+                {products.length ? (
+                  <ul className="studio-products">
+                    {products.map((p) => (
+                      <li key={p.id}>
+                        <span>{p.name_en}</span>
+                        <span className={p.approved_at ? "studio-live" : "studio-draft"}>
+                          {p.approved_at ? "Published" : "Draft"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No products yet. Add your first one below.</p>
+                )}
+                <button
+                  type="button"
+                  disabled={!products.length}
+                  onClick={() => {
+                    setMessage("");
+                    setEditing(true);
+                  }}
+                >
+                  Edit a product
+                </button>
+              </section>
+              {editing && (
+                <EditDialog
+                  close={() => {
+                    setEditing(false);
+                    setMessage("");
+                  }}
+                  message={busy ? "Saving…" : message}
+                >
+                  <label>
+                    Product
+                    <select
+                      value={productId}
+                      onChange={(e) => {
+                        selectProduct(e.target.value);
+                        setMessage("");
+                      }}
+                    >
+                      {products.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.name_en}
+                          {p.approved_at ? "" : " (draft)"}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {product && (
+                    <>
+                      {approval("/products/" + product.id, product.approved_at, (approved_at) =>
+                        changeProduct({ approved_at }),
+                      )}
+                      <ProductForm
+                        key={product.id}
+                        send={send}
+                        product={product}
+                        change={changeProduct}
+                        submit={() => {
+                          void save(() =>
+                            send("/products/" + product.id, productEdit.strip().parse(product)),
+                          );
+                        }}
+                      />
+                    </>
+                  )}
+                </EditDialog>
               )}
-              <ProductForm
-                key={product.id}
-                send={send}
-                product={product}
-                change={changeProduct}
-                submit={() => {
-                  void save(() =>
-                    send("/products/" + product.id, productEdit.strip().parse(product)),
-                  );
-                }}
-              />
+              <section aria-labelledby="add-product" className="studio-add">
+                <h3 id="add-product">Add a product</h3>
+                <p>
+                  Fields marked * are required. The more you add, the more the camel can tell
+                  visitors. A new product stays a hidden draft until you approve it for the camel.
+                </p>
+                <ProductForm
+                  key={draftKey}
+                  adding
+                  send={send}
+                  product={draft}
+                  change={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+                  submit={() => {
+                    void save(async () => {
+                      const body = newProduct.strip().parse({ ...draft, maker_id: makerId });
+                      const created = productSchema.parse(await send("/products", body, "POST"));
+                      setProducts((all) => [...all, created]);
+                      selectProduct(created.id);
+                      setDraft(emptyProduct(makerId));
+                      setDraftKey((k) => k + 1);
+                      setEditing(true);
+                    }, "Product added as a draft. Check it, then approve it for the camel.");
+                  }}
+                />
+              </section>
             </>
           )}
           {tab === "FAQ" && product && (
@@ -443,5 +534,69 @@ function Workspace({ initial, makerId, send }: Props & { makerId: string }) {
         {tab !== "Orders" && <Preview maker={maker} product={product} contacts={contacts} />}
       </div>
     </>
+  );
+}
+
+function emptyProduct(makerId: string): Product {
+  return {
+    id: "",
+    maker_id: makerId,
+    name_en: "",
+    name_ar: "",
+    category: PRODUCT_CATEGORIES[0],
+    description_en: "",
+    description_ar: "",
+    how_to_use_en: "",
+    how_to_use_ar: "",
+    scent_notes: [],
+    strength: null,
+    occasions: [],
+    price_aed: 0,
+    featured: false,
+    featured_note_en: null,
+    featured_note_ar: null,
+    size_label: "",
+    in_stock: true,
+    image_url: null,
+    image_credit_author: null,
+    image_credit_source: null,
+    image_credit_url: null,
+    image_license: null,
+    story_en: "",
+    story_ar: "",
+    approved_at: null,
+    is_sample: false,
+  };
+}
+
+/** The product editor, as a pop-up over the studio. Escape or Close returns to the list. */
+function EditDialog({
+  close,
+  message,
+  children,
+}: {
+  close: () => void;
+  message: string;
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    return () => dialog?.close();
+  }, []);
+  return (
+    <dialog ref={ref} className="studio-dialog" aria-labelledby="edit-product" onClose={close}>
+      <div className="studio-dialog-head">
+        <h2 id="edit-product">Edit a product</h2>
+        <button type="button" className="muted" onClick={close}>
+          Close
+        </button>
+      </div>
+      <div className="studio-status" role="status">
+        {message}
+      </div>
+      {children}
+    </dialog>
   );
 }
