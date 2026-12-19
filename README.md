@@ -4,22 +4,50 @@
 
 Built for the Tatweer Hackathon (Al Dhafra edition), Community track.
 
-**Live demo:** _link coming soon_ (the kiosk screen needs a pairing PIN; the recap pages are public).
+## How to try it
 
-![The kiosk's attract screen: the camel beside a "Tap to talk" banner](docs/screenshots/kiosk-attract.jpg)
+- **MVP link:** [shadha-kiosk.vercel.app/admin](https://shadha-kiosk.vercel.app/admin) opens the operator and maker studio sign-in. The camel's screen runs at [shadha-kiosk.vercel.app](https://shadha-kiosk.vercel.app) once an operator has signed in to set it up.
+- **Product catalogue, no sign-in needed:** [shadha-kiosk.vercel.app/catalog](https://shadha-kiosk.vercel.app/catalog)
+- **Demo video:** [watch on Google Drive](https://drive.google.com/file/d/1DPPGM7ad2C1K3qIY5G5s3RAWjBlML6fY/view?usp=sharing)
+- **Hackathon:** [Tatweer Hackathon dashboard](https://tatweerhackathon.com/dashboard)
+
+To run it on your own machine, see [Getting started](#getting-started).
+
+![The welcome screen: the 3D camel beside a "Tap to talk" button, a QR code for the catalogue and a SAMPLE product](docs/screenshots/en-attract.jpg)
 
 ## See it
 
-|                                                                                                                                 |                                                                                                  |
-| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| ![A visitor taps "A gift for my mother": the camel answers and SAMPLE products appear](docs/screenshots/kiosk-conversation.jpg) | ![A SAMPLE product page with price, maker and Add to basket](docs/screenshots/kiosk-product.jpg) |
-| **Ask:** a suggestion or a spoken question; picks come from the catalog.                                                        | **Look closer:** price, maker and approved details.                                              |
-| ![The order slip with order number, total in AED, the maker card and a QR code](docs/screenshots/kiosk-slip.jpg)                | ![The recap page on a phone, in English and Arabic](docs/screenshots/phone-recap.png)            |
-| **Pay at the counter:** the slip carries the order number and a QR code.                                                        | **Take it home:** the recap on the visitor's phone, in English or Arabic.                        |
+### The visitor's side
+
+|                                                                                                                    |                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| ![The camel laughing while it talks, with its pick, Sample Attar, beside it](docs/screenshots/en-conversation.jpg) | ![The catalogue with filters for type, strength and budget](docs/screenshots/en-grid.jpg)                       |
+| **Talk:** hold to talk, type, or tap a question. The camel's picks appear beside it.                               | **Browse:** the whole catalogue, filtered by type, strength or budget.                                          |
+| ![A SAMPLE product page after the visitor asked to try the product](docs/screenshots/en-product.jpg)               | ![Two order slips with order numbers, totals in AED, a return code and a QR code](docs/screenshots/en-slip.jpg) |
+| **Try it:** one tap asks to try the product at the counter.                                                        | **Pay at the counter:** one slip per maker, and a QR code to save the visit.                                    |
+
+Everything works in Arabic too, laid out right to left:
+
+|                                                                  |                                                                            |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| ![The welcome screen in Arabic](docs/screenshots/ar-attract.jpg) | ![The conversation screen in Arabic](docs/screenshots/ar-conversation.jpg) |
+
+The recap on the visitor's phone, in English and Arabic:
+
+<img src="docs/screenshots/phone-recap.png" alt="The recap page on a phone, in English and Arabic" width="560">
+
+### The maker's side
+
+|                                                                                              |                                                                                      |
+| -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| ![The maker studio's Products tab with a live preview](docs/screenshots/studio-products.jpg) | ![The maker studio's Orders tab with two orders](docs/screenshots/studio-orders.jpg) |
+| **Products:** add, edit and approve what the camel may talk about.                           | **Orders:** today's orders, updated live.                                            |
+
+### The camel
 
 ![The camel in six moods: idle, happy, laugh, curious, thinking, excited](docs/screenshots/camel-emotions.png)
 
-Every product, maker and contact shown is **SAMPLE** data.
+Every product, maker and contact in these screenshots is **SAMPLE** data. Product photos are from Wikimedia Commons; see the [photo credits](CREDITS.md).
 
 ## The problem
 
@@ -29,9 +57,9 @@ Every product, maker and contact shown is **SAMPLE** data.
 
 ## What a visit looks like
 
-1. **Walk up.** The camel idles on screen (blinks, chews, flicks its ears) under a "Tap to talk / اضغط وتكلم" banner.
+1. **Walk up.** The camel idles on screen (blinks, chews, flicks its ears) beside a "Tap to talk · اضغط/ي للتحدث" button.
 2. **Ask.** Hold to talk, type, or tap a suggestion such as "A gift for my mother". The camel explains what a product is, how to use it, who made it and what it costs.
-3. **Choose.** It recommends from the catalog and shows the products on screen.
+3. **Choose.** It recommends from the catalog and shows the products on screen. Visitors can also ask to try a product at the counter, and the maker is notified.
 4. **Basket.** The visitor adds items and taps **Ready to pay at the counter**. The slip shows an order number per maker and the total in AED. **Payment happens at the maker's counter, not in the app.**
 5. **Take it home.** The QR code opens "Your Al Dhafra Edition", a newspaper-style recap. **Order again** opens WhatsApp with a ready message, only for makers who agreed to share WhatsApp.
 
@@ -50,7 +78,7 @@ flowchart LR
   A -- reorder redirect --> W[WhatsApp wa.me]
 ```
 
-- The kiosk browser never sees the OpenAI key or the API token. It calls the kiosk's own `/api/k/*` routes, which accept a fixed list of calls, add the token on the server and forward them, and only for a screen paired with a PIN.
+- The kiosk browser never sees the OpenAI key or the API token. It calls the kiosk's own `/api/k/*` routes, which accept a fixed list of calls, add the token on the server and forward them, and only for a screen an operator has set up.
 - For voice, the API mints a short-lived OpenAI session key per visit. The browser talks to OpenAI over WebRTC, and every product fact comes back through a tool call to the API.
 - If voice fails, the visitor can still type, and touch always works.
 
@@ -66,7 +94,7 @@ flowchart LR
 - No visitor accounts, no personal data, no voice recordings. Voice is processed by OpenAI to answer the visitor and isn't stored by Shada.
 - Recap links hold no session id or visitor data, and expire after 90 days. Events store only type, time, product and maker: no IP address or user agent.
 - Maker contacts appear only for channels the maker switched on **and** consented to, separately for the screen and the recap.
-- Secrets stay on servers: the OpenAI key and kiosk token never reach the browser. The screen pairs once with a PIN (signed httpOnly cookie, lockout after five wrong PINs).
+- Secrets stay on servers: the OpenAI key and kiosk token never reach the browser. An operator sets up the screen once with Google sign-in or a PIN (signed httpOnly cookie, lockout after five wrong PINs).
 - Database access goes through row-level security; zod validates every boundary.
 - **Camera presence** is privacy-first: nothing from the camera is recorded or sent (see below).
 
@@ -85,9 +113,26 @@ With a USB webcam on the kiosk, the camel can notice someone who stops in front 
 
 ## Status
 
-- **Working core:** touch flow, voice and text chat grounded in the catalog, basket, order slip, QR recap in English and Arabic, WhatsApp reorder, animated camel.
-- **Sample data only.** No real maker data is in this repository or the demo. We are validating the problem and the flow with makers at the souq.
-- **Maker studio** lets makers add their own products (each starts as a hidden draft until they approve it) and includes a live order list, optional push alerts and controls for the contacts visitors can save. See [setup and testing](apps/api/README.md).
+- **Working:** touch flow, voice and text chat grounded in the catalogue, basket, order slip, QR recap in English and Arabic, WhatsApp reorder, the animated 3D camel and camera presence.
+- **Maker studio** lets makers add their own products (each starts as a hidden draft until they approve it) and includes a live order list, product trial requests, optional push alerts and controls for the contacts visitors can save. See [setup and testing](apps/api/README.md).
+
+### Changes since Milestone 3
+
+- **Fixed:** the camel said a stray word before every sentence.
+- **Fixed:** checkout flow when a visitor tries a product at the counter and comes back.
+- **Added:** the maker is notified when a visitor will try a product (a tester's suggestion).
+- **Improved:** English and Arabic handling when Arabic product names are used.
+- **Simplified:** confusing parts of the interface.
+
+### Testing with real people
+
+Two people from outside the team tested the visitor side in two separate tests. Their feedback led to the fixes above. The maker side has not been user-tested yet.
+
+### Limitations
+
+- Shada runs on a demo product catalogue, not real makers' approved data.
+- I contacted shops in Al Dhafra for feedback and none replied before the deadline. One international chain said by phone that it needs head office approval before displaying anything, which is why Shada targets independent makers and festival stalls.
+- No partnership proof yet.
 
 ## Tech stack
 
@@ -146,33 +191,39 @@ cp apps/api/.env.example apps/api/.env
 cp apps/kiosk/.env.example apps/kiosk/.env.local
 ```
 
-| Variable                       | App   | What it is                                                                                                                       |
-| ------------------------------ | ----- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `PORT`                         | API   | Port for the API (default 4000)                                                                                                  |
-| `CORS_ORIGINS`                 | API   | Comma-separated list of allowed origins, e.g. `http://localhost:3000`                                                            |
-| `SUPABASE_URL`                 | API   | URL of your Supabase project                                                                                                     |
-| `SUPABASE_SERVICE_ROLE_KEY`    | API   | Supabase service role key; keep it secret                                                                                        |
-| `OPENAI_API_KEY`               | API   | Your OpenAI key; keep it secret                                                                                                  |
-| `OPENAI_REALTIME_MODEL`        | API   | The OpenAI Realtime model to use                                                                                                 |
-| `OPENAI_TEXT_MODEL`            | API   | The text model used when live voice is unavailable                                                                               |
-| `OPENAI_TRANSCRIPTION_MODEL`   | API   | Writes down what the visitor said, for captions                                                                                  |
-| `OPENAI_TTS_VOICE`             | API   | The camel's voice, default `ash`                                                                                                 |
-| `VOICE_ENABLED`                | API   | `true` to allow voice (default `false`); text and touch work either way                                                          |
-| `KIOSK_TOKEN`                  | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`)                                 |
-| `PUBLIC_RECAP_BASE_URL`        | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                                                       |
-| `RECAP_TTL_DAYS`               | API   | Days a recap link keeps working (default 90)                                                                                     |
-| `TRUST_PROXY_HOPS`             | API   | Proxies in front of the API, for rate limiting by client IP (default 1)                                                          |
-| `API_URL`                      | Kiosk | Where the API runs, e.g. `http://localhost:4000`. Server only                                                                    |
-| `KIOSK_TOKEN`                  | Kiosk | The same value as the API's `KIOSK_TOKEN`. Server only                                                                           |
-| `KIOSK_PIN`                    | Kiosk | 6–12 digit PIN the operator enters once on `/pair`                                                                               |
-| `KIOSK_COOKIE_SECRET`          | Kiosk | Signs the pairing cookie; at least 32 characters                                                                                 |
-| `KIOSK_ID`                     | Kiosk | Name of this screen in visit records (default `kiosk-1`)                                                                         |
-| `NEXT_PUBLIC_IDLE_RESET_MS`    | Kiosk | Milliseconds without a touch before the kiosk resets (default 60000)                                                             |
-| `NEXT_PUBLIC_DEFAULT_LANGUAGE` | Kiosk | Language a new visit starts in: `en` (default) or `ar`                                                                           |
-| `NEXT_PUBLIC_ARABIC_DIGITS`    | Kiosk | `true` shows Arabic-screen prices in Arabic-Indic digits (٨٥); default Western digits (85)                                       |
-| `NEXT_PUBLIC_CAMEL_ENGINE`     | Kiosk | `none` leaves the camel's stage empty (browser tests); unset, the 3D camel shows; see [packages/camel](packages/camel/README.md) |
-| `NEXT_PUBLIC_CAMEL_MODEL_URL`  | Kiosk | Where the 3D camel model (`camel.glb`) is hosted; defaults to `/camel/camel.glb`                                                 |
-| `NEXT_PUBLIC_CAMEL_QUALITY`    | Kiosk | `high` (default) or `low`, which uses the lighter model for weaker screens                                                       |
+| Variable                                                 | App   | What it is                                                                                                                       |
+| -------------------------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                                   | API   | Port for the API (default 4000)                                                                                                  |
+| `CORS_ORIGINS`                                           | API   | Comma-separated list of allowed origins, e.g. `http://localhost:3000`                                                            |
+| `SUPABASE_URL`                                           | API   | URL of your Supabase project                                                                                                     |
+| `SUPABASE_ANON_KEY`                                      | API   | Supabase publishable (anon) key, used for maker sign-in                                                                          |
+| `SUPABASE_SERVICE_ROLE_KEY`                              | API   | Supabase service role key; keep it secret                                                                                        |
+| `OPENAI_API_KEY`                                         | API   | Your OpenAI key; keep it secret                                                                                                  |
+| `OPENAI_REALTIME_MODEL`                                  | API   | The OpenAI Realtime model to use                                                                                                 |
+| `OPENAI_TEXT_MODEL`                                      | API   | The text model used when live voice is unavailable                                                                               |
+| `OPENAI_TRANSCRIPTION_MODEL`                             | API   | Writes down what the visitor said, for captions                                                                                  |
+| `OPENAI_TTS_VOICE`                                       | API   | The camel's voice, default `ash`                                                                                                 |
+| `OPENAI_SESSION_MAX_SECONDS`                             | API   | Longest voice session in seconds, up to 300 (default 300)                                                                        |
+| `VOICE_ENABLED`                                          | API   | `true` to allow voice (default `false`); text and touch work either way                                                          |
+| `KIOSK_TOKEN`                                            | API   | Shared secret the kiosk sends with each request; at least 32 characters (`openssl rand -hex 32`)                                 |
+| `PUBLIC_RECAP_BASE_URL`                                  | API   | Base URL of the recap page, e.g. `http://localhost:3000/r`                                                                       |
+| `RECAP_TTL_DAYS`                                         | API   | Days a recap link keeps working (default 90)                                                                                     |
+| `TRUST_PROXY_HOPS`                                       | API   | Proxies in front of the API, for rate limiting by client IP (default 1)                                                          |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | API   | Optional: push alerts to makers for orders and product trials                                                                    |
+| `RESEND_API_KEY`, `RESEND_FROM`                          | API   | Optional: email delivery through Resend                                                                                          |
+| `API_URL`                                                | Kiosk | Where the API runs, e.g. `http://localhost:4000`. Server only                                                                    |
+| `KIOSK_TOKEN`                                            | Kiosk | The same value as the API's `KIOSK_TOKEN`. Server only                                                                           |
+| `KIOSK_PIN`                                              | Kiosk | 6–12 digit PIN the operator enters once on `/pair`                                                                               |
+| `GOOGLE_CLIENT_ID`                                       | Kiosk | Optional: Google sign-in for stall operators, in place of the PIN                                                                |
+| `KIOSK_OPERATOR_EMAILS`                                  | Kiosk | Optional: comma-separated linked accounts allowed to sign in                                                                     |
+| `KIOSK_COOKIE_SECRET`                                    | Kiosk | Signs the pairing cookie; at least 32 characters                                                                                 |
+| `KIOSK_ID`                                               | Kiosk | Name of this screen in visit records (default `kiosk-1`)                                                                         |
+| `NEXT_PUBLIC_IDLE_RESET_MS`                              | Kiosk | Milliseconds without a touch before the kiosk resets (default 60000)                                                             |
+| `NEXT_PUBLIC_DEFAULT_LANGUAGE`                           | Kiosk | Language a new visit starts in: `en` (default) or `ar`                                                                           |
+| `NEXT_PUBLIC_ARABIC_DIGITS`                              | Kiosk | `true` shows Arabic-screen prices in Arabic-Indic digits (٨٥); default Western digits (85)                                       |
+| `NEXT_PUBLIC_CAMEL_ENGINE`                               | Kiosk | `none` leaves the camel's stage empty (browser tests); unset, the 3D camel shows; see [packages/camel](packages/camel/README.md) |
+| `NEXT_PUBLIC_CAMEL_MODEL_URL`                            | Kiosk | Where the 3D camel model (`camel.glb`) is hosted; defaults to `/camel/camel.glb`                                                 |
+| `NEXT_PUBLIC_CAMEL_QUALITY`                              | Kiosk | `high` (default) or `low`, which uses the lighter model for weaker screens                                                       |
 
 The API and the kiosk server check their variables when they start and exit with a list of anything missing.
 
@@ -184,7 +235,7 @@ The browser never talks to the API directly and never sees the kiosk token. It c
 pnpm db:start
 ```
 
-This starts Supabase locally in Docker, creates the tables and loads the SAMPLE data. It prints the local URLs and keys: put the **Project URL** in `SUPABASE_URL` and the **Secret** key in `SUPABASE_SERVICE_ROLE_KEY`. Run `pnpm db:reset` at any time to start again from a clean database. See [supabase/README.md](supabase/README.md) for the schema and access rules.
+This starts Supabase locally in Docker, creates the tables and loads the SAMPLE data. It prints the local URLs and keys: put the **Project URL** in `SUPABASE_URL`, the **Publishable** key in `SUPABASE_ANON_KEY` and the **Secret** key in `SUPABASE_SERVICE_ROLE_KEY`. Run `pnpm db:reset` at any time to start again from a clean database. See [supabase/README.md](supabase/README.md) for the schema and access rules.
 
 ### Run
 
@@ -243,7 +294,7 @@ The kiosk resets itself after 60 seconds without a touch, ready for the next vis
 
 ### At the stall (operator)
 
-- Pair the screen once: open `/pair` and enter `KIOSK_PIN`.
+- Set up the screen once: open `/pair` and sign in with a linked Google account, or enter `KIOSK_PIN` when Google sign-in is off.
 - **Souq mode** (default) is push-to-talk, so background noise doesn't confuse the camel. **Quiet mode** listens automatically and suits calm rooms.
 - **Demo reset:** hold the top-left corner of the screen for three seconds, or press Ctrl+Alt+R. It ends the visit, returns to the attract screen, reloads the catalog and checks that the API and voice are ready.
 - **Voice check:** `/lab/voice` runs every step of the voice pipeline with a green or red light and a plain fix for each failure.
