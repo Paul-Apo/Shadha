@@ -134,6 +134,8 @@ Two people from outside the team tested the visitor side in two separate tests. 
 - I contacted shops in Al Dhafra for feedback and none replied before the deadline. One international chain said by phone that it needs head office approval before displaying anything, which is why Shada targets independent makers and festival stalls.
 - No partnership proof yet.
 
+See [Outreach](docs/outreach.md).
+
 ## Tech stack
 
 | Part                   | Built with                                     |
