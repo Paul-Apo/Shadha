@@ -131,6 +131,7 @@ Two people from outside the team tested the visitor side in two separate tests. 
 ### Limitations
 
 - Shada runs on a demo product catalogue, not real makers' approved data.
+- Partner perfume shop in Al Dhafra reviewed the demo video and gave feedback; see docs/outreach-update.md.
 
 ## Tech stack
 
