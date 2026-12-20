@@ -131,8 +131,6 @@ Two people from outside the team tested the visitor side in two separate tests. 
 ### Limitations
 
 - Shada runs on a demo product catalogue, not real makers' approved data.
-- I contacted shops in Al Dhafra for feedback and none replied before the deadline. One international chain said by phone that it needs head office approval before displaying anything, which is why Shada targets independent makers and festival stalls.
-- No partnership proof yet.
 
 ## Tech stack
 
